@@ -94,6 +94,11 @@ pub(crate) struct Builder<'a> {
     pub(crate) pictures: &'a mut Images,
 }
 
+/// Сколько соседних строк видно по краям, пока содержимое сдвинуто.
+pub(crate) fn neighbours(offset: f32) -> i64 {
+    if offset == 0.0 { 0 } else { 3 }
+}
+
 impl Builder<'_> {
     pub(crate) fn build(&mut self, term: &Terminal, view: Viewport<'_>) {
         self.quads.clear();
@@ -101,7 +106,7 @@ impl Builder<'_> {
         let scroll = view.scroll.min(term.screen().history_len());
         let first = term.visible_line(scroll);
         self.rows(term, view, first);
-        self.images(term, first);
+        self.images(term, first, view.offset);
         let live = scroll == 0 || view.cursor.is_some();
         if live && !view.preedit.is_empty() {
             self.preedit(term, view.preedit);
@@ -129,7 +134,7 @@ impl Builder<'_> {
     fn rows(&mut self, term: &Terminal, view: Viewport<'_>, first: u64) {
         let count = term.screen().rows().len() as i64;
         // при сдвиге видны и соседние строки
-        let extra = if view.offset == 0.0 { 0 } else { 3 };
+        let extra = neighbours(view.offset);
         for index in -extra..count + extra {
             let Some(line) = first.checked_add_signed(index) else {
                 continue;

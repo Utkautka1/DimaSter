@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use crate::{Flags, Row, Terminal};
+use crate::{Flags, Placement, Row, Terminal};
 
 /// Клетка в постоянных координатах.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -87,6 +87,22 @@ impl Terminal {
                 .rows
                 .get(index - screen.history.len())
                 .map(Cow::Borrowed),
+        }
+    }
+
+    /// Картинки строки без распаковки истории: рендер опрашивает их каждый кадр.
+    pub fn line_images(&self, line: u64) -> &[Placement] {
+        let screen = self.screen();
+        let index = line.checked_sub(screen.evicted);
+        let Some(index) = index.and_then(|i| usize::try_from(i).ok()) else {
+            return &[];
+        };
+        match screen.history.get(index) {
+            Some(row) => &row.images,
+            None => screen
+                .rows
+                .get(index - screen.history.len())
+                .map_or(&[], |row| &row.images),
         }
     }
 

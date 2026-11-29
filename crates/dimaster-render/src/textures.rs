@@ -1,7 +1,10 @@
-//! Текстуры картинок: загружаются при первом показе, живут пока видимы.
+//! Текстуры картинок: загружаются при первом показе и живут, пока жива сама
+//! картинка, — прокрутка туда-обратно не загружает её заново. Объём ограничен
+//! тем же лимитом, что и декодированные картинки.
 
 use dimaster_i18n::t;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::sync::{Arc, Weak};
 
 use dimaster_grid::Picture;
 
@@ -10,7 +13,7 @@ use crate::pipeline::Pipeline;
 
 /// Привязки по номеру картинки, поколению кадров и номеру кадра.
 #[derive(Default)]
-pub(crate) struct Textures(HashMap<(u64, u64, usize), wgpu::BindGroup>);
+pub(crate) struct Textures(HashMap<(u64, u64, usize), (Weak<Picture>, wgpu::BindGroup)>);
 
 impl Textures {
     pub(crate) fn prepare(
@@ -20,12 +23,11 @@ impl Textures {
         pipeline: &Pipeline,
         images: &[ImageQuad],
     ) {
-        let visible: HashSet<(u64, u64)> = images
-            .iter()
-            .map(|i| (i.picture.serial, i.picture.generation()))
-            .collect();
-        self.0
-            .retain(|(serial, generation, _), _| visible.contains(&(*serial, *generation)));
+        self.0.retain(|(_, generation, _), (picture, _)| {
+            picture
+                .upgrade()
+                .is_some_and(|p| p.generation() == *generation)
+        });
         for image in images {
             let key = (
                 image.picture.serial,
@@ -36,17 +38,19 @@ impl Textures {
                 continue;
             }
             if let Some(texture) = upload(device, queue, &image.picture, image.frame) {
-                self.0.insert(key, pipeline.bind(device, &texture));
+                let owner = Arc::downgrade(&image.picture);
+                self.0.insert(key, (owner, pipeline.bind(device, &texture)));
             }
         }
     }
 
     pub(crate) fn get(&self, image: &ImageQuad) -> Option<&wgpu::BindGroup> {
-        self.0.get(&(
+        let key = (
             image.picture.serial,
             image.picture.generation(),
             image.frame,
-        ))
+        );
+        self.0.get(&key).map(|(_, bindings)| bindings)
     }
 }
 

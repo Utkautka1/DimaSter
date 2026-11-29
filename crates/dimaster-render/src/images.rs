@@ -3,9 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use dimaster_grid::{Picture, PlaceholderCell, Placement, Row, Terminal, placeholder_info};
+use dimaster_grid::{Picture, PlaceholderCell, Placement, Terminal, placeholder_info};
 
-use crate::frame::{Builder, Quad};
+use crate::frame::{Builder, Quad, neighbours};
 
 /// Бит цвета, по которому шейдер берёт всю текстуру с фильтрацией.
 const IMAGE_FLAG: u32 = 1 << 25;
@@ -78,18 +78,25 @@ impl Builder<'_> {
     }
 
     /// Картинки, начавшиеся выше экрана, тоже могут в него свисать, плюс плейсхолдеры.
-    pub(crate) fn images(&mut self, term: &Terminal, first: u64) {
-        let rows = term.screen().rows().len() as u64;
-        let start = first.saturating_sub(dimaster_limits::IMAGE_ROWS.size() as u64);
-        for line in start..first + rows {
-            let Some(row) = term.line(line) else { continue };
-            let offset = line as i64 - first as i64;
-            for placement in row.images.iter().filter(|p| offset + p.rows as i64 > 0) {
+    /// `shift` — тот же пиксельный сдвиг, что у текста при плавной прокрутке.
+    pub(crate) fn images(&mut self, term: &Terminal, first: u64, shift: f32) {
+        let extra = neighbours(shift);
+        let end = term.screen().rows().len() as i64 + extra;
+        let above = dimaster_limits::IMAGE_ROWS.size() as i64;
+        for offset in -above..end {
+            let Some(line) = first.checked_add_signed(offset) else {
+                continue;
+            };
+            let placements = term.line_images(line).iter();
+            for placement in placements.filter(|p| offset + p.rows as i64 > -extra) {
                 self.image(placement, offset);
             }
-            if offset >= 0 {
-                self.placeholders(term, &row, offset as usize);
+            if offset >= -extra {
+                self.placeholders(term, line, offset);
             }
+        }
+        for image in &mut self.pictures.quads {
+            image.quad.position[1] += shift;
         }
     }
 
@@ -122,7 +129,8 @@ impl Builder<'_> {
     }
 
     // собирает соседние плейсхолдеры `U+10EEEE` одной строки в единый прямоугольник
-    fn placeholders(&mut self, term: &Terminal, row: &Row, screen_row: usize) {
+    fn placeholders(&mut self, term: &Terminal, line: u64, screen_row: i64) {
+        let Some(row) = term.line(line) else { return };
         let mut col = 0;
         while col < row.cells.len() {
             let Some(first) = placeholder_info(&row.cells[col]) else {
@@ -139,7 +147,7 @@ impl Builder<'_> {
         &mut self,
         term: &Terminal,
         info: PlaceholderCell,
-        at: (usize, usize),
+        at: (i64, usize),
         span: usize,
     ) {
         let Some(vp) = term.virtual_placement(info.image_id, info.placement_id) else {
@@ -162,7 +170,7 @@ impl Builder<'_> {
         &self,
         info: PlaceholderCell,
         grid: (usize, usize),
-        (row, col): (usize, usize),
+        (row, col): (i64, usize),
         span: usize,
     ) -> Quad {
         let m = self.fonts.metrics();

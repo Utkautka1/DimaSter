@@ -136,3 +136,14 @@ proptest! {
         prop_assert!(term.cursor().col < 3);
     }
 }
+
+#[test]
+fn line_images_reads_history_and_screen() {
+    let mut term = run(3, 20, &rgba("a=T"));
+    let anchor = term.visible_line(0);
+    assert_eq!(term.line_images(anchor).len(), 1);
+    term.advance(b"\r\n\n\n\n");
+    assert_eq!(term.line_images(anchor).len(), 1);
+    assert!(term.line_images(anchor + 1).is_empty());
+    assert!(term.line_images(u64::MAX).is_empty());
+}
