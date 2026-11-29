@@ -122,6 +122,12 @@ pub static IMAGE_DECODE_BYTES: Limit = Limit::new(
     "больше — декодирование картинок может занять всю память",
 );
 
+pub static GLYPH_ATLAS_PX: Limit = Limit::new(
+    "glyph_atlas_px",
+    [1024, 512, 8192],
+    "сторона атласа глифов в пикселях, меняется после перезапуска",
+);
+
 pub static IMAGE_ROWS: Limit = Limit::new(
     "image_rows",
     [500, 1, 100000],
@@ -769,6 +775,7 @@ pub static ALL: &[&Limit] = &[
     &IMAGE_MEMORY_BYTES,
     &IMAGE_DECODE_BYTES,
     &IMAGE_ROWS,
+    &GLYPH_ATLAS_PX,
     &IMAGES_PER_ROW,
     &KITTY_PAYLOAD_BYTES,
     &KITTY_IMAGE_SIDE,

@@ -57,5 +57,7 @@ criterion = "0.7"
 too_many_lines = "warn"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
+# отладочные символы пользователю не нужны, а файл с ними заметно больше
+strip = true

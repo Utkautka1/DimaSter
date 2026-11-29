@@ -1,11 +1,17 @@
 //! Упаковка глифов в одну текстуру «полками».
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use dimaster_font::{Bitmap, FontSystem, GlyphId};
 
-/// Сторона квадратной текстуры атласа в пикселях.
-pub(crate) const ATLAS_SIZE: u32 = 2048;
+/// Сторона квадратной текстуры атласа в пикселях. Читается один раз: текстура
+/// и раскладка глифов не должны разойтись после перечитывания настроек.
+pub(crate) fn atlas_size() -> u32 {
+    static SIZE: OnceLock<u32> = OnceLock::new();
+    // 2048 есть у любого адаптера; больше — по желанию пользователя
+    *SIZE.get_or_init(|| dimaster_limits::GLYPH_ATLAS_PX.u32())
+}
 
 /// Где лежит глиф и как его сдвинуть относительно ячейки.
 #[derive(Debug, Clone, Copy)]
@@ -69,12 +75,12 @@ impl Atlas {
 
     fn place(&mut self, bitmap: &Bitmap) -> Option<Slot> {
         let (width, height) = (bitmap.width as u32, bitmap.height as u32);
-        if self.x + width > ATLAS_SIZE {
+        if self.x + width > atlas_size() {
             self.x = 0;
             self.y += self.shelf;
             self.shelf = 0;
         }
-        if width > ATLAS_SIZE || self.y + height > ATLAS_SIZE {
+        if width > atlas_size() || self.y + height > atlas_size() {
             return None;
         }
         let slot = Slot {

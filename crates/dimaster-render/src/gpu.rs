@@ -77,6 +77,8 @@ impl Renderer {
         );
         let descriptor = wgpu::DeviceDescriptor {
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
+            // терминалу не нужны крупные запасы видеопамяти впрок
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         };
         let (device, queue) =

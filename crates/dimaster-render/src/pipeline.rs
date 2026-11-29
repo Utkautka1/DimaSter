@@ -1,6 +1,6 @@
 //! Конвейер wgpu и ресурсы, которые он читает.
 
-use crate::atlas::{ATLAS_SIZE, Upload};
+use crate::atlas::{Upload, atlas_size};
 use crate::frame::Quad;
 
 /// Конвейер, атлас и uniform с размером окна.
@@ -16,8 +16,8 @@ impl Pipeline {
     pub(crate) fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let pipeline = create_pipeline(device, format);
         let atlas_size = wgpu::Extent3d {
-            width: ATLAS_SIZE,
-            height: ATLAS_SIZE,
+            width: atlas_size(),
+            height: atlas_size(),
             depth_or_array_layers: 1,
         };
         let atlas = create_texture(device, atlas_size);
