@@ -2,7 +2,7 @@
 # Build an Arch Linux / CachyOS pacman package (.pkg.tar.zst) from target/release/dimaster.
 set -eu
 
-VERSION="${1:-0.4.1}"
+VERSION="${1:-0.4.2}"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 OUT="$ROOT/target/arch"
 
