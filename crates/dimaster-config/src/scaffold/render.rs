@@ -393,6 +393,19 @@ fn keyboard(config: &Config) -> String {
         + &tools(&config.tools)
 }
 
+// диски, размеры папок и процессы
+fn listings(t: &crate::Tools) -> String {
+    format!(
+        "    disks = {},\n    usage = {},\n    processes = {},\n    rows = {},\n    bar_width = {},\n    skipped_filesystems = {},\n",
+        quote(&t.disks),
+        quote(&t.usage),
+        quote(&t.processes),
+        t.rows,
+        t.bar_width,
+        list(&t.skipped_filesystems, |k| quote(k)),
+    )
+}
+
 // корзина и архивы
 fn tools(t: &crate::Tools) -> String {
     let table = |entries: &[(String, Vec<String>)]| {
@@ -401,12 +414,13 @@ fn tools(t: &crate::Tools) -> String {
         })
     };
     format!(
-        "  tools = {{\n    trash = {},\n    unpack = {},\n    pack = {},\n    unpackers = {},\n    packers = {},\n  }},\n",
+        "  tools = {{\n    trash = {},\n    unpack = {},\n    pack = {},\n    unpackers = {},\n    packers = {},\n{}  }},\n",
         quote(&t.trash),
         quote(&t.unpack),
         quote(&t.pack),
         table(&t.unpackers),
         table(&t.packers),
+        listings(t),
     )
 }
 

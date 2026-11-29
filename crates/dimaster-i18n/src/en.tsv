@@ -500,3 +500,8 @@ Docker: управление	Docker: manage
 неизвестный формат архива: {name}	unknown archive format: {name}
 пустая команда	empty command
 использование: pack архив файл…	usage: pack archive file…
+занято    использовано / всего  свободно  где	used      used / total          free  where
+всего: {count} объектов	total: {count} items
+не прочитано: {count}	not readable: {count}
+память	memory
+команда	command

@@ -63,6 +63,7 @@ mod status;
 mod store;
 mod syntax;
 mod system;
+mod system_tools;
 mod terminfo;
 mod trash;
 mod view;
@@ -117,6 +118,19 @@ fn print_headless(command: &[String], term: &str) -> Result<(), Box<dyn Error>> 
     Ok(())
 }
 
+fn is_tool(word: &str) -> bool {
+    let known = [
+        "jump",
+        "trash",
+        "unpack",
+        "pack",
+        "disks",
+        "usage",
+        "processes",
+    ];
+    known.contains(&word)
+}
+
 // помощники shell: переход по папкам, корзина и архивы
 fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::io::Result<()> {
     match word {
@@ -124,6 +138,9 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "unpack" if !rest.is_empty() => archive::unpack(&config.tools, rest),
         "pack" => archive::pack(&config.tools, rest),
         "trash" => trash::run(rest),
+        "disks" => system_tools::disks::run(&config.tools),
+        "usage" => system_tools::usage::run(&config.tools, rest),
+        "processes" => system_tools::processes::run(&config.tools, rest),
         _ => Err(std::io::Error::other(tr(USAGE))),
     }
 }
@@ -157,9 +174,7 @@ fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
         }
         Some((word, request)) if word == "ctl" => Ok(remote::client(request)?),
         Some((word, options)) if word == "fetch" => Ok(fetch::run(options)?),
-        Some((word, rest)) if matches!(word.as_str(), "jump" | "trash" | "unpack" | "pack") => {
-            Ok(tool(word, rest, &config)?)
-        }
+        Some((word, rest)) if is_tool(word) => Ok(tool(word, rest, &config)?),
         Some((word, rest)) => other(word, rest),
     }
 }

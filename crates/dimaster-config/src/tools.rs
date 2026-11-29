@@ -1,4 +1,4 @@
-//! Таблица `tools`: имена команд корзины и архивов и чем они работают.
+//! Таблица `tools`: команды корзины, архивов, дисков и процессов.
 
 use mlua::Table;
 
@@ -16,6 +16,16 @@ pub struct Tools {
     pub unpackers: Archivers,
     /// Здесь вместо `{files}` идут упаковываемые пути.
     pub packers: Archivers,
+    /// Имена команд: диски, размеры папок, процессы; пустое — не заводить.
+    pub disks: String,
+    pub usage: String,
+    pub processes: String,
+    /// Сколько строк показывать в размерах и процессах.
+    pub rows: usize,
+    /// Ширина полосы заполнения в знаках.
+    pub bar_width: usize,
+    /// Типы файловых систем, которые не считаются дисками.
+    pub skipped_filesystems: Vec<String>,
 }
 
 fn table(entries: &[(&str, &str)]) -> Archivers {
@@ -64,6 +74,12 @@ impl Default for Tools {
             pack: "pack".to_owned(),
             unpackers: unpackers(),
             packers: packers(),
+            disks: "disks".to_owned(),
+            usage: "usage".to_owned(),
+            processes: "processes".to_owned(),
+            rows: 15,
+            bar_width: 20,
+            skipped_filesystems: vec!["squashfs".to_owned()],
         }
     }
 }
@@ -94,7 +110,25 @@ fn archivers(found: &Table, key: &str, target: &mut Archivers) -> Result<(), Con
     Ok(())
 }
 
+// списки: сколько и что показывать
+fn listings(found: &Table, tools: &mut Tools) -> Result<(), ConfigError> {
+    name(found, "disks", &mut tools.disks)?;
+    name(found, "usage", &mut tools.usage)?;
+    name(found, "processes", &mut tools.processes)?;
+    let rows = found.get::<Option<usize>>("rows")?.unwrap_or(tools.rows);
+    // опечатка не должна выделить гигабайты под полосу
+    let width = found
+        .get::<Option<usize>>("bar_width")?
+        .unwrap_or(tools.bar_width);
+    (tools.rows, tools.bar_width) = (rows, width.min(200));
+    if let Some(kinds) = found.get::<Option<Vec<String>>>("skipped_filesystems")? {
+        tools.skipped_filesystems = kinds;
+    }
+    Ok(())
+}
+
 pub(crate) fn apply(found: &Table, tools: &mut Tools) -> Result<(), ConfigError> {
+    listings(found, tools)?;
     name(found, "trash", &mut tools.trash)?;
     name(found, "unpack", &mut tools.unpack)?;
     name(found, "pack", &mut tools.pack)?;

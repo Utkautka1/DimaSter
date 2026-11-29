@@ -294,15 +294,28 @@ fn tool_function(name: &str, command: &str, fish: bool) -> String {
     }
 }
 
+// короткие имена для подкоманд терминала
+fn tool_functions(tools: &dimaster_config::Tools, fish: bool) -> impl Iterator<Item = String> {
+    let named = [
+        (&tools.trash, "trash"),
+        (&tools.unpack, "unpack"),
+        (&tools.pack, "pack"),
+        (&tools.disks, "disks"),
+        (&tools.usage, "usage"),
+        (&tools.processes, "processes"),
+    ];
+    named
+        .into_iter()
+        .map(move |(name, command)| tool_function(name, command, fish))
+}
+
 fn apply_aliases(config: &Config, env: &mut Vec<(String, String)>) {
     let fish = shell(config).first().is_some_and(|s| s.ends_with("fish"));
-    let parts = [
+    let mut parts = vec![
         aliases(&config.native.aliases, fish),
         jump_function(&config.native.jump, fish),
-        tool_function(&config.tools.trash, "trash", fish),
-        tool_function(&config.tools.unpack, "unpack", fish),
-        tool_function(&config.tools.pack, "pack", fish),
     ];
+    parts.extend(tool_functions(&config.tools, fish));
     let script: Vec<_> = parts.into_iter().filter(|p| !p.is_empty()).collect();
     if script.is_empty() {
         return;
