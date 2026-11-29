@@ -394,13 +394,26 @@ fn keyboard(config: &Config) -> String {
         + &files(&config.files)
 }
 
+// поиск и дерево папок
+fn exploring(f: &crate::Files) -> String {
+    format!(
+        "    find = {},\n    search = {},\n    tree = {},\n    depth = {},\n    results = {},\n    skip = {},\n",
+        quote(&f.find),
+        quote(&f.search),
+        quote(&f.tree),
+        f.depth,
+        f.results,
+        list(&f.skip, |s| quote(s)),
+    )
+}
+
 // команды списка и чтения файлов
 fn files(f: &crate::Files) -> String {
     let table = |pairs: &[(String, String)]| {
         list(pairs, |p| format!("[{}] = {}", quote(&p.0), quote(&p.1)))
     };
     format!(
-        "  files = {{\n    list = {},\n    show = {},\n    changes = {},\n    examples = {},\n    pages = {},\n    line_numbers = {},\n    show_max_kb = {},\n    icons = {},\n    styles = {},\n    comments = {},\n    keywords = {},\n  }},\n",
+        "  files = {{\n    list = {},\n    show = {},\n    changes = {},\n    examples = {},\n    pages = {},\n    line_numbers = {},\n    show_max_kb = {},\n    icons = {},\n    styles = {},\n    comments = {},\n    keywords = {},\n{}  }},\n",
         quote(&f.list),
         quote(&f.show),
         quote(&f.changes),
@@ -416,6 +429,7 @@ fn files(f: &crate::Files) -> String {
         table(&f.styles),
         table(&f.comments),
         list(&f.keywords, |w| quote(w)),
+        exploring(f),
     )
 }
 

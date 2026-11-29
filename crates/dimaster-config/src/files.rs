@@ -13,6 +13,15 @@ pub struct Files {
     pub show: String,
     pub changes: String,
     pub examples: String,
+    /// Имена команд поиска по именам, по тексту и дерева.
+    pub find: String,
+    pub search: String,
+    pub tree: String,
+    /// Насколько глубоко заходить и сколько строк выводить.
+    pub depth: usize,
+    pub results: usize,
+    /// Имена папок, в которые не заходить.
+    pub skip: Vec<String>,
     /// Свои страницы примеров: имя → строки `команда  # пояснение`.
     pub pages: Vec<(String, Vec<String>)>,
     pub line_numbers: bool,
@@ -95,6 +104,14 @@ impl Default for Files {
             show: "show".to_owned(),
             changes: "changes".to_owned(),
             examples: "examples".to_owned(),
+            find: "ff".to_owned(),
+            search: "search".to_owned(),
+            tree: "tree".to_owned(),
+            depth: 8,
+            results: 500,
+            skip: ["target", "node_modules", "__pycache__"]
+                .map(str::to_owned)
+                .to_vec(),
             pages: Vec::new(),
             line_numbers: true,
             show_max_kb: 2048,
@@ -149,12 +166,29 @@ fn pages(found: &Table, files: &mut Files) -> mlua::Result<()> {
     Ok(())
 }
 
+// поиск и дерево
+fn exploring(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
+    command(found, "find", &mut files.find)?;
+    command(found, "search", &mut files.search)?;
+    command(found, "tree", &mut files.tree)?;
+    // очень глубокий обход переполнил бы стек
+    let depth = found.get::<Option<usize>>("depth")?;
+    files.depth = depth.unwrap_or(files.depth).min(100);
+    let results = found.get::<Option<usize>>("results")?;
+    files.results = results.unwrap_or(files.results);
+    if let Some(names) = found.get::<Option<Vec<String>>>("skip")? {
+        files.skip = names;
+    }
+    Ok(())
+}
+
 pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
     command(found, "list", &mut files.list)?;
     command(found, "show", &mut files.show)?;
     command(found, "changes", &mut files.changes)?;
     command(found, "examples", &mut files.examples)?;
     pages(found, files)?;
+    exploring(found, files)?;
     let numbers = found.get::<Option<bool>>("line_numbers")?;
     files.line_numbers = numbers.unwrap_or(files.line_numbers);
     let limit = found.get::<Option<u64>>("show_max_kb")?;

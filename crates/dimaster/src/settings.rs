@@ -308,6 +308,9 @@ fn tool_functions(config: &Config, fish: bool) -> impl Iterator<Item = String> {
         (&files.show, "show"),
         (&files.changes, "changes"),
         (&files.examples, "examples"),
+        (&files.find, "find"),
+        (&files.search, "search"),
+        (&files.tree, "tree"),
     ];
     named
         .into_iter()
