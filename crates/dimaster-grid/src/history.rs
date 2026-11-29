@@ -14,6 +14,7 @@ pub(crate) struct PackedRow {
     pub(crate) wrapped: bool,
     pub(crate) mark: Option<PromptMark>,
     pub(crate) images: Vec<Placement>,
+    pub(crate) clip: Option<Box<[Cell]>>,
     text: Box<str>,
     runs: Box<[CellRun]>,
     extras: Box<[(u16, Box<str>)]>,
@@ -34,6 +35,7 @@ impl PackedRow {
             wrapped,
             mark,
             images,
+            clip: None,
             text: text.into_boxed_str(),
             runs: runs.into_boxed_slice(),
             extras: extras.into_boxed_slice(),
@@ -58,6 +60,7 @@ impl PackedRow {
             wrapped: self.wrapped,
             mark: self.mark,
             images: self.images.clone(),
+            clip: self.clip.as_ref().map(|tail| tail.to_vec()),
         }
     }
 
@@ -87,6 +90,7 @@ impl PackedRow {
             + std::mem::size_of_val(&*self.runs)
             + self.extras.iter().map(|(_, s)| 18 + s.len()).sum::<usize>()
             + self.images.capacity() * size_of::<Placement>()
+            + self.clip.as_ref().map_or(0, |t| size_of_val(&**t))
     }
 
     fn cell_count(&self) -> usize {

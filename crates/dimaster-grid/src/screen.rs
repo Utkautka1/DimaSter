@@ -17,6 +17,8 @@ pub struct Screen {
     pub(crate) limit: usize,
     // false — картинки не переживают уход строки в историю
     pub(crate) keep_images: bool,
+    // false — строки без автопереноса при смене ширины переносятся как все
+    pub(crate) clip_unwrapped: bool,
     // область прокрутки, обе границы включительно
     pub(crate) top: usize,
     pub(crate) bottom: usize,
@@ -35,6 +37,7 @@ impl Screen {
             evicted: 0,
             limit,
             keep_images: true,
+            clip_unwrapped: true,
             top: 0,
             bottom: size.rows - 1,
             left: 0,
@@ -117,7 +120,8 @@ impl Screen {
             true => std::mem::take(&mut row.images),
             false => Vec::new(),
         };
-        let packed = PackedRow::pack(&mut row.cells, row.wrapped, row.mark, images);
+        let mut packed = PackedRow::pack(&mut row.cells, row.wrapped, row.mark, images);
+        packed.clip = row.clip.take().map(Vec::into_boxed_slice);
         self.history.push_back(packed);
     }
 

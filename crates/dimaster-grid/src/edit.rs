@@ -103,6 +103,10 @@ impl State {
             .retain(|p| !(start..end).contains(&p.col));
         if end == self.screen.cols() {
             self.screen.rows[row].wrapped = false;
+            // стёртый до конца хвост не должен вернуться при расширении
+            if let Some(tail) = &mut self.screen.rows[row].clip {
+                tail.clear();
+            }
         }
         self.cursor.pending_wrap = false;
     }

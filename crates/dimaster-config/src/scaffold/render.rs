@@ -376,18 +376,26 @@ fn interaction(config: &Config) -> String {
     )
 }
 
+// что происходит с картинками и макетами при прокрутке и смене ширины
+fn wrapping(config: &Config) -> String {
+    format!(
+        "images_scroll = {},\n  clip_unwrapped = {},",
+        config.images_scroll, config.clip_unwrapped,
+    )
+}
+
 pub(super) fn behavior(config: &Config) -> String {
     let shell = match config.shell.is_empty() {
         true => "-- shell = { \"/usr/bin/fish\" }, -- по умолчанию $SHELL".to_owned(),
         false => format!("shell = {},", list(&config.shell, |w| quote(w))),
     };
     format!(
-        "-- Поведение терминала.\nreturn {{\n  scrollback = {},\n  {shell}\n  images_scroll = {},\n  \
+        "-- Поведение терминала.\nreturn {{\n  scrollback = {},\n  {shell}\n  {}\n  \
          rtl = {},\n  term = {},\n{}  -- dimaster ctl: управление окнами из командной строки\n  \
          remote_control = {},\n  -- восстановление пишет вывод терминала на диск, поэтому включается явно\n  \
          session = {{ restore = {}, history_lines = {} }},\n}}\n",
         config.scrollback,
-        config.images_scroll,
+        wrapping(config),
         config.rtl,
         quote(&config.term),
         interaction(config)

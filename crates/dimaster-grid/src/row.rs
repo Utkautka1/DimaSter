@@ -20,6 +20,9 @@ pub struct Row {
     pub mark: Option<PromptMark>,
     /// Картинки, начинающиеся на этой строке.
     pub images: Vec<Placement>,
+    /// `Some` — строка выведена без автопереноса: при сужении окна она не
+    /// переламывается, а не поместившиеся клетки ждут здесь расширения.
+    pub clip: Option<Vec<Cell>>,
 }
 
 impl Row {
@@ -29,6 +32,7 @@ impl Row {
             wrapped: false,
             mark: None,
             images: Vec::new(),
+            clip: None,
         }
     }
 
@@ -39,6 +43,7 @@ impl Row {
             wrapped: false,
             mark: None,
             images: Vec::new(),
+            clip: None,
         }
     }
 
@@ -47,6 +52,7 @@ impl Row {
         self.wrapped = false;
         self.mark = None;
         self.images.clear();
+        self.clip = None;
     }
 
     pub(crate) fn reset(&mut self, cols: usize, fill: &Cell) {
@@ -55,6 +61,7 @@ impl Row {
         self.wrapped = false;
         self.mark = None;
         self.images.clear();
+        self.clip = None;
     }
 
     pub(crate) fn is_blank(&self) -> bool {

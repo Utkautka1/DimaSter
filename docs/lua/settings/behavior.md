@@ -13,6 +13,7 @@
 | `term` | значение `TERM`; свой — `"xterm-dimaster"` | `"xterm-256color"` |
 | `rtl` | переставлять иврит и арабский | `true` |
 | `images_scroll` | картинки уходят в историю с текстом | `true` |
+| `clip_unwrapped` | строки, выведенные без автопереноса (`fetch`, `fastfetch`), при сужении окна обрезаются, а не переламываются; при расширении возвращаются целыми | `true` |
 | `copy_on_select` | `"primary"`, `"clipboard"`, `"off"` | `"primary"` |
 | `scroll_multiplier` | строк на щелчок колеса, 0.1–50 | `3` |
 | `clipboard_write` | программы пишут в буфер обмена (OSC 52) | `true` |

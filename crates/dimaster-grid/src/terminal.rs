@@ -181,6 +181,17 @@ impl Terminal {
         main.keep_images = keep;
     }
 
+    /// `false` — строки без автопереноса при смене ширины переносятся как все.
+    pub fn set_clip_unwrapped(&mut self, clip: bool) {
+        let state = &mut self.state;
+        let main = if state.alternate {
+            &mut state.other
+        } else {
+            &mut state.screen
+        };
+        main.clip_unwrapped = clip;
+    }
+
     /// Уведомления, запрошенные программами (OSC 9 и 777): заголовок и текст.
     pub fn take_notifications(&mut self) -> Vec<(String, String)> {
         std::mem::take(&mut self.state.notifications)
@@ -439,6 +450,9 @@ impl State {
         self.split_wide(row, col, col + width);
         if col + width == self.screen.cols() {
             self.screen.rows[row].wrapped = false;
+        }
+        if !self.modes.autowrap {
+            self.screen.rows[row].clip.get_or_insert_default();
         }
         let mut style = self.cursor.style;
         style.flags.set(Flags::WIDE, width == 2);

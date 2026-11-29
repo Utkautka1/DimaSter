@@ -221,6 +221,14 @@ fn layout() -> io::Result<Layout> {
 
 // без картинки слева стоит текстовый логотип
 fn print(out: &mut impl Write, layout: &Layout, image: Option<&[u8]>) -> io::Result<()> {
+    // без автопереноса макет в узком окне обрезается, а не разваливается
+    write!(out, "\x1b[?7l")?;
+    let printed = body(out, layout, image);
+    write!(out, "\x1b[?7h")?;
+    printed
+}
+
+fn body(out: &mut impl Write, layout: &Layout, image: Option<&[u8]>) -> io::Result<()> {
     if let Some(data) = image {
         return fetch_view::with_picture(out, layout, data);
     }

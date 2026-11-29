@@ -23,6 +23,19 @@ struct Line {
     images: Vec<(usize, Placement)>,
     // смещение курсора внутри логической строки
     cursor: Option<usize>,
+    // выведена без автопереноса: обрезается вместо переноса
+    fixed: bool,
+}
+
+impl Line {
+    // спрятанный при обрезке хвост возвращается в логическую строку
+    fn append(&mut self, row: &mut Row, clip: bool) {
+        self.cells.append(&mut row.cells);
+        if let Some(mut tail) = row.clip.take() {
+            self.cells.append(&mut tail);
+            self.fixed = clip;
+        }
+    }
 }
 
 impl Screen {
@@ -45,7 +58,8 @@ impl Screen {
         while all.len() > absolute.row + 1 && all.last().is_some_and(Row::is_blank) {
             all.pop();
         }
-        let (rows, position) = wrap(join(all, absolute), size.cols);
+        let lines = join(all, absolute, self.clip_unwrapped);
+        let (rows, position) = wrap(lines, size.cols);
         self.distribute(rows, position, size)
     }
 
@@ -69,7 +83,7 @@ impl Screen {
     }
 }
 
-fn join(rows: Vec<Row>, cursor: Position) -> Vec<Line> {
+fn join(rows: Vec<Row>, cursor: Position, clip: bool) -> Vec<Line> {
     let mut lines = Vec::new();
     let mut line = Line::default();
     let mut rows = rows.into_iter().enumerate().peekable();
@@ -84,7 +98,7 @@ fn join(rows: Vec<Row>, cursor: Position) -> Vec<Line> {
         if row.wrapped && rows.peek().is_some_and(|(_, next)| next.starts_wide()) {
             drop_spacer(&mut row.cells);
         }
-        line.cells.append(&mut row.cells);
+        line.append(&mut row, clip);
         if !row.wrapped {
             lines.push(std::mem::take(&mut line));
         }
@@ -113,6 +127,9 @@ fn wrap(lines: Vec<Line>, cols: usize) -> (Vec<Row>, Position) {
 
 fn wrap_line(mut line: Line, cols: usize, rows: &mut Vec<Row>, cursor: &mut Position) {
     trim(&mut line.cells);
+    if line.fixed {
+        return clip_line(line, cols, rows, cursor);
+    }
     let mut start = 0;
     loop {
         let end = chunk_end(&line.cells, start, cols);
@@ -132,6 +149,26 @@ fn wrap_line(mut line: Line, cols: usize, rows: &mut Vec<Row>, cursor: &mut Posi
         }
         start = end;
     }
+}
+
+// одна строка при любой ширине: лишнее прячется, картинки остаются в своих колонках
+fn clip_line(mut line: Line, cols: usize, rows: &mut Vec<Row>, cursor: &mut Position) {
+    if let Some(offset) = line.cursor {
+        *cursor = Position {
+            row: rows.len(),
+            col: offset.min(cols - 1),
+        };
+    }
+    let end = chunk_end(&line.cells, 0, cols);
+    let tail = line.cells.split_off(end.min(line.cells.len()));
+    let mut row = chunk_row(&line.cells, cols, false, line.mark);
+    row.clip = Some(tail);
+    row.images = line.images.into_iter().map(placed).collect();
+    rows.push(row);
+}
+
+fn placed((col, placement): (usize, Placement)) -> Placement {
+    Placement { col, ..placement }
 }
 
 // курсор попадает в тот кусок, где лежит его смещение
@@ -168,6 +205,7 @@ fn chunk_row(chunk: &[Cell], cols: usize, wrapped: bool, mark: Option<PromptMark
         wrapped,
         mark,
         images: Vec::new(),
+        clip: None,
     }
 }
 

@@ -105,6 +105,7 @@ impl View {
         self.term.set_policy(policy);
         self.term.set_history_limit(self.config.scrollback);
         self.term.set_images_scroll(self.config.images_scroll);
+        self.term.set_clip_unwrapped(self.config.clip_unwrapped);
         self.apply_command_memory();
         let smart = &self.config.smart;
         self.term.set_smart_options(SmartOptions {

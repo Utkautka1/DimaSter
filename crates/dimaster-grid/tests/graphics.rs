@@ -147,3 +147,22 @@ fn line_images_reads_history_and_screen() {
     assert!(term.line_images(anchor + 1).is_empty());
     assert!(term.line_images(u64::MAX).is_empty());
 }
+
+#[test]
+fn unwrapped_lines_are_clipped_and_restored() {
+    let mut term = run(4, 12, "\x1b[?7labcdefghij\x1b[?7h\r\n");
+    term.resize(Size { rows: 4, cols: 5 });
+    let texts = |t: &Terminal| {
+        t.screen()
+            .rows()
+            .iter()
+            .map(|r| r.text())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(texts(&term)[..2], ["abcde", ""]);
+    term.resize(Size { rows: 4, cols: 12 });
+    assert_eq!(texts(&term)[0], "abcdefghij");
+    term.set_clip_unwrapped(false);
+    term.resize(Size { rows: 4, cols: 5 });
+    assert_eq!(texts(&term)[..2], ["abcde", "fghij"]);
+}
