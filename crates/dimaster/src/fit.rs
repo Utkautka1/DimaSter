@@ -5,15 +5,13 @@
 use crate::settings;
 use crate::view::View;
 
-// шаг подбора в пунктах
-const STEP: f32 = 0.5;
-
 /// Первый кегль не выше `base`, при котором помещается `wanted` колонок;
 /// `min` — если не помещается ни один.
 fn largest(base: f32, min: f32, wanted: u32, mut columns: impl FnMut(f32) -> u32) -> f32 {
+    let step = dimaster_limits::FONT_FIT_STEP_TENTHS.get() as f32 / 10.0;
     let mut points = base;
     while columns(points) < wanted && points > min {
-        points = (points - STEP).max(min);
+        points = (points - step).max(min);
     }
     points
 }

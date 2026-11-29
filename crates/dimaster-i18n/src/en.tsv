@@ -485,3 +485,5 @@ Docker: управление	Docker: manage
 наименьшая ширина панели истории, проценты окна	narrowest history panel, percent of the window
 наибольшая ширина панели истории, проценты окна	widest history panel, percent of the window
  Дополнение: {q}_	 Completion: {q}_
+соседние строки, рисуемые при плавной прокрутке	neighbouring rows drawn during smooth scrolling
+шаг подбора кегля под узкое окно в десятых пункта	font fitting step for narrow windows, in tenths of a point

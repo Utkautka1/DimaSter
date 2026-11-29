@@ -96,7 +96,11 @@ pub(crate) struct Builder<'a> {
 
 /// Сколько соседних строк видно по краям, пока содержимое сдвинуто.
 pub(crate) fn neighbours(offset: f32) -> i64 {
-    if offset == 0.0 { 0 } else { 3 }
+    if offset == 0.0 {
+        0
+    } else {
+        dimaster_limits::SCROLL_EXTRA_ROWS.size() as i64
+    }
 }
 
 impl Builder<'_> {

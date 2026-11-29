@@ -126,6 +126,8 @@ return {
 | `glow_px` | 4 | 1 | 100000 | средняя толщина пульсирующей рамки |
 | `glow_wave_px` | 3 | 0 | 100000 | размах пульсации рамки |
 | `smooth_scroll_rows` | 3 | 0 | 1000 | наибольшая плавная прокрутка в строках |
+| `scroll_extra_rows` | 3 | 0 | 1000 | соседние строки, рисуемые при плавной прокрутке |
+| `font_fit_step_tenths` | 5 | 1 | 100 | шаг подбора кегля под узкое окно в десятых пункта |
 
 ## Плагины и строка статуса
 
@@ -305,6 +307,8 @@ return {
     glow_px = 4,
     glow_wave_px = 3,
     smooth_scroll_rows = 3,
+    scroll_extra_rows = 3,
+    font_fit_step_tenths = 5,
     -- Плагины и строка статуса
     plugin_effects = 256,
     plugin_budget_ms = 100,

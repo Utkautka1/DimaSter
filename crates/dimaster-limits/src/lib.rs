@@ -691,6 +691,18 @@ pub static SMOOTH_SCROLL_ROWS: Limit = Limit::new(
     "наибольшая плавная прокрутка в строках",
 );
 
+pub static SCROLL_EXTRA_ROWS: Limit = Limit::new(
+    "scroll_extra_rows",
+    [3, 0, 1000],
+    "соседние строки, рисуемые при плавной прокрутке",
+);
+
+pub static FONT_FIT_STEP_TENTHS: Limit = Limit::new(
+    "font_fit_step_tenths",
+    [5, 1, 100],
+    "шаг подбора кегля под узкое окно в десятых пункта",
+);
+
 pub static LIGHT_BACKGROUND_PERCENT: Limit = Limit::new(
     "light_background_percent",
     [50, 0, 100],
@@ -851,6 +863,8 @@ pub static ALL: &[&Limit] = &[
     &STRIKE_POSITION,
     &HOLLOW_CURSOR_LINES,
     &SMOOTH_SCROLL_ROWS,
+    &SCROLL_EXTRA_ROWS,
+    &FONT_FIT_STEP_TENTHS,
     &LIGHT_BACKGROUND_PERCENT,
     &SKINS_SWATCH_TOP,
     &SKINS_SWATCH_CUT,
