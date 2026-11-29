@@ -209,12 +209,7 @@ fn apply_font(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     {
         *slot = font.get(key)?;
     }
-    if let Some(size) = font.get::<Option<f32>>("size")? {
-        if !(4.0..=200.0).contains(&size) {
-            return Err(invalid("font.size", size));
-        }
-        config.font_size = size;
-    }
+    apply_size(&font, config)?;
     ranged(&font, "line_height", 0.8..=2.0, &mut config.line_height)?;
     flag(&font, "ligatures", &mut config.ligatures)?;
     if let Some(features) = font.get::<Option<Vec<String>>>("features")? {
@@ -223,6 +218,19 @@ fn apply_font(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     let dirs: Option<Vec<String>> = font.get("dirs")?;
     config.font_dirs = dirs.unwrap_or_default().into_iter().map(expand).collect();
     Ok(())
+}
+
+// кегль и его подбор под узкое окно
+fn apply_size(font: &Table, config: &mut Config) -> Result<(), ConfigError> {
+    if let Some(size) = font.get::<Option<f32>>("size")? {
+        if !(4.0..=200.0).contains(&size) {
+            return Err(invalid("font.size", size));
+        }
+        config.font_size = size;
+    }
+    let columns = font.get::<Option<u32>>("fit_columns")?;
+    config.fit_columns = columns.unwrap_or(config.fit_columns);
+    ranged(font, "fit_min_size", 4.0..=200.0, &mut config.fit_min_size)
 }
 
 fn apply_language(table: &Table, config: &mut Config) -> Result<(), ConfigError> {

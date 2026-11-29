@@ -14,7 +14,7 @@ use crate::raster::{Bitmap, Outline};
 use crate::{GlyphId, ShapedGlyph, color, discover, sprite};
 
 /// Размеры ячейки в физических пикселях.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Metrics {
     pub cell_width: u32,
     pub cell_height: u32,

@@ -139,7 +139,12 @@ impl View {
     /// `step` в пунктах; `None` — вернуть кегль из конфига.
     pub(crate) fn zoom_font(&mut self, step: Option<f32>) {
         let base = self.config.font_size;
-        self.zoom = step.map_or(0.0, |s| (self.zoom + s).clamp(6.0 - base, 72.0 - base));
+        // первый шаг идёт от видимого размера, а не от заданного в настройках
+        let from = match self.zoom == 0.0 {
+            true => self.shown_points - base,
+            false => self.zoom,
+        };
+        self.zoom = step.map_or(0.0, |s| (from + s).clamp(6.0 - base, 72.0 - base));
         self.rescale(self.window.scale_factor());
     }
 

@@ -91,6 +91,14 @@ fn style_families(config: &Config) -> String {
         .collect()
 }
 
+// подбор кегля под узкое окно
+fn fitting(config: &Config) -> String {
+    format!(
+        "    fit_columns = {},\n    fit_min_size = {},\n",
+        config.fit_columns, config.fit_min_size,
+    )
+}
+
 pub(super) fn font(config: &Config) -> String {
     let family = match &config.font_family {
         Some(name) => format!("family = {},", quote(name)),
@@ -98,10 +106,11 @@ pub(super) fn font(config: &Config) -> String {
     };
     format!(
         "-- Шрифт. size — в пунктах, dirs — свои каталоги со шрифтами.\nreturn {{\n  font = {{\n    \
-         {family}\n{}    size = {},\n    line_height = {},\n    ligatures = {},\n    \
+         {family}\n{}    size = {},\n{}    line_height = {},\n    ligatures = {},\n    \
          features = {},\n    dirs = {},\n  }},\n}}\n",
         style_families(config),
         config.font_size,
+        fitting(config),
         config.line_height,
         config.ligatures,
         list(&config.font_features, |f| quote(f)),

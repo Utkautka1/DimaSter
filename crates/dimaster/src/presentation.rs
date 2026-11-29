@@ -17,6 +17,8 @@ pub(crate) fn derive(config: &Config, window_width: u32) -> Config {
     );
     shown.window.decorations = Decorations::None;
     shown.scrollbar = false;
+    // крупный шрифт презентации не должен уменьшаться обратно
+    shown.fit_columns = 0;
     shown.effects.cursor_trail = false;
     shown
 }

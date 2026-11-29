@@ -75,6 +75,10 @@ pub struct Config {
     pub font_styles: [Option<String>; 3],
     // кегль в пунктах (1 pt = 4/3 пикселя при масштабе 1)
     pub font_size: f32,
+    /// Сколько колонок держать в узком окне, уменьшая шрифт; 0 — не менять.
+    pub fit_columns: u32,
+    /// Мельче этого кегля подбор не опускается.
+    pub fit_min_size: f32,
     /// Дополнительные каталоги со шрифтами.
     pub font_dirs: Vec<PathBuf>,
     pub theme: Theme,
@@ -152,6 +156,8 @@ impl Default for Config {
             font_family: None,
             font_styles: Default::default(),
             font_size: 11.0,
+            fit_columns: 90,
+            fit_min_size: 6.0,
             font_dirs: Vec::new(),
             theme: Theme::default(),
             padding: (25, 20),

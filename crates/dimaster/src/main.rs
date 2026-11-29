@@ -15,6 +15,7 @@ mod docker_command;
 mod fetch;
 mod fetch_random;
 mod fetch_view;
+mod fit;
 mod flags;
 mod headless;
 mod help;

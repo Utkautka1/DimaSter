@@ -49,6 +49,8 @@ pub(crate) struct View {
     pub(crate) config: Config,
     // прибавка к кеглю в пунктах от Ctrl+плюс/минус
     pub(crate) zoom: f32,
+    // кегль на экране: из настроек или подобранный под ширину
+    pub(crate) shown_points: f32,
     pub(crate) config_error: bool,
     pub(crate) term: Held,
     signals: Arc<Signals>,
@@ -150,6 +152,7 @@ impl View {
             window,
             renderer,
             fonts,
+            shown_points: config.font_size,
             config,
             zoom: 0.0,
             config_error: false,
@@ -216,7 +219,10 @@ impl View {
         if Instant::now() < self.start_at {
             return Ok(Some(self.start_at));
         }
+        // shell должен сразу получить ширину с уже подобранным шрифтом
+        self.fit_font(self.window.inner_size().width);
         let size = self.grid_size();
+        self.term.resize(size);
         let wake = self.wake.clone();
         let output = Output {
             terminal: self.term.share(),
@@ -402,6 +408,7 @@ impl View {
 
     pub(crate) fn resize(&mut self, width: u32, height: u32) {
         self.renderer.resize(width, height);
+        self.fit_font(width);
         let size = self.grid_size();
         self.term.resize(size);
         // после переразбиения номера строк другие
