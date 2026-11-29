@@ -47,6 +47,7 @@ return {
 | `command_history` | история команд с выводом | Ctrl+Shift+H |
 | `pick_file` | нечёткий выбор файла и вставка пути (аналог `fzf`) | Ctrl+Shift+T |
 | `jump_dir` | прыжок в частую папку (аналог `zoxide`) | Ctrl+Shift+G |
+| `project_commands` | список команд проекта в текущей папке | Ctrl+Shift+R |
 | `sudo_fix` | добавить `sudo` | Ctrl+Shift+S |
 | `presentation` | режим презентации | Ctrl+Shift+Z |
 | `minimap` | режим миникарты: j/k, g/G, Enter, Esc; щелчок мышью | Ctrl+Shift+M |

@@ -48,6 +48,8 @@ pub enum Action {
     CommandHistory,
     PickFile,
     JumpDir,
+    /// Команды проекта в текущей папке.
+    ProjectCommands,
     /// Серверы из `~/.ssh/config`.
     SshHosts,
     /// Свои команды из `snippets`.
@@ -88,7 +90,7 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 39] = [
+const ACTIONS: [(&str, Action); 40] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
@@ -107,6 +109,7 @@ const ACTIONS: [(&str, Action); 39] = [
     ("command_history", Action::CommandHistory),
     ("pick_file", Action::PickFile),
     ("jump_dir", Action::JumpDir),
+    ("project_commands", Action::ProjectCommands),
     ("sudo_fix", Action::SudoFix),
     ("presentation", Action::Presentation),
     ("toggle_fullscreen", Action::ToggleFullscreen),
@@ -264,7 +267,7 @@ impl Binding {
 }
 
 // сочетания по умолчанию совпадают с привычными по Ghostty и kitty
-const DEFAULTS: [(&str, &str, Action); 34] = [
+const DEFAULTS: [(&str, &str, Action); 35] = [
     ("k", "ctrl+shift", Action::Skins),
     ("e", "ctrl+shift", Action::SshHosts),
     ("i", "ctrl+shift", Action::Snippets),
@@ -278,6 +281,7 @@ const DEFAULTS: [(&str, &str, Action); 34] = [
     ("h", "ctrl+shift", Action::CommandHistory),
     ("t", "ctrl+shift", Action::PickFile),
     ("g", "ctrl+shift", Action::JumpDir),
+    ("r", "ctrl+shift", Action::ProjectCommands),
     ("s", "ctrl+shift", Action::SudoFix),
     ("z", "ctrl+shift", Action::Presentation),
     ("enter", "ctrl", Action::ToggleFullscreen),

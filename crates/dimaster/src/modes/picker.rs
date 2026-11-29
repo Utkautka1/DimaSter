@@ -14,6 +14,7 @@ pub(crate) enum Kind {
     Ssh,
     Snippets,
     Docker,
+    Project,
     /// Меню дополнения по `Tab`; `values` — дополняемое слово.
     Complete,
     /// Заполнение поля сниппета: набранное и есть значение.
@@ -219,9 +220,18 @@ impl Picker {
                 let (name, up) = self.chosen_value()?.split_once('\t')?;
                 launch::docker(name, up == "1", press).map(Outcome::Launch)
             }
+            Kind::Project => enter.map(|shift| self.project(!shift)),
             Kind::Fill => enter.map(|_| self.filled()),
             Kind::Files | Kind::Dirs | Kind::Complete => None,
         }
+    }
+
+    fn project(&self, run: bool) -> Outcome {
+        let command = self.chosen_value().map(|text| Command {
+            text: text.to_owned(),
+            run,
+        });
+        command.map_or(Outcome::Close, Outcome::Launch)
     }
 
     fn snippet(&self) -> Outcome {

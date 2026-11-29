@@ -28,3 +28,4 @@ notify.workspace = true
 dimaster-image.workspace = true
 unicode-width.workspace = true
 parking_lot.workspace = true
+serde_json.workspace = true

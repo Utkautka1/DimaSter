@@ -31,6 +31,8 @@ pub struct Native {
     pub abbreviations: Vec<(String, String)>,
     /// Алиасы shell, одинаковые для zsh, bash и fish.
     pub aliases: Vec<(String, String)>,
+    /// Имя команды перехода по части имени папки; пустое — не заводить.
+    pub jump: String,
 }
 
 impl Default for Native {
@@ -51,6 +53,7 @@ impl Default for Native {
             flags: Vec::new(),
             abbreviations: Vec::new(),
             aliases: Vec::new(),
+            jump: "j".to_owned(),
         }
     }
 }
@@ -123,8 +126,19 @@ fn switches(table: &Table, native: &mut Native) -> mlua::Result<()> {
     keys(table, "complete_keys", &mut native.complete_keys)
 }
 
+fn jump(table: &Table, native: &mut Native) -> Result<(), ConfigError> {
+    if let Some(name) = table.get::<Option<String>>("jump")? {
+        if !name.is_empty() && !valid(&name, "") {
+            return Err(ConfigError::new("jump", &name));
+        }
+        native.jump = name;
+    }
+    Ok(())
+}
+
 pub(crate) fn apply(table: &Table, native: &mut Native) -> Result<(), ConfigError> {
     switches(table, native)?;
+    jump(table, native)?;
     words(table, "abbreviations", &mut native.abbreviations)?;
     words(table, "aliases", &mut native.aliases)
 }

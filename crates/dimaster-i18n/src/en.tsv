@@ -488,3 +488,7 @@ Docker: управление	Docker: manage
 соседние строки, рисуемые при плавной прокрутке	neighbouring rows drawn during smooth scrolling
 шаг подбора кегля под узкое окно в десятых пункта	font fitting step for narrow windows, in tenths of a point
 сторона атласа глифов в пикселях, меняется после перезапуска	glyph atlas side in pixels, applied after restart
+папка не найдена	folder not found
+Команды проекта	Project commands
+ Проект: {q}_  (Enter выполнить · Shift+Enter вставить)	 Project: {q}_  (Enter run · Shift+Enter insert)
+в этой папке команд проекта нет	no project commands in this folder

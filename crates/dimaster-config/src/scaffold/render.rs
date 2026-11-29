@@ -354,7 +354,7 @@ fn native_keys(n: &Native) -> String {
 fn native(n: &Native) -> String {
     format!(
         "  native = {{\n    history_search = {},\n    shell_history = {},\n    complete = {},\n    man_flags = {},\n    fish_flags = {},\n    help_flags = {},\n    flags = {},\n{}    \
-         path_commands = {},\n    abbreviations = {},\n    aliases = {},\n  }},\n",
+         path_commands = {},\n    abbreviations = {},\n    aliases = {},\n    jump = {},\n  }},\n",
         n.history_search,
         n.shell_history,
         n.complete,
@@ -366,6 +366,7 @@ fn native(n: &Native) -> String {
         list(&n.path_commands, |c| quote(c)),
         dictionary(&n.abbreviations),
         dictionary(&n.aliases),
+        quote(&n.jump),
     )
 }
 
@@ -386,7 +387,20 @@ fn vim_table(vim: &crate::Vim) -> String {
 
 // удобства с клавиатуры: shell и Vi-режим
 fn keyboard(config: &Config) -> String {
-    native(&config.native) + &vim_table(&config.vim)
+    native(&config.native) + &vim_table(&config.vim) + &project(&config.project)
+}
+
+// откуда берутся команды проекта
+fn project(p: &crate::Project) -> String {
+    let files = list(&p.files, |f| {
+        format!("[{}] = {}", quote(&f.0), list(&f.1, |c| quote(c)))
+    });
+    format!(
+        "  project = {{\n    just = {},\n    make = {},\n    npm = {},\n    files = {files},\n  }},\n",
+        p.just,
+        p.make,
+        quote(&p.npm),
+    )
 }
 
 // мышь и буфер обмена

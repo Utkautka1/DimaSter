@@ -51,6 +51,16 @@ impl View {
         self.open_list(Kind::Snippets, items, values);
     }
 
+    pub(crate) fn open_project(&mut self) {
+        let directory = self.term.cwd().map(std::path::PathBuf::from);
+        let directory = directory.or_else(|| self.shell_directory());
+        let found = directory.map_or_else(Vec::new, |d| {
+            crate::project::commands(&d, &self.config.project)
+        });
+        let items = Self::items_or(found.clone(), "в этой папке команд проекта нет");
+        self.open_list(Kind::Project, items, found);
+    }
+
     pub(crate) fn open_docker(&mut self) {
         let found = sources::containers(self.config.tuning.docker_timeout);
         let empty = match found {

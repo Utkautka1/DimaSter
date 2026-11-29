@@ -301,6 +301,7 @@ impl View {
             Action::CommandHistory => self.open_history(),
             Action::PickFile => self.open_picker(crate::modes::picker::Kind::Files),
             Action::JumpDir => self.open_picker(crate::modes::picker::Kind::Dirs),
+            Action::ProjectCommands => self.open_project(),
             Action::SshHosts => self.open_ssh(),
             Action::Snippets => self.open_snippets(),
             Action::Docker => self.open_docker(),

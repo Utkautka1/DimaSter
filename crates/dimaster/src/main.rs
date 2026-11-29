@@ -24,6 +24,7 @@ mod host;
 mod icat;
 mod input;
 mod integration;
+mod jump;
 mod keymap;
 mod keys;
 mod launcher;
@@ -38,6 +39,7 @@ mod photos;
 mod plugin_runtime;
 mod pointer;
 mod presentation;
+mod project;
 mod prompt;
 mod reload;
 mod remote;
@@ -130,6 +132,7 @@ fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
         }
         Some((word, request)) if word == "ctl" => Ok(remote::client(request)?),
         Some((word, options)) if word == "fetch" => Ok(fetch::run(options)?),
+        Some((word, parts)) if word == "jump" && !parts.is_empty() => Ok(jump::run(parts)?),
         Some((word, files)) if word == "view" => view_command::run(files),
         Some((word, rest)) if word == "docker" && rest.is_empty() => docker_command::run(),
         _ => Err(tr(USAGE).into()),

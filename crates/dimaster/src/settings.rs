@@ -264,12 +264,33 @@ fn aliases(list: &[(String, String)], fish: bool) -> String {
     list.iter().map(line).collect::<Vec<_>>().join("; ")
 }
 
+// своя команда или алиас с тем же именем остаются нетронутыми
+fn jump_function(name: &str, fish: bool) -> String {
+    let Some(exe) = std::env::current_exe().ok().filter(|_| !name.is_empty()) else {
+        return String::new();
+    };
+    let exe = exe.to_string_lossy().replace('\'', "");
+    match fish {
+        true => format!(
+            "type -q {name}; or function {name}; set -l d ('{exe}' jump $argv); and cd $d; end"
+        ),
+        false => format!(
+            "command -v {name} >/dev/null 2>&1 || function {name} {{ local d; d=\"$('{exe}' jump \"$@\")\" && cd -- \"$d\"; }}"
+        ),
+    }
+}
+
 fn apply_aliases(config: &Config, env: &mut Vec<(String, String)>) {
-    if config.native.aliases.is_empty() {
+    let fish = shell(config).first().is_some_and(|s| s.ends_with("fish"));
+    let parts = [
+        aliases(&config.native.aliases, fish),
+        jump_function(&config.native.jump, fish),
+    ];
+    let script: Vec<_> = parts.into_iter().filter(|p| !p.is_empty()).collect();
+    if script.is_empty() {
         return;
     }
-    let fish = shell(config).first().is_some_and(|s| s.ends_with("fish"));
-    let script = aliases(&config.native.aliases, fish);
+    let script = script.join("; ");
     env.push(("DIMASTER_ALIASES".to_owned(), script));
 }
 

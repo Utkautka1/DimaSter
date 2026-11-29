@@ -1023,6 +1023,7 @@ dependencies = [
  "notify",
  "parking_lot",
  "pollster",
+ "serde_json",
  "unicode-width",
  "winit",
 ]
