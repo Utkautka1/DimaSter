@@ -11,6 +11,9 @@
 | `just` | рецепты `justfile` | `true` |
 | `make` | цели `Makefile` | `true` |
 | `npm` | чем запускать сценарии `package.json`; `""` — не читать | `"npm run"` |
+| `just_files`, `make_files` | имена файлов рецептов и целей | стандартные |
+| `just_run`, `make_run` | чем их запускать | `"just"`, `"make"` |
+| `max_kb` | файлы крупнее не читаются | `1024` |
 | `files` | файл-признак → список команд | `Cargo.toml`, `docker-compose.yml`, `go.mod` |
 
 ```lua

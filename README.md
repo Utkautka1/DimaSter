@@ -176,6 +176,22 @@ dimaster ctl info              # query or control a running window
 dimaster ssh-terminfo u@host   # install xterm-dimaster terminfo on a remote server
 ```
 
+## Built-in Commands
+
+Available in the shell inside a DimaSter window, no extra programs needed. Names you already use are left alone.
+
+| Command | What it does |
+|---|---|
+| `j part` | jump to a frequent directory |
+| `del`, `unpack`, `pack` | trash and archives |
+| `disks`, `usage`, `processes` | disk space and processes |
+| `l`, `show`, `changes` | list, read and compare files |
+| `ff`, `search`, `tree` | find files, search text, directory tree |
+| `examples` | command examples |
+| `Ctrl+Shift+R` | project commands |
+
+Every name, colour and symbol is configurable in Lua. Guide (Russian): [docs/commands.md](docs/commands.md).
+
 ## Keybindings & Modes
 
 All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/lua/settings/keys.md)).
@@ -210,7 +226,7 @@ All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/
 | `Ctrl+Click` | Open a link or a folder |
 | `Ctrl+Shift+U` | Link hints |
 | `Ctrl+Shift+F` | Search scrollback (`Ctrl+R` toggles regex) |
-| `Ctrl+Shift+Space` | Vi mode (`hjkl`, `w b`, `0 $`, `g G`, `v V`, `y`, `/`, `q`) |
+| `Ctrl+Shift+Space` | Vi mode: motions, counts, `f t`, `yy`, `/ n N` ([all keys](docs/lua/settings/vim.md)) |
 | `Shift+PageUp` / `PageDown`, wheel | Scroll by page / lines |
 | `Shift+Home` / `Shift+End` | Top / bottom of scrollback |
 | `Ctrl+Shift+Up` / `Down` | Previous / next prompt |
@@ -225,6 +241,7 @@ All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/
 | `Tab` | Completion menu: commands, flags, files |
 | `Up` / `Down` | History commands starting with what you typed |
 | `Ctrl+Shift+S` | Add `sudo` |
+| `Ctrl+Shift+R` | Project commands (`justfile`, `Makefile`, `package.json`, `Cargo.toml`) |
 
 ## Configuration
 

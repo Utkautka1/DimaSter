@@ -6,9 +6,10 @@ use std::path::Path;
 use dimaster_config::Project;
 
 // чужой репозиторий может принести огромный файл
-fn read(directory: &Path, name: &str) -> Option<String> {
+fn read(directory: &Path, name: &str, max_kb: u64) -> Option<String> {
     let path = directory.join(name);
-    let small = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= 1 << 20);
+    let small = std::fs::metadata(&path)
+        .is_ok_and(|m| m.is_file() && m.len() <= max_kb.saturating_mul(1024));
     small.then(|| std::fs::read_to_string(path).ok()).flatten()
 }
 
@@ -32,17 +33,17 @@ fn target(line: &str) -> Option<&str> {
     plain(name).then_some(name)
 }
 
-fn targets(directory: &Path, files: &[&str], runner: &str) -> Vec<String> {
+fn targets(directory: &Path, files: &[String], runner: &str, max_kb: u64) -> Vec<String> {
     let text = files
         .iter()
-        .find_map(|f| read(directory, f))
+        .find_map(|f| read(directory, f, max_kb))
         .unwrap_or_default();
     let names = text.lines().filter_map(target);
     names.map(|name| format!("{runner} {name}")).collect()
 }
 
-fn scripts(directory: &Path, runner: &str) -> Vec<String> {
-    let json = read(directory, "package.json")
+fn scripts(directory: &Path, runner: &str, max_kb: u64) -> Vec<String> {
+    let json = read(directory, "package.json", max_kb)
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
     let Some(found) = json.as_ref().and_then(|j| j.get("scripts")?.as_object()) else {
         return Vec::new();
@@ -53,16 +54,17 @@ fn scripts(directory: &Path, runner: &str) -> Vec<String> {
 
 pub(crate) fn commands(directory: &Path, project: &Project) -> Vec<String> {
     let mut found = Vec::new();
+    let max = project.max_kb;
     if project.just {
-        let files = ["justfile", "Justfile", ".justfile"];
-        found.extend(targets(directory, &files, "just"));
+        let files = &project.just_files;
+        found.extend(targets(directory, files, &project.just_run, max));
     }
     if project.make {
-        let files = ["GNUmakefile", "makefile", "Makefile"];
-        found.extend(targets(directory, &files, "make"));
+        let files = &project.make_files;
+        found.extend(targets(directory, files, &project.make_run, max));
     }
     if !project.npm.is_empty() {
-        found.extend(scripts(directory, &project.npm));
+        found.extend(scripts(directory, &project.npm, max));
     }
     let marked = project
         .files

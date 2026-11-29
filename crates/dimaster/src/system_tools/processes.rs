@@ -64,7 +64,7 @@ pub(crate) fn run(tools: &Tools, args: &[String]) -> io::Result<()> {
     let found = select(all()?, &args.join(" "));
     println!("{:>7}  {:>7}  {}", "PID", tr("память"), tr("команда"));
     // длинные командные строки обрезаются по ширине окна
-    let width = crate::pretty::width();
+    let width = crate::pretty::width(tools.rows.max(100));
     for process in found.iter().take(tools.rows) {
         let command: String = process
             .command

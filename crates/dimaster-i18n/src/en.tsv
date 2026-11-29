@@ -551,3 +551,6 @@ shell внутри контейнера	shell inside a container
 примеров нет: {name}	no examples: {name}
 показаны не все результаты	not all results are shown
 нужно указать, что искать	specify what to search for
+наибольшая глубина обхода для поиска и дерева	maximum traversal depth for search and tree
+наибольшая ширина полосы заполнения	maximum width of a usage bar
+наибольший счётчик поиска символа в Vi-режиме	maximum count for character search in vi mode

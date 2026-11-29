@@ -122,6 +122,24 @@ pub static IMAGE_DECODE_BYTES: Limit = Limit::new(
     "больше — декодирование картинок может занять всю память",
 );
 
+pub static TOOL_DEPTH_MAX: Limit = Limit::new(
+    "tool_depth_max",
+    [100, 1, 10000],
+    "наибольшая глубина обхода для поиска и дерева",
+);
+
+pub static BAR_WIDTH_MAX: Limit = Limit::new(
+    "bar_width_max",
+    [200, 1, 10000],
+    "наибольшая ширина полосы заполнения",
+);
+
+pub static VIM_FIND_REPEAT_MAX: Limit = Limit::new(
+    "vim_find_repeat_max",
+    [1000, 1, 1000000],
+    "наибольший счётчик поиска символа в Vi-режиме",
+);
+
 pub static GLYPH_ATLAS_PX: Limit = Limit::new(
     "glyph_atlas_px",
     [1024, 512, 8192],
@@ -776,6 +794,9 @@ pub static ALL: &[&Limit] = &[
     &IMAGE_DECODE_BYTES,
     &IMAGE_ROWS,
     &GLYPH_ATLAS_PX,
+    &TOOL_DEPTH_MAX,
+    &BAR_WIDTH_MAX,
+    &VIM_FIND_REPEAT_MAX,
     &IMAGES_PER_ROW,
     &KITTY_PAYLOAD_BYTES,
     &KITTY_IMAGE_SIDE,

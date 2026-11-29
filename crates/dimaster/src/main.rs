@@ -147,7 +147,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "jump" if !rest.is_empty() => jump::run(rest),
         "unpack" if !rest.is_empty() => archive::unpack(&config.tools, rest),
         "pack" => archive::pack(&config.tools, rest),
-        "trash" => trash::run(rest),
+        "trash" => trash::run(&config.tools.trash_dir, rest),
         "list" => pretty::list::run(&config.files, rest),
         "changes" => pretty::diff::run(&config.files, rest),
         "examples" => examples::run(&config.files, rest),

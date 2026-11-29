@@ -26,7 +26,8 @@ fn walk(files: &Files, root: &Path, depth: usize, visit: &mut impl FnMut(Item) -
     for entry in entries {
         let name = entry.file_name().to_string_lossy().into_owned();
         let directory = entry.file_type().is_ok_and(|t| t.is_dir());
-        if name.starts_with('.') || (directory && files.skip.contains(&name)) {
+        let hidden = !files.hidden && name.starts_with('.');
+        if hidden || (directory && files.skip.contains(&name)) {
             continue;
         }
         let path = entry.path();
@@ -121,8 +122,9 @@ fn tree_lines(paint: Paint<'_>, root: &Path) -> Vec<String> {
             true => paint.apply("directory", &format!("{}/", clean(&name))),
             false => clean(&name),
         };
-        let indent = paint.apply("gutter", &"│ ".repeat(item.depth - 1));
-        found.push(format!("{indent}├ {name}"));
+        let indent = paint.symbol("indent").repeat(item.depth - 1);
+        let indent = paint.apply("gutter", &indent);
+        found.push(format!("{indent}{}{name}", paint.symbol("branch")));
         found.len() <= paint.files.results
     });
     found

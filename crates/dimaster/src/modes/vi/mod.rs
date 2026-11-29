@@ -282,7 +282,8 @@ impl Vi {
         match (pending, press) {
             (Pending::Find { back, till }, Press::Char(wanted)) => {
                 self.found = Some((wanted, back, till));
-                (0..self.take_count().min(1000)).for_each(|_| self.find(wanted, back, till, term));
+                let most = dimaster_limits::VIM_FIND_REPEAT_MAX.size();
+                (0..self.take_count().min(most)).for_each(|_| self.find(wanted, back, till, term));
                 Outcome::Stay
             }
             (Pending::Yank, press) => self.yank_over(binding(press, vim), term),

@@ -73,8 +73,8 @@ fn label(paint: Paint<'_>, entry: &Entry) -> (usize, String) {
 }
 
 /// Колонки сверху вниз, как у `ls`.
-fn grid(cells: &[(usize, String)], width: usize) -> Vec<String> {
-    let cell = cells.iter().map(|c| c.0).max().unwrap_or(0) + 2;
+fn grid(cells: &[(usize, String)], width: usize, gap: &str) -> Vec<String> {
+    let cell = cells.iter().map(|c| c.0).max().unwrap_or(0) + gap.width();
     let columns = (width / cell.max(1)).max(1);
     let rows = cells.len().div_ceil(columns);
     let line = |row: usize| {
@@ -96,7 +96,11 @@ fn lines(paint: Paint<'_>, found: &[Entry], long: bool) -> Vec<String> {
     }
     // в трубу — по одному имени в строке
     match paint.colored {
-        true => grid(&cells, super::width()),
+        true => grid(
+            &cells,
+            super::width(paint.files.fallback_width),
+            paint.symbol("gap"),
+        ),
         false => cells.into_iter().map(|c| c.1).collect(),
     }
 }
@@ -137,7 +141,7 @@ mod tests {
     #[test]
     fn columns_go_top_to_bottom_and_names_are_clean() {
         let cells: Vec<_> = ["a", "b", "c"].map(|n| (1, n.to_owned())).into();
-        assert_eq!(grid(&cells, 6), ["a  c", "b"]);
+        assert_eq!(grid(&cells, 6, "  "), ["a  c", "b"]);
         let files = Files::default();
         let paint = Paint {
             files: &files,

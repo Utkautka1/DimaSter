@@ -18,10 +18,15 @@ pub(crate) fn human(bytes: u64) -> String {
     unreachable!("последняя единица всегда подходит")
 }
 
-/// Полоса заполнения шириной `width` для доли от 0 до 1.
-pub(crate) fn bar(part: f64, width: usize) -> String {
+/// Полоса заполнения для доли от 0 до 1.
+pub(crate) fn bar(part: f64, tools: &dimaster_config::Tools) -> String {
+    let width = tools.bar_width;
     let filled = (part.clamp(0.0, 1.0) * width as f64).round() as usize;
-    format!("{}{}", "█".repeat(filled), "░".repeat(width - filled))
+    format!(
+        "{}{}",
+        tools.bar_full.repeat(filled),
+        tools.bar_empty.repeat(width - filled)
+    )
 }
 
 #[cfg(test)]
@@ -33,7 +38,11 @@ mod tests {
         assert_eq!(human(512), "512B");
         assert_eq!(human(1536), "1.5K");
         assert_eq!(human(200 << 30), "200G");
-        assert_eq!(bar(0.5, 4), "██░░");
-        assert_eq!(bar(7.0, 2), "██");
+        let tools = dimaster_config::Tools {
+            bar_width: 4,
+            ..Default::default()
+        };
+        assert_eq!(bar(0.5, &tools), "██░░");
+        assert_eq!(bar(7.0, &tools), "████");
     }
 }

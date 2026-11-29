@@ -144,7 +144,10 @@ fn now() -> String {
         .unwrap_or_default()
 }
 
-fn home_bin() -> io::Result<Bin> {
+fn home_bin(own: &str) -> io::Result<Bin> {
+    if !own.is_empty() {
+        return Bin::at(Path::new(own));
+    }
     let data = crate::history_store::data_dir();
     let share = data.as_deref().and_then(Path::parent);
     let share = share.ok_or_else(|| io::Error::other(tr("не найден домашний каталог")))?;
@@ -160,8 +163,8 @@ fn put_all(bin: &Bin, paths: &[String]) -> io::Result<()> {
 }
 
 /// `trash файл…`, `trash --list`, `trash --restore имя`.
-pub(crate) fn run(args: &[String]) -> io::Result<()> {
-    let bin = home_bin()?;
+pub(crate) fn run(own: &str, args: &[String]) -> io::Result<()> {
+    let bin = home_bin(own)?;
     match args {
         [flag] if flag == "--list" => {
             for (name, origin) in bin.list()? {

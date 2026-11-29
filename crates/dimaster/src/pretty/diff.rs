@@ -32,7 +32,8 @@ struct Printer<'a> {
 impl Printer<'_> {
     fn gutter(&self, old: Option<usize>, new: Option<usize>) -> String {
         let number = |n: Option<usize>| n.map_or(String::new(), |n| n.to_string());
-        let text = format!("{:>4} {:>4} │", number(old), number(new));
+        let mark = self.paint.symbol("gutter");
+        let text = format!("{:>4} {:>4} {mark}", number(old), number(new));
         self.paint.apply("gutter", &text)
     }
 
@@ -138,10 +139,13 @@ fn render(paint: Paint<'_>, diff: &str) -> Vec<String> {
 }
 
 // два существующих файла сравниваются и вне репозитория
-fn git(args: &[String]) -> io::Result<Vec<u8>> {
+fn git(words: &[String], args: &[String]) -> io::Result<Vec<u8>> {
     let files = args.len() == 2 && args.iter().all(|a| std::path::Path::new(a).is_file());
-    let mut command = Command::new("git");
-    command.args(["diff", "--no-color", "--no-ext-diff"]);
+    let (program, rest) = words
+        .split_first()
+        .ok_or_else(|| io::Error::other(tr("пустая команда")))?;
+    let mut command = Command::new(program);
+    command.args(rest);
     if files {
         command.args(["--no-index", "--"]);
     }
@@ -157,9 +161,9 @@ fn git(args: &[String]) -> io::Result<Vec<u8>> {
     }
 }
 
-fn source(args: &[String]) -> io::Result<Vec<u8>> {
+fn source(files: &Files, args: &[String]) -> io::Result<Vec<u8>> {
     if !args.is_empty() || io::stdin().is_terminal() {
-        return git(args);
+        return git(&files.diff_command, args);
     }
     let mut data = Vec::new();
     io::stdin().read_to_end(&mut data)?;
@@ -168,7 +172,7 @@ fn source(args: &[String]) -> io::Result<Vec<u8>> {
 
 /// `changes [аргументы git diff]`, `changes a b` или `… | changes`.
 pub(crate) fn run(files: &Files, args: &[String]) -> io::Result<()> {
-    let data = source(args)?;
+    let data = source(files, args)?;
     let colored = io::stdout().is_terminal();
     let mut out = io::stdout().lock();
     let written = match colored {

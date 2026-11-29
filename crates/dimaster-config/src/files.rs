@@ -22,6 +22,14 @@ pub struct Files {
     pub results: usize,
     /// Имена папок, в которые не заходить.
     pub skip: Vec<String>,
+    /// Искать и среди скрытых файлов.
+    pub hidden: bool,
+    /// Команда, чей вывод оформляет `changes`; аргументы пользователя добавляются.
+    pub diff_command: Vec<String>,
+    /// Знаки оформления: `bullet`, `quote`, `branch`, `indent`, `gutter`, `gap`.
+    pub symbols: Pairs,
+    /// Ширина, когда вывод идёт не в окно.
+    pub fallback_width: usize,
     /// Свои страницы примеров: имя → строки `команда  # пояснение`.
     pub pages: Vec<(String, Vec<String>)>,
     pub line_numbers: bool,
@@ -85,6 +93,17 @@ fn styles() -> Pairs {
     ])
 }
 
+fn symbols() -> Pairs {
+    pairs(&[
+        ("bullet", "• "),
+        ("quote", "▎"),
+        ("branch", "├ "),
+        ("indent", "│ "),
+        ("gutter", "│"),
+        ("gap", "  "),
+    ])
+}
+
 fn comments() -> Pairs {
     let slashes = ["rs", "js", "ts", "c", "h", "cpp", "go", "java"].map(|e| (e, "//"));
     let hashes = ["py", "sh", "toml", "yaml", "yml", "zsh", "fish"].map(|e| (e, "#"));
@@ -96,6 +115,10 @@ fn comments() -> Pairs {
 const KEYWORDS: &str = "as async await break case class const continue def do elif else end enum \
     export false fn for from func function if impl import in let local loop match mod mut nil \
     none null pub return self static struct switch then trait true type use var while yield";
+
+fn owned(words: &[&str]) -> Vec<String> {
+    words.iter().map(|w| (*w).to_owned()).collect()
+}
 
 impl Default for Files {
     fn default() -> Self {
@@ -109,9 +132,11 @@ impl Default for Files {
             tree: "tree".to_owned(),
             depth: 8,
             results: 500,
-            skip: ["target", "node_modules", "__pycache__"]
-                .map(str::to_owned)
-                .to_vec(),
+            hidden: false,
+            diff_command: owned(&["git", "diff", "--no-color", "--no-ext-diff"]),
+            symbols: symbols(),
+            fallback_width: 80,
+            skip: owned(&["target", "node_modules", "__pycache__"]),
             pages: Vec::new(),
             line_numbers: true,
             show_max_kb: 2048,
@@ -173,13 +198,30 @@ fn exploring(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
     command(found, "tree", &mut files.tree)?;
     // очень глубокий обход переполнил бы стек
     let depth = found.get::<Option<usize>>("depth")?;
-    files.depth = depth.unwrap_or(files.depth).min(100);
+    files.depth = depth
+        .unwrap_or(files.depth)
+        .min(dimaster_limits::TOOL_DEPTH_MAX.size());
     let results = found.get::<Option<usize>>("results")?;
     files.results = results.unwrap_or(files.results);
     if let Some(names) = found.get::<Option<Vec<String>>>("skip")? {
         files.skip = names;
     }
     Ok(())
+}
+
+// оформление и сравнение
+fn appearance(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
+    let hidden = found.get::<Option<bool>>("hidden")?;
+    files.hidden = hidden.unwrap_or(files.hidden);
+    if let Some(words) = found.get::<Option<Vec<String>>>("diff_command")? {
+        if words.is_empty() {
+            return Err(ConfigError::new("files", "diff_command"));
+        }
+        files.diff_command = words;
+    }
+    let width = found.get::<Option<usize>>("fallback_width")?;
+    files.fallback_width = width.unwrap_or(files.fallback_width);
+    merge(found, "symbols", &mut files.symbols)
 }
 
 pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
@@ -189,6 +231,7 @@ pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError>
     command(found, "examples", &mut files.examples)?;
     pages(found, files)?;
     exploring(found, files)?;
+    appearance(found, files)?;
     let numbers = found.get::<Option<bool>>("line_numbers")?;
     files.line_numbers = numbers.unwrap_or(files.line_numbers);
     let limit = found.get::<Option<u64>>("show_max_kb")?;

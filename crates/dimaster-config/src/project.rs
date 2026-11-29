@@ -14,6 +14,17 @@ pub struct Project {
     pub npm: String,
     /// Файл-признак в папке и команды, которые он добавляет.
     pub files: Vec<(String, Vec<String>)>,
+    /// Имена файлов рецептов и целей и чем их запускать.
+    pub just_files: Vec<String>,
+    pub just_run: String,
+    pub make_files: Vec<String>,
+    pub make_run: String,
+    /// Файлы крупнее не читаются.
+    pub max_kb: u64,
+}
+
+fn names(list: &[&str]) -> Vec<String> {
+    list.iter().map(|n| (*n).to_owned()).collect()
 }
 
 impl Default for Project {
@@ -26,6 +37,11 @@ impl Default for Project {
             just: true,
             make: true,
             npm: "npm run".to_owned(),
+            just_files: names(&["justfile", "Justfile", ".justfile"]),
+            just_run: "just".to_owned(),
+            make_files: names(&["GNUmakefile", "makefile", "Makefile"]),
+            make_run: "make".to_owned(),
+            max_kb: 1024,
             files: vec![
                 entry("Cargo.toml", &["cargo build", "cargo test", "cargo run"]),
                 entry(
@@ -52,11 +68,27 @@ fn files(table: &Table, project: &mut Project) -> mlua::Result<()> {
     Ok(())
 }
 
+fn set<T: mlua::FromLua>(table: &Table, key: &str, target: &mut T) -> mlua::Result<()> {
+    if let Some(value) = table.get::<Option<T>>(key)? {
+        *target = value;
+    }
+    Ok(())
+}
+
+fn sources(table: &Table, project: &mut Project) -> mlua::Result<()> {
+    set(table, "just_files", &mut project.just_files)?;
+    set(table, "just_run", &mut project.just_run)?;
+    set(table, "make_files", &mut project.make_files)?;
+    set(table, "make_run", &mut project.make_run)?;
+    set(table, "max_kb", &mut project.max_kb)
+}
+
 pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigError> {
     project.just = table.get::<Option<bool>>("just")?.unwrap_or(project.just);
     project.make = table.get::<Option<bool>>("make")?.unwrap_or(project.make);
     if let Some(npm) = table.get::<Option<String>>("npm")? {
         project.npm = npm;
     }
+    sources(table, project)?;
     Ok(files(table, project)?)
 }

@@ -85,11 +85,7 @@ pub(crate) fn run(tools: &Tools, args: &[String]) -> io::Result<()> {
     let total: u64 = found.iter().map(|f| f.0).sum();
     for (size, name) in found.iter().take(tools.rows) {
         let part = *size as f64 / total.max(1) as f64;
-        println!(
-            "{:>6}  {}  {name}",
-            human(*size),
-            bar(part, tools.bar_width)
-        );
+        println!("{:>6}  {}  {name}", human(*size), bar(part, tools));
     }
     summary(total, found.len(), unreadable);
     Ok(())

@@ -397,13 +397,21 @@ fn keyboard(config: &Config) -> String {
 // поиск и дерево папок
 fn exploring(f: &crate::Files) -> String {
     format!(
-        "    find = {},\n    search = {},\n    tree = {},\n    depth = {},\n    results = {},\n    skip = {},\n",
+        "    find = {},\n    search = {},\n    tree = {},\n    depth = {},\n    results = {},\n    skip = {},\n    hidden = {},\n    diff_command = {},\n    fallback_width = {},\n    symbols = {},\n",
         quote(&f.find),
         quote(&f.search),
         quote(&f.tree),
         f.depth,
         f.results,
         list(&f.skip, |s| quote(s)),
+        f.hidden,
+        list(&f.diff_command, |w| quote(w)),
+        f.fallback_width,
+        list(&f.symbols, |p| format!(
+            "[{}] = {}",
+            quote(&p.0),
+            quote(&p.1)
+        )),
     )
 }
 
@@ -436,13 +444,16 @@ fn files(f: &crate::Files) -> String {
 // диски, размеры папок и процессы
 fn listings(t: &crate::Tools) -> String {
     format!(
-        "    disks = {},\n    usage = {},\n    processes = {},\n    rows = {},\n    bar_width = {},\n    skipped_filesystems = {},\n",
+        "    disks = {},\n    usage = {},\n    processes = {},\n    rows = {},\n    bar_width = {},\n    skipped_filesystems = {},\n    bar_full = {},\n    bar_empty = {},\n    trash_dir = {},\n",
         quote(&t.disks),
         quote(&t.usage),
         quote(&t.processes),
         t.rows,
         t.bar_width,
         list(&t.skipped_filesystems, |k| quote(k)),
+        quote(&t.bar_full),
+        quote(&t.bar_empty),
+        quote(&t.trash_dir),
     )
 }
 
@@ -470,10 +481,23 @@ fn project(p: &crate::Project) -> String {
         format!("[{}] = {}", quote(&f.0), list(&f.1, |c| quote(c)))
     });
     format!(
-        "  project = {{\n    just = {},\n    make = {},\n    npm = {},\n    files = {files},\n  }},\n",
+        "  project = {{\n    just = {},\n    make = {},\n    npm = {},\n    files = {files},\n{}  }},\n",
         p.just,
         p.make,
         quote(&p.npm),
+        sources(p),
+    )
+}
+
+// файлы рецептов и целей
+fn sources(p: &crate::Project) -> String {
+    format!(
+        "    just_files = {},\n    just_run = {},\n    make_files = {},\n    make_run = {},\n    max_kb = {},\n",
+        list(&p.just_files, |n| quote(n)),
+        quote(&p.just_run),
+        list(&p.make_files, |n| quote(n)),
+        quote(&p.make_run),
+        p.max_kb,
     )
 }
 

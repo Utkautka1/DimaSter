@@ -43,12 +43,12 @@ fn space(point: &str) -> Option<(u64, u64)> {
     (status == 0).then(|| (stat.f_blocks as u64 * block, stat.f_bavail as u64 * block))
 }
 
-fn line(point: &str, (total, free): (u64, u64), width: usize) -> String {
+fn line(point: &str, (total, free): (u64, u64), tools: &Tools) -> String {
     let used = total.saturating_sub(free);
     let part = used as f64 / total.max(1) as f64;
     format!(
         "{} {:>3.0}%  {:>6} / {:<6} {:>6}  {point}",
-        bar(part, width),
+        bar(part, tools),
         part * 100.0,
         human(used),
         human(total),
@@ -66,7 +66,7 @@ pub(crate) fn run(tools: &Tools) -> io::Result<()> {
     );
     for point in mounts(&table, &tools.skipped_filesystems) {
         if let Some(found) = space(&point).filter(|f| f.0 > 0) {
-            println!("{}", line(&point, found, width));
+            println!("{}", line(&point, found, tools));
         }
     }
     Ok(())

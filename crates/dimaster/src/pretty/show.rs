@@ -31,7 +31,10 @@ fn numbered(paint: Paint<'_>, text: &str, extension: &str) -> Vec<String> {
         match paint.files.line_numbers {
             true => format!(
                 "{} {body}",
-                paint.apply("gutter", &format!("{:>4} │", index + 1))
+                paint.apply(
+                    "gutter",
+                    &format!("{:>4} {}", index + 1, paint.symbol("gutter"))
+                )
             ),
             false => body,
         }

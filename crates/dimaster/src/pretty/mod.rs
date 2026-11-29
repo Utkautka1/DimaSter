@@ -28,6 +28,10 @@ pub(crate) struct Paint<'a> {
 }
 
 impl Paint<'_> {
+    pub(crate) fn symbol(&self, name: &str) -> &str {
+        lookup(&self.files.symbols, name).unwrap_or_default()
+    }
+
     pub(crate) fn apply(&self, style: &str, text: &str) -> String {
         match lookup(&self.files.styles, style).filter(|s| self.colored && !s.is_empty()) {
             Some(code) => format!("\x1b[{code}m{text}\x1b[0m"),
@@ -36,14 +40,14 @@ impl Paint<'_> {
     }
 }
 
-/// Ширина окна; вне терминала — 80.
-pub(crate) fn width() -> usize {
+/// Ширина окна; вне терминала — `fallback`.
+pub(crate) fn width(fallback: usize) -> usize {
     // SAFETY: структура из нулей допустима
     let mut size: libc::winsize = unsafe { std::mem::zeroed() };
     // SAFETY: ioctl заполняет переданную структуру или возвращает ошибку
     let status = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) };
     match status == 0 && size.ws_col > 0 {
         true => usize::from(size.ws_col),
-        false => 80,
+        false => fallback,
     }
 }

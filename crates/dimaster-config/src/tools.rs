@@ -26,6 +26,11 @@ pub struct Tools {
     pub bar_width: usize,
     /// Типы файловых систем, которые не считаются дисками.
     pub skipped_filesystems: Vec<String>,
+    /// Знаки заполненной и пустой части полосы.
+    pub bar_full: String,
+    pub bar_empty: String,
+    /// Своя корзина; пустое — общая `~/.local/share/Trash`.
+    pub trash_dir: String,
 }
 
 fn table(entries: &[(&str, &str)]) -> Archivers {
@@ -80,6 +85,9 @@ impl Default for Tools {
             rows: 15,
             bar_width: 20,
             skipped_filesystems: vec!["squashfs".to_owned()],
+            bar_full: "█".to_owned(),
+            bar_empty: "░".to_owned(),
+            trash_dir: String::new(),
         }
     }
 }
@@ -120,15 +128,29 @@ fn listings(found: &Table, tools: &mut Tools) -> Result<(), ConfigError> {
     let width = found
         .get::<Option<usize>>("bar_width")?
         .unwrap_or(tools.bar_width);
-    (tools.rows, tools.bar_width) = (rows, width.min(200));
+    (tools.rows, tools.bar_width) = (rows, width.min(dimaster_limits::BAR_WIDTH_MAX.size()));
     if let Some(kinds) = found.get::<Option<Vec<String>>>("skipped_filesystems")? {
         tools.skipped_filesystems = kinds;
     }
     Ok(())
 }
 
+// знаки уходят в вывод терминала: управляющие запрещены
+fn text(found: &Table, key: &str, target: &mut String) -> Result<(), ConfigError> {
+    if let Some(value) = found.get::<Option<String>>(key)? {
+        if value.chars().any(char::is_control) {
+            return Err(ConfigError::new(key, &value));
+        }
+        *target = value;
+    }
+    Ok(())
+}
+
 pub(crate) fn apply(found: &Table, tools: &mut Tools) -> Result<(), ConfigError> {
     listings(found, tools)?;
+    text(found, "bar_full", &mut tools.bar_full)?;
+    text(found, "bar_empty", &mut tools.bar_empty)?;
+    text(found, "trash_dir", &mut tools.trash_dir)?;
     name(found, "trash", &mut tools.trash)?;
     name(found, "unpack", &mut tools.unpack)?;
     name(found, "pack", &mut tools.pack)?;

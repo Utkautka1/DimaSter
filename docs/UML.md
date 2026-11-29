@@ -163,6 +163,7 @@ classDiagram
     class DockerTiming { query; action; ssh_persist; tunnel }
     View ..> Tuning
     class Native { history_search; complete; abbreviations; aliases; flag_sources; flags }
+    class ShellCommands { jump; trash; archive; system_tools; pretty; explore; examples }
     class Files { list; show; changes; examples; pages; find; search; tree; depth; line_numbers; icons; styles; comments; keywords }
     class Tools { trash; unpack; pack; unpackers; packers; disks; usage; processes; rows }
     class Project { just; make; npm; files }

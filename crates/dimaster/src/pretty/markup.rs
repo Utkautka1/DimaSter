@@ -26,10 +26,12 @@ fn block(paint: Paint<'_>, line: &str) -> String {
         return paint.apply("heading", body.trim_start_matches('#').trim_start());
     }
     if let Some(item) = body.strip_prefix("- ").or_else(|| body.strip_prefix("* ")) {
-        return format!("{indent}• {}", inline(paint, item));
+        let bullet = paint.symbol("bullet");
+        return format!("{indent}{bullet}{}", inline(paint, item));
     }
     if let Some(quote) = body.strip_prefix('>') {
-        return paint.apply("comment", &format!("▎{quote}"));
+        let mark = paint.symbol("quote");
+        return paint.apply("comment", &format!("{mark}{quote}"));
     }
     inline(paint, line)
 }
