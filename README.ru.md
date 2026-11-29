@@ -116,7 +116,7 @@ cd DimaSter
 
 Свои картинки тоже становятся стилями: положите их в `~/.local/share/dimaster/backgrounds/`, цвета возьмутся из изображения.
 
-Одиннадцать стилей с обоями есть сразу после установки (`Ctrl+Shift+K`). Лицензия MIT на картинки не распространяется: см. [assets/backgrounds](assets/backgrounds/README.md).
+22 стиля с обоями есть сразу после установки (`Ctrl+Shift+K`). Лицензия MIT на картинки не распространяется: см. [assets/backgrounds](assets/backgrounds/README.md).
 
 ![Четыре стиля из своих аниме-обоев](assets/screenshots/backgrounds.jpg)
 

@@ -32,6 +32,12 @@
 
 Палитра без стиля меняет только цвета терминала и панелей. Цвета, заданные вручную в `ui.lua`, остаются как есть; `fetch` берёт цвета из палитры.
 
+## Встроенные фоны
+
+В программу входят 22 фона: `arch-chan`, `aurora-window`, `autumn-tea`, `azure-blades`, `balcony-sunset`, `blue-city`, `comet`, `dark-forest`, `fantasy-hongkong`, `horizon`, `japanese-street`, `maid-cafe`, `neon-room`, `night-valley`, `rainy-city`, `silver-night`, `spring-river`, `starry-sea`, `sunflowers`, `sunny-street`, `violet-dream`, `water-knight`. Лицензия MIT на картинки не распространяется: см. [assets/backgrounds](../../../assets/backgrounds/README.md).
+
+При запуске они копируются в `~/.local/share/dimaster/backgrounds/`, только если этой папки ещё нет. Дальше это обычные файлы: любой можно удалить или заменить. Если папка уже была, новые фоны сами не появятся — скопируйте нужные пары `.jpg` и `.style` из `assets/backgrounds/` репозитория.
+
 ## Свои фоны
 
 Положите картинки (`png`, `jpg`, `jpeg`, `gif`, `webp`) в `~/.local/share/dimaster/backgrounds/` — каждая станет стилем «Фон: имя» в конце списка стилей. Цвета терминала берутся из самой картинки: общий тон даёт фон и текст, самый насыщенный цвет — акцент. Выбранный скин важнее этих цветов.
