@@ -16,6 +16,7 @@
 | ключ `native` | [Меню по Tab, история стрелками, сокращения, алиасы](settings/native.md) |
 | ключ `vim` | [Клавиши Vi-режима и перемещение по меню](settings/vim.md) |
 | ключ `project` | [Команды проекта и переход по папкам](settings/project.md) |
+| ключ `tools` | [Корзина и архивы](settings/tools.md) |
 | ключ `help` | [Приветствие и советы при ошибке](settings/help.md) |
 | ключ `tuning` | [Тайминги, клавиши подсказок, размеры списков](settings/tuning.md) |
 | ключ `limits` | [Защитные пределы и размеры отрисовки](settings/limits.md) |

@@ -11,7 +11,7 @@ use crate::theme::builtin_source;
 use crate::{Config, CopyOnSelect, Decorations, Effects, Theme, WindowConfig, parse_color};
 use crate::{
     context, cursor, help, limits, load_keys, load_smart, load_ui, native, programs, project,
-    snippets, tuning, vim, widgets,
+    snippets, tools, tuning, vim, widgets,
 };
 
 /// Понятное человеку описание того, что не так в конфиге.
@@ -354,6 +354,9 @@ fn apply_extras(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     }
     if let Some(found) = table.get::<Option<Table>>("project")? {
         project::apply(&found, &mut config.project)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("tools")? {
+        tools::apply(&found, &mut config.tools)?;
     }
     Ok(())
 }

@@ -163,6 +163,7 @@ classDiagram
     class DockerTiming { query; action; ssh_persist; tunnel }
     View ..> Tuning
     class Native { history_search; complete; abbreviations; aliases; flag_sources; flags }
+    class Tools { trash; unpack; pack; unpackers; packers }
     class Project { just; make; npm; files }
     class Vim { keys; list_down; list_up; +action(press) }
     class Walk { prefix; index; shown; found }

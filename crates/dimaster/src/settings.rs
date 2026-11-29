@@ -280,11 +280,28 @@ fn jump_function(name: &str, fish: bool) -> String {
     }
 }
 
+// короткое имя для подкоманды терминала; чужое имя не занимается
+fn tool_function(name: &str, command: &str, fish: bool) -> String {
+    let Some(exe) = std::env::current_exe().ok().filter(|_| !name.is_empty()) else {
+        return String::new();
+    };
+    let exe = exe.to_string_lossy().replace('\'', "");
+    match fish {
+        true => format!("type -q {name}; or function {name}; '{exe}' {command} $argv; end"),
+        false => format!(
+            "command -v {name} >/dev/null 2>&1 || function {name} {{ '{exe}' {command} \"$@\"; }}"
+        ),
+    }
+}
+
 fn apply_aliases(config: &Config, env: &mut Vec<(String, String)>) {
     let fish = shell(config).first().is_some_and(|s| s.ends_with("fish"));
     let parts = [
         aliases(&config.native.aliases, fish),
         jump_function(&config.native.jump, fish),
+        tool_function(&config.tools.trash, "trash", fish),
+        tool_function(&config.tools.unpack, "unpack", fish),
+        tool_function(&config.tools.pack, "pack", fish),
     ];
     let script: Vec<_> = parts.into_iter().filter(|p| !p.is_empty()).collect();
     if script.is_empty() {

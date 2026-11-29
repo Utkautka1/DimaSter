@@ -387,7 +387,27 @@ fn vim_table(vim: &crate::Vim) -> String {
 
 // удобства с клавиатуры: shell и Vi-режим
 fn keyboard(config: &Config) -> String {
-    native(&config.native) + &vim_table(&config.vim) + &project(&config.project)
+    native(&config.native)
+        + &vim_table(&config.vim)
+        + &project(&config.project)
+        + &tools(&config.tools)
+}
+
+// корзина и архивы
+fn tools(t: &crate::Tools) -> String {
+    let table = |entries: &[(String, Vec<String>)]| {
+        list(entries, |e| {
+            format!("[{}] = {}", quote(&e.0), list(&e.1, |w| quote(w)))
+        })
+    };
+    format!(
+        "  tools = {{\n    trash = {},\n    unpack = {},\n    pack = {},\n    unpackers = {},\n    packers = {},\n  }},\n",
+        quote(&t.trash),
+        quote(&t.unpack),
+        quote(&t.pack),
+        table(&t.unpackers),
+        table(&t.packers),
+    )
 }
 
 // откуда берутся команды проекта

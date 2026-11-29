@@ -492,3 +492,11 @@ Docker: управление	Docker: manage
 Команды проекта	Project commands
  Проект: {q}_  (Enter выполнить · Shift+Enter вставить)	 Project: {q}_  (Enter run · Shift+Enter insert)
 в этой папке команд проекта нет	no project commands in this folder
+это нельзя удалить	this cannot be deleted
+в корзине нет: {name}	not in the trash: {name}
+уже существует: {path}	already exists: {path}
+не найден домашний каталог	home directory not found
+использование: trash файл… | --list | --restore имя	usage: trash file… | --list | --restore name
+неизвестный формат архива: {name}	unknown archive format: {name}
+пустая команда	empty command
+использование: pack архив файл…	usage: pack archive file…

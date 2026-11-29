@@ -3,6 +3,7 @@
 mod actions;
 mod animate;
 mod app;
+mod archive;
 mod autopair;
 mod bar;
 mod canvas;
@@ -63,6 +64,7 @@ mod store;
 mod syntax;
 mod system;
 mod terminfo;
+mod trash;
 mod view;
 mod view_command;
 
@@ -110,6 +112,30 @@ fn take_class(args: Vec<String>) -> Vec<String> {
     }
 }
 
+fn print_headless(command: &[String], term: &str) -> Result<(), Box<dyn Error>> {
+    println!("{}", headless::run(command, term)?);
+    Ok(())
+}
+
+// помощники shell: переход по папкам, корзина и архивы
+fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::io::Result<()> {
+    match word {
+        "jump" if !rest.is_empty() => jump::run(rest),
+        "unpack" if !rest.is_empty() => archive::unpack(&config.tools, rest),
+        "pack" => archive::pack(&config.tools, rest),
+        "trash" => trash::run(rest),
+        _ => Err(std::io::Error::other(tr(USAGE))),
+    }
+}
+
+fn other(word: &str, rest: &[String]) -> Result<(), Box<dyn Error>> {
+    match word {
+        "view" => view_command::run(rest),
+        "docker" if rest.is_empty() => docker_command::run(),
+        _ => Err(tr(USAGE).into()),
+    }
+}
+
 fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
     // ошибки самого конфига показываются на языке системы
     dimaster_i18n::set_language("auto", Vec::new());
@@ -122,8 +148,7 @@ fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
             app::run(command.to_vec(), config, false)
         }
         Some((flag, command)) if flag == "--headless" && !command.is_empty() => {
-            println!("{}", headless::run(command, &config.term)?);
-            Ok(())
+            print_headless(command, &config.term)
         }
         Some((flag, then)) if flag == "--setup" => Ok(setup::run(then)?),
         Some((word, files)) if word == "icat" && !files.is_empty() => Ok(icat::run(files)?),
@@ -132,9 +157,9 @@ fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
         }
         Some((word, request)) if word == "ctl" => Ok(remote::client(request)?),
         Some((word, options)) if word == "fetch" => Ok(fetch::run(options)?),
-        Some((word, parts)) if word == "jump" && !parts.is_empty() => Ok(jump::run(parts)?),
-        Some((word, files)) if word == "view" => view_command::run(files),
-        Some((word, rest)) if word == "docker" && rest.is_empty() => docker_command::run(),
-        _ => Err(tr(USAGE).into()),
+        Some((word, rest)) if matches!(word.as_str(), "jump" | "trash" | "unpack" | "pack") => {
+            Ok(tool(word, rest, &config)?)
+        }
+        Some((word, rest)) => other(word, rest),
     }
 }
