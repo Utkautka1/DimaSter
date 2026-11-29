@@ -130,6 +130,7 @@ fn is_tool(word: &str) -> bool {
         "processes",
         "list",
         "show",
+        "changes",
     ];
     known.contains(&word)
 }
@@ -142,6 +143,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "pack" => archive::pack(&config.tools, rest),
         "trash" => trash::run(rest),
         "list" => pretty::list::run(&config.files, rest),
+        "changes" => pretty::diff::run(&config.files, rest),
         "show" if !rest.is_empty() => pretty::show::run(&config.files, rest),
         "disks" => system_tools::disks::run(&config.tools),
         "usage" => system_tools::usage::run(&config.tools, rest),

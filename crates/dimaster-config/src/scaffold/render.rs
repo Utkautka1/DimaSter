@@ -400,9 +400,10 @@ fn files(f: &crate::Files) -> String {
         list(pairs, |p| format!("[{}] = {}", quote(&p.0), quote(&p.1)))
     };
     format!(
-        "  files = {{\n    list = {},\n    show = {},\n    line_numbers = {},\n    show_max_kb = {},\n    icons = {},\n    styles = {},\n    comments = {},\n    keywords = {},\n  }},\n",
+        "  files = {{\n    list = {},\n    show = {},\n    changes = {},\n    line_numbers = {},\n    show_max_kb = {},\n    icons = {},\n    styles = {},\n    comments = {},\n    keywords = {},\n  }},\n",
         quote(&f.list),
         quote(&f.show),
+        quote(&f.changes),
         f.line_numbers,
         f.show_max_kb,
         table(&f.icons),

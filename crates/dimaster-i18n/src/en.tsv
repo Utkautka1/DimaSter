@@ -508,3 +508,4 @@ Docker: управление	Docker: manage
 это не обычный файл	not a regular file
 файл больше {limit} КиБ	file is larger than {limit} KiB
 двоичный файл не показывается	binary files are not shown
+git diff завершился с ошибкой	git diff failed

@@ -1,4 +1,4 @@
-//! Таблица `files`: команды `l` (список) и `show` (чтение файла).
+//! Таблица `files`: команды `l` (список), `show` (файл) и `changes` (diff).
 
 use mlua::Table;
 
@@ -11,6 +11,7 @@ pub struct Files {
     /// Имена команд; пустое — не заводить.
     pub list: String,
     pub show: String,
+    pub changes: String,
     pub line_numbers: bool,
     /// Файлы крупнее не раскрашиваются и не читаются целиком.
     pub show_max_kb: u64,
@@ -64,6 +65,11 @@ fn styles() -> Pairs {
         ("code", "36"),
         ("strong", "1"),
         ("gutter", "2"),
+        ("added", "32"),
+        ("removed", "31"),
+        ("added_word", "30;42"),
+        ("removed_word", "30;41"),
+        ("hunk", "36"),
     ])
 }
 
@@ -84,6 +90,7 @@ impl Default for Files {
         Self {
             list: "l".to_owned(),
             show: "show".to_owned(),
+            changes: "changes".to_owned(),
             line_numbers: true,
             show_max_kb: 2048,
             icons: icons(),
@@ -127,6 +134,7 @@ fn command(found: &Table, key: &str, target: &mut String) -> Result<(), ConfigEr
 pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
     command(found, "list", &mut files.list)?;
     command(found, "show", &mut files.show)?;
+    command(found, "changes", &mut files.changes)?;
     let numbers = found.get::<Option<bool>>("line_numbers")?;
     files.line_numbers = numbers.unwrap_or(files.line_numbers);
     let limit = found.get::<Option<u64>>("show_max_kb")?;

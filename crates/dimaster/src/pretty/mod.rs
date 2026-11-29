@@ -1,6 +1,7 @@
 //! `dimaster list` и `dimaster show`: список папки и чтение файла с цветом.
 //! Чужое содержимое и имена выводятся без управляющих последовательностей.
 
+pub(crate) mod diff;
 pub(crate) mod list;
 mod markup;
 pub(crate) mod show;
