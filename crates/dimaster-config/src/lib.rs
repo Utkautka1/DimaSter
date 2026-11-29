@@ -33,6 +33,7 @@ mod theme;
 mod tuning;
 mod ui;
 mod viewer;
+mod vim;
 mod widgets;
 mod window;
 
@@ -64,5 +65,6 @@ pub use ui::{
 };
 pub use ui::{Texts, TitleButton, TitleStyle, Ui, WindowButton};
 pub use viewer::{ViewColor, ViewColors, ViewColumn, ViewSettings, Viewer};
+pub use vim::{Vim, VimKey, VimPress};
 pub use widgets::Widgets;
 pub use window::{Decorations, Effects, WindowConfig};

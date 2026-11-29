@@ -369,6 +369,26 @@ fn native(n: &Native) -> String {
     )
 }
 
+// клавиши Vi-режима и списков
+fn vim_table(vim: &crate::Vim) -> String {
+    let keys: String = vim
+        .entries()
+        .map(|(name, key)| format!("      {name} = {},\n", quote(&key)))
+        .collect();
+    let press =
+        |p: crate::VimPress| quote(&format!("{}{}", if p.ctrl { "ctrl+" } else { "" }, p.ch));
+    format!(
+        "  vim = {{\n    list_down = {},\n    list_up = {},\n    keys = {{\n{keys}    }},\n  }},\n",
+        press(vim.list_down),
+        press(vim.list_up),
+    )
+}
+
+// удобства с клавиатуры: shell и Vi-режим
+fn keyboard(config: &Config) -> String {
+    native(&config.native) + &vim_table(&config.vim)
+}
+
 // мышь и буфер обмена
 fn interaction(config: &Config) -> String {
     format!(
@@ -411,7 +431,7 @@ pub(super) fn behavior(config: &Config) -> String {
             + &smart(&config.smart, config.scrollbar)
             + &help(&config.help)
             + &tuning(&config.tuning)
-            + &native(&config.native)
+            + &keyboard(config)
             + &limits(&config.limits)
             + &widgets(config)
             + &environment(config),

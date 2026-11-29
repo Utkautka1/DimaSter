@@ -132,6 +132,7 @@ pub struct Config {
     pub tuning: Tuning,
     /// Удобства shell силами терминала.
     pub native: Native,
+    pub vim: crate::Vim,
     /// Изменённые защитные пределы: имя и значение.
     pub limits: Vec<(String, u64)>,
     /// Свои команды для списка сниппетов.
@@ -189,6 +190,7 @@ impl Default for Config {
             help: Help::default(),
             tuning: Tuning::default(),
             native: Native::default(),
+            vim: Default::default(),
             limits: Vec::new(),
             snippets: Vec::new(),
             scrollbar: true,

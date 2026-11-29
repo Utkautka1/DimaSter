@@ -51,6 +51,8 @@ pub(crate) struct View {
     pub(crate) zoom: f32,
     // кегль на экране: из настроек или подобранный под ширину
     pub(crate) shown_points: f32,
+    // последний поиск, чтобы `n` и `N` работали после закрытия строки поиска
+    pub(crate) last_search: (String, bool),
     pub(crate) config_error: bool,
     pub(crate) term: Held,
     signals: Arc<Signals>,
@@ -155,6 +157,7 @@ impl View {
             shown_points: config.font_size,
             config,
             zoom: 0.0,
+            last_search: Default::default(),
             config_error: false,
             term: Held::new(term),
             signals: Arc::default(),

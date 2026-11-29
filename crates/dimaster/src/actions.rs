@@ -1,6 +1,7 @@
 //! Входы в режимы и обработка клавиш внутри них.
 
-use dimaster_grid::Point;
+use dimaster_config::VimPress;
+use dimaster_grid::{Point, search_pattern};
 use dimaster_i18n::t;
 use winit::keyboard::Key;
 use winit::window::Fullscreen;
@@ -59,16 +60,10 @@ impl View {
 
     // режим забирается из self на время обработки и возвращается, если не закрыт
     pub(crate) fn mode_press(&mut self, press: Press) {
+        let press = self.list_press(press);
         match std::mem::take(&mut self.mode) {
             Mode::Normal => {}
-            Mode::Search(mut state) => {
-                if state.press(press, &self.term) == search::Outcome::Show {
-                    if let Some(found) = state.matches.get(state.current) {
-                        self.reveal(found.start.line);
-                    }
-                    self.mode = Mode::Search(state);
-                }
-            }
+            Mode::Search(state) => self.search_press(state, press),
             Mode::Vi(state) => self.vi_press(state, press),
             Mode::Hint(state) => self.hint_press(state, press),
             Mode::History(state) => self.history_press(state, press),
@@ -85,8 +80,47 @@ impl View {
         }
     }
 
+    // в списках свои клавиши вниз и вверх; в Vi-режиме они не подменяются
+    fn list_press(&self, press: Press) -> Press {
+        let lists = matches!(
+            self.mode,
+            Mode::Search(_) | Mode::Palette(_) | Mode::History(_) | Mode::Picker(_)
+        );
+        let vim = &self.config.vim;
+        match press {
+            Press::Ctrl(ch) if lists && vim.list_down == (VimPress { ctrl: true, ch }) => {
+                Press::Down
+            }
+            Press::Ctrl(ch) if lists && vim.list_up == (VimPress { ctrl: true, ch }) => Press::Up,
+            other => other,
+        }
+    }
+
+    fn search_press(&mut self, mut state: search::Search, press: Press) {
+        let shown = state.press(press, &self.term) == search::Outcome::Show;
+        self.last_search = (state.query.clone(), state.regex);
+        if shown {
+            if let Some(found) = state.matches.get(state.current) {
+                self.reveal(found.start.line);
+            }
+            self.mode = Mode::Search(state);
+        }
+    }
+
+    fn vi_jump(&mut self, state: &mut vi::Vi, forward: bool) {
+        let (query, regex) = &self.last_search;
+        if let Some(pattern) = search_pattern(query, *regex) {
+            state.jump(&self.term.search(&pattern), forward);
+        }
+    }
+
     fn vi_press(&mut self, mut state: vi::Vi, press: Press) {
-        match state.press(press, &self.term) {
+        match state.press(press, &self.config.vim, self.scroll, &self.term) {
+            vi::Outcome::Match(forward) => {
+                self.vi_jump(&mut state, forward);
+                self.reveal(state.cursor.line);
+                self.mode = Mode::Vi(state);
+            }
             vi::Outcome::Stay => {
                 self.reveal(state.cursor.line);
                 self.mode = Mode::Vi(state);

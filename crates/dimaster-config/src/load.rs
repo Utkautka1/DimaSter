@@ -11,7 +11,7 @@ use crate::theme::builtin_source;
 use crate::{Config, CopyOnSelect, Decorations, Effects, Theme, WindowConfig, parse_color};
 use crate::{
     context, cursor, help, limits, load_keys, load_smart, load_ui, native, programs, snippets,
-    tuning, widgets,
+    tuning, vim, widgets,
 };
 
 /// Понятное человеку описание того, что не так в конфиге.
@@ -348,6 +348,9 @@ fn apply_extras(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     }
     if let Some(native_table) = table.get::<Option<Table>>("native")? {
         native::apply(&native_table, &mut config.native)?;
+    }
+    if let Some(vim_table) = table.get::<Option<Table>>("vim")? {
+        vim::apply(&vim_table, &mut config.vim)?;
     }
     Ok(())
 }

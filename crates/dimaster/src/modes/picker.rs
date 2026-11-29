@@ -168,11 +168,11 @@ impl Picker {
         }
         match press {
             Press::Escape | Press::Ctrl('c') => Outcome::Close,
-            Press::Up | Press::Ctrl('k') => {
+            Press::Up => {
                 self.selected = (self.selected + count.max(1) - 1) % count.max(1);
                 Outcome::Stay
             }
-            Press::Down | Press::Ctrl('j') => {
+            Press::Down => {
                 self.selected = (self.selected + 1) % count.max(1);
                 Outcome::Stay
             }
