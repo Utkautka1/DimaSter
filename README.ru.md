@@ -155,6 +155,16 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 | `examples` | примеры команд |
 | `Ctrl+Shift+R` | команды проекта |
 
+| `l`, `tree` | `show` |
+|---|---|
+| ![Список папки со значками и дерево](assets/screenshots/files.png) | ![Подсвеченный код и оформленный Markdown](assets/screenshots/show.png) |
+
+| `changes`, `search` | `disks`, `examples`, `usage` |
+|---|---|
+| ![Diff с номерами строк и поиск по тексту](assets/screenshots/changes.png) | ![Место на дисках, примеры tar и размеры папок](assets/screenshots/tools.png) |
+
+![Меню команд проекта по Ctrl+Shift+R](assets/screenshots/project.png)
+
 Подробно и с примерами: [docs/commands.md](docs/commands.md).
 
 ## Клавиши

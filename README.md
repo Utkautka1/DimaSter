@@ -190,6 +190,16 @@ Available in the shell inside a DimaSter window, no extra programs needed. Names
 | `examples` | command examples |
 | `Ctrl+Shift+R` | project commands |
 
+| `l`, `tree` | `show` |
+|---|---|
+| ![Directory listing with icons and a tree](assets/screenshots/files.png) | ![Highlighted code and rendered Markdown](assets/screenshots/show.png) |
+
+| `changes`, `search` | `disks`, `examples`, `usage` |
+|---|---|
+| ![Diff with line numbers and a text search](assets/screenshots/changes.png) | ![Disk space, tar examples and directory sizes](assets/screenshots/tools.png) |
+
+![Project commands menu on Ctrl+Shift+R](assets/screenshots/project.png)
+
 Every name, colour and symbol is configurable in Lua. Guide (Russian): [docs/commands.md](docs/commands.md).
 
 ## Keybindings & Modes
