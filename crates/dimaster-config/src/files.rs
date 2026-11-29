@@ -1,0 +1,141 @@
+//! Таблица `files`: команды `l` (список) и `show` (чтение файла).
+
+use mlua::Table;
+
+use crate::ConfigError;
+
+pub type Pairs = Vec<(String, String)>;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Files {
+    /// Имена команд; пустое — не заводить.
+    pub list: String,
+    pub show: String,
+    pub line_numbers: bool,
+    /// Файлы крупнее не раскрашиваются и не читаются целиком.
+    pub show_max_kb: u64,
+    /// Расширение → значок; `dir`, `link`, `file` — для самих видов.
+    pub icons: Pairs,
+    /// Что раскрашивается → параметры SGR; цвета берутся из темы.
+    pub styles: Pairs,
+    /// Расширение → начало строчного комментария.
+    pub comments: Pairs,
+    pub keywords: Vec<String>,
+}
+
+fn pairs(entries: &[(&str, &str)]) -> Pairs {
+    let owned = |e: &(&str, &str)| (e.0.to_owned(), e.1.to_owned());
+    let mut found: Pairs = entries.iter().map(owned).collect();
+    // тот же порядок, что и после чтения настроек
+    found.sort();
+    found
+}
+
+fn icons() -> Pairs {
+    pairs(&[
+        ("dir", "\u{f07b}"),
+        ("link", "\u{f0c1}"),
+        ("file", "\u{f15b}"),
+        ("rs", "\u{e7a8}"),
+        ("py", "\u{e73c}"),
+        ("js", "\u{e74e}"),
+        ("lua", "\u{e620}"),
+        ("md", "\u{f48a}"),
+        ("json", "\u{e60b}"),
+        ("toml", "\u{e615}"),
+        ("sh", "\u{f489}"),
+        ("png", "\u{f1c5}"),
+        ("jpg", "\u{f1c5}"),
+        ("zip", "\u{f410}"),
+        ("gz", "\u{f410}"),
+    ])
+}
+
+fn styles() -> Pairs {
+    pairs(&[
+        ("directory", "1;34"),
+        ("link", "36"),
+        ("executable", "32"),
+        ("keyword", "35"),
+        ("string", "32"),
+        ("number", "33"),
+        ("comment", "2"),
+        ("heading", "1;35"),
+        ("code", "36"),
+        ("strong", "1"),
+        ("gutter", "2"),
+    ])
+}
+
+fn comments() -> Pairs {
+    let slashes = ["rs", "js", "ts", "c", "h", "cpp", "go", "java"].map(|e| (e, "//"));
+    let hashes = ["py", "sh", "toml", "yaml", "yml", "zsh", "fish"].map(|e| (e, "#"));
+    let other = [("lua", "--"), ("sql", "--")];
+    let all: Vec<_> = slashes.into_iter().chain(hashes).chain(other).collect();
+    pairs(&all)
+}
+
+const KEYWORDS: &str = "as async await break case class const continue def do elif else end enum \
+    export false fn for from func function if impl import in let local loop match mod mut nil \
+    none null pub return self static struct switch then trait true type use var while yield";
+
+impl Default for Files {
+    fn default() -> Self {
+        Self {
+            list: "l".to_owned(),
+            show: "show".to_owned(),
+            line_numbers: true,
+            show_max_kb: 2048,
+            icons: icons(),
+            styles: styles(),
+            comments: comments(),
+            keywords: KEYWORDS.split_whitespace().map(str::to_owned).collect(),
+        }
+    }
+}
+
+// значения уходят в вывод терминала: управляющие знаки запрещены
+fn merge(found: &Table, key: &str, target: &mut Pairs) -> Result<(), ConfigError> {
+    let Some(entries) = found.get::<Option<Table>>(key)? else {
+        return Ok(());
+    };
+    for pair in entries.pairs::<String, String>() {
+        let (name, value) = pair?;
+        let style = key == "styles" && !value.chars().all(|c| c.is_ascii_digit() || c == ';');
+        if style || value.chars().any(char::is_control) {
+            return Err(ConfigError::new(key, &name));
+        }
+        target.retain(|t| t.0 != name);
+        target.push((name, value));
+    }
+    target.sort();
+    Ok(())
+}
+
+fn command(found: &Table, key: &str, target: &mut String) -> Result<(), ConfigError> {
+    let Some(text) = found.get::<Option<String>>(key)? else {
+        return Ok(());
+    };
+    let safe = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
+    if text.starts_with('-') || !text.chars().all(safe) {
+        return Err(ConfigError::new(key, &text));
+    }
+    *target = text;
+    Ok(())
+}
+
+pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
+    command(found, "list", &mut files.list)?;
+    command(found, "show", &mut files.show)?;
+    let numbers = found.get::<Option<bool>>("line_numbers")?;
+    files.line_numbers = numbers.unwrap_or(files.line_numbers);
+    let limit = found.get::<Option<u64>>("show_max_kb")?;
+    files.show_max_kb = limit.unwrap_or(files.show_max_kb);
+    merge(found, "icons", &mut files.icons)?;
+    merge(found, "styles", &mut files.styles)?;
+    merge(found, "comments", &mut files.comments)?;
+    if let Some(words) = found.get::<Option<Vec<String>>>("keywords")? {
+        files.keywords = words;
+    }
+    Ok(())
+}

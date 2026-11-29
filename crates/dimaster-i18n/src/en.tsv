@@ -505,3 +505,6 @@ Docker: управление	Docker: manage
 не прочитано: {count}	not readable: {count}
 память	memory
 команда	command
+это не обычный файл	not a regular file
+файл больше {limit} КиБ	file is larger than {limit} KiB
+двоичный файл не показывается	binary files are not shown

@@ -63,9 +63,8 @@ fn select(mut found: Vec<Process>, filter: &str) -> Vec<Process> {
 pub(crate) fn run(tools: &Tools, args: &[String]) -> io::Result<()> {
     let found = select(all()?, &args.join(" "));
     println!("{:>7}  {:>7}  {}", "PID", tr("память"), tr("команда"));
-    // ширина берётся у shell: длинные командные строки не переносятся
-    let width = std::env::var("COLUMNS").ok().and_then(|c| c.parse().ok());
-    let width: usize = width.unwrap_or(100);
+    // длинные командные строки обрезаются по ширине окна
+    let width = crate::pretty::width();
     for process in found.iter().take(tools.rows) {
         let command: String = process
             .command

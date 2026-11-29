@@ -295,7 +295,8 @@ fn tool_function(name: &str, command: &str, fish: bool) -> String {
 }
 
 // короткие имена для подкоманд терминала
-fn tool_functions(tools: &dimaster_config::Tools, fish: bool) -> impl Iterator<Item = String> {
+fn tool_functions(config: &Config, fish: bool) -> impl Iterator<Item = String> {
+    let (tools, files) = (&config.tools, &config.files);
     let named = [
         (&tools.trash, "trash"),
         (&tools.unpack, "unpack"),
@@ -303,6 +304,8 @@ fn tool_functions(tools: &dimaster_config::Tools, fish: bool) -> impl Iterator<I
         (&tools.disks, "disks"),
         (&tools.usage, "usage"),
         (&tools.processes, "processes"),
+        (&files.list, "list"),
+        (&files.show, "show"),
     ];
     named
         .into_iter()
@@ -315,7 +318,7 @@ fn apply_aliases(config: &Config, env: &mut Vec<(String, String)>) {
         aliases(&config.native.aliases, fish),
         jump_function(&config.native.jump, fish),
     ];
-    parts.extend(tool_functions(&config.tools, fish));
+    parts.extend(tool_functions(config, fish));
     let script: Vec<_> = parts.into_iter().filter(|p| !p.is_empty()).collect();
     if script.is_empty() {
         return;

@@ -391,6 +391,25 @@ fn keyboard(config: &Config) -> String {
         + &vim_table(&config.vim)
         + &project(&config.project)
         + &tools(&config.tools)
+        + &files(&config.files)
+}
+
+// команды списка и чтения файлов
+fn files(f: &crate::Files) -> String {
+    let table = |pairs: &[(String, String)]| {
+        list(pairs, |p| format!("[{}] = {}", quote(&p.0), quote(&p.1)))
+    };
+    format!(
+        "  files = {{\n    list = {},\n    show = {},\n    line_numbers = {},\n    show_max_kb = {},\n    icons = {},\n    styles = {},\n    comments = {},\n    keywords = {},\n  }},\n",
+        quote(&f.list),
+        quote(&f.show),
+        f.line_numbers,
+        f.show_max_kb,
+        table(&f.icons),
+        table(&f.styles),
+        table(&f.comments),
+        list(&f.keywords, |w| quote(w)),
+    )
 }
 
 // диски, размеры папок и процессы

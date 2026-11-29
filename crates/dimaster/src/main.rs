@@ -40,6 +40,7 @@ mod photos;
 mod plugin_runtime;
 mod pointer;
 mod presentation;
+mod pretty;
 mod project;
 mod prompt;
 mod reload;
@@ -127,6 +128,8 @@ fn is_tool(word: &str) -> bool {
         "disks",
         "usage",
         "processes",
+        "list",
+        "show",
     ];
     known.contains(&word)
 }
@@ -138,6 +141,8 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "unpack" if !rest.is_empty() => archive::unpack(&config.tools, rest),
         "pack" => archive::pack(&config.tools, rest),
         "trash" => trash::run(rest),
+        "list" => pretty::list::run(&config.files, rest),
+        "show" if !rest.is_empty() => pretty::show::run(&config.files, rest),
         "disks" => system_tools::disks::run(&config.tools),
         "usage" => system_tools::usage::run(&config.tools, rest),
         "processes" => system_tools::processes::run(&config.tools, rest),

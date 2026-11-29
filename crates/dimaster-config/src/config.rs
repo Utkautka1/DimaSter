@@ -135,6 +135,7 @@ pub struct Config {
     pub vim: crate::Vim,
     pub project: crate::Project,
     pub tools: crate::Tools,
+    pub files: crate::Files,
     /// Изменённые защитные пределы: имя и значение.
     pub limits: Vec<(String, u64)>,
     /// Свои команды для списка сниппетов.
@@ -195,6 +196,7 @@ impl Default for Config {
             vim: Default::default(),
             project: Default::default(),
             tools: Default::default(),
+            files: Default::default(),
             limits: Vec::new(),
             snippets: Vec::new(),
             scrollbar: true,
