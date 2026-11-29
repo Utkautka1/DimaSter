@@ -5,6 +5,8 @@
 //! `<имя>.style` рядом (без него — «Стекло»). Список читается при запуске,
 //! сама картинка — только когда её выбрали.
 
+mod built_in;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -88,7 +90,13 @@ fn scan(directory: &Path) -> Vec<Photo> {
 /// Все свои фоны по алфавиту.
 pub(crate) fn photos() -> &'static [Photo] {
     static PHOTOS: OnceLock<Vec<Photo>> = OnceLock::new();
-    PHOTOS.get_or_init(|| data_dir().map_or_else(Vec::new, |d| scan(&d.join("backgrounds"))))
+    PHOTOS.get_or_init(|| {
+        let directory = data_dir().map(|d| d.join("backgrounds"));
+        directory.map_or_else(Vec::new, |d| {
+            built_in::seed(&d);
+            scan(&d)
+        })
+    })
 }
 
 #[cfg(test)]

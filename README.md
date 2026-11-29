@@ -151,6 +151,8 @@ A look changes more than colors: the status bar and its contents, widgets, windo
 
 Your own pictures become looks too: drop them into `~/.local/share/dimaster/backgrounds/` and the colors are taken from the image.
 
+Eleven wallpaper looks come built in (`Ctrl+Shift+K`); they are not covered by the MIT license, see [assets/backgrounds](assets/backgrounds/README.md).
+
 ![Four looks made from custom anime wallpapers](assets/screenshots/backgrounds.jpg)
 
 <sub>The wallpapers shown above are not shipped with DimaSter and are not covered by its MIT license; rights belong to their authors.</sub>
