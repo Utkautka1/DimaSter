@@ -509,3 +509,43 @@ Docker: управление	Docker: manage
 файл больше {limit} КиБ	file is larger than {limit} KiB
 двоичный файл не показывается	binary files are not shown
 git diff завершился с ошибкой	git diff failed
+упаковать папку	pack a directory
+распаковать в папку	extract into a directory
+показать содержимое	list the contents
+найти файлы по имени	find files by name
+файлы больше 100 МБ	files larger than 100 MB
+изменённые за сутки	changed within a day
+искать в файлах с номерами строк	search files with line numbers
+без учёта регистра, с контекстом	ignore case, with context
+краткая история ветками	compact history graph
+отменить изменения файла	discard changes in a file
+отменить коммит, изменения оставить	undo a commit, keep changes
+отложить все изменения	stash all changes
+создать ветку и перейти	create a branch and switch
+войти с ключом	log in with a key
+пробросить порт к себе	forward a remote port here
+скопировать на сервер	copy to a server
+синхронизировать с прогрессом	synchronise with progress
+скачать под тем же именем	download keeping the name
+ответ вместе с заголовками	response with headers
+сделать исполняемым	make executable
+доступ только владельцу	owner access only
+сменить владельца папки	change the owner of a directory
+символическая ссылка	symbolic link
+попросить процесс завершиться	ask a process to exit
+завершить принудительно	force kill
+кто слушает порты	who listens on ports
+состояние службы	service status
+следить за журналом службы	follow a service log
+все контейнеры	all containers
+следить за журналом контейнера	follow container logs
+shell внутри контейнера	shell inside a container
+удалить найденное, пробелы в именах безопасны	remove matches, safe with spaces
+строки с 10 по 20	lines 10 to 20
+заменить в самом файле	replace in place
+второй столбец	second column
+самые частые строки	most frequent lines
+следить за концом файла	follow the end of a file
+место на дисках	disk space
+размеры всего в папке	sizes of everything here
+примеров нет: {name}	no examples: {name}

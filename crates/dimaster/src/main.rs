@@ -13,6 +13,7 @@ mod clipboard;
 mod complete;
 mod desktop;
 mod docker_command;
+mod examples;
 mod fetch;
 mod fetch_random;
 mod fetch_view;
@@ -131,6 +132,7 @@ fn is_tool(word: &str) -> bool {
         "list",
         "show",
         "changes",
+        "examples",
     ];
     known.contains(&word)
 }
@@ -144,6 +146,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "trash" => trash::run(rest),
         "list" => pretty::list::run(&config.files, rest),
         "changes" => pretty::diff::run(&config.files, rest),
+        "examples" => examples::run(&config.files, rest),
         "show" if !rest.is_empty() => pretty::show::run(&config.files, rest),
         "disks" => system_tools::disks::run(&config.tools),
         "usage" => system_tools::usage::run(&config.tools, rest),

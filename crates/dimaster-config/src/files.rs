@@ -12,6 +12,9 @@ pub struct Files {
     pub list: String,
     pub show: String,
     pub changes: String,
+    pub examples: String,
+    /// Свои страницы примеров: имя → строки `команда  # пояснение`.
+    pub pages: Vec<(String, Vec<String>)>,
     pub line_numbers: bool,
     /// Файлы крупнее не раскрашиваются и не читаются целиком.
     pub show_max_kb: u64,
@@ -91,6 +94,8 @@ impl Default for Files {
             list: "l".to_owned(),
             show: "show".to_owned(),
             changes: "changes".to_owned(),
+            examples: "examples".to_owned(),
+            pages: Vec::new(),
             line_numbers: true,
             show_max_kb: 2048,
             icons: icons(),
@@ -131,10 +136,25 @@ fn command(found: &Table, key: &str, target: &mut String) -> Result<(), ConfigEr
     Ok(())
 }
 
+fn pages(found: &Table, files: &mut Files) -> mlua::Result<()> {
+    let Some(entries) = found.get::<Option<Table>>("pages")? else {
+        return Ok(());
+    };
+    for pair in entries.pairs::<String, Vec<String>>() {
+        let (name, lines) = pair?;
+        files.pages.retain(|p| p.0 != name);
+        files.pages.push((name, lines));
+    }
+    files.pages.sort();
+    Ok(())
+}
+
 pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
     command(found, "list", &mut files.list)?;
     command(found, "show", &mut files.show)?;
     command(found, "changes", &mut files.changes)?;
+    command(found, "examples", &mut files.examples)?;
+    pages(found, files)?;
     let numbers = found.get::<Option<bool>>("line_numbers")?;
     files.line_numbers = numbers.unwrap_or(files.line_numbers);
     let limit = found.get::<Option<u64>>("show_max_kb")?;

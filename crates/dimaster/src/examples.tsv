@@ -1,0 +1,39 @@
+tar	tar -czf a.tar.gz dir/	упаковать папку
+tar	tar -xf a.tar.gz -C out/	распаковать в папку
+tar	tar -tf a.tar.gz	показать содержимое
+find	find . -name '*.log'	найти файлы по имени
+find	find . -type f -size +100M	файлы больше 100 МБ
+find	find . -mtime -1	изменённые за сутки
+grep	grep -rn 'текст' .	искать в файлах с номерами строк
+grep	grep -i -C 3 'error' app.log	без учёта регистра, с контекстом
+git	git log --oneline --graph	краткая история ветками
+git	git restore файл	отменить изменения файла
+git	git reset --soft HEAD~1	отменить коммит, изменения оставить
+git	git stash push -u	отложить все изменения
+git	git switch -c ветка	создать ветку и перейти
+ssh	ssh -i ключ user@host	войти с ключом
+ssh	ssh -L 8080:localhost:80 user@host	пробросить порт к себе
+scp	scp файл user@host:/путь/	скопировать на сервер
+rsync	rsync -avP dir/ user@host:dir/	синхронизировать с прогрессом
+curl	curl -LO https://example.com/f	скачать под тем же именем
+curl	curl -i https://example.com	ответ вместе с заголовками
+chmod	chmod +x script.sh	сделать исполняемым
+chmod	chmod 600 файл	доступ только владельцу
+chown	sudo chown -R user:group dir/	сменить владельца папки
+ln	ln -s цель ссылка	символическая ссылка
+kill	kill PID	попросить процесс завершиться
+kill	kill -9 PID	завершить принудительно
+ss	ss -ltnp	кто слушает порты
+systemctl	systemctl status имя	состояние службы
+systemctl	journalctl -u имя -f	следить за журналом службы
+docker	docker ps -a	все контейнеры
+docker	docker logs -f имя	следить за журналом контейнера
+docker	docker exec -it имя sh	shell внутри контейнера
+xargs	find . -name '*.tmp' -print0 | xargs -0 rm	удалить найденное, пробелы в именах безопасны
+sed	sed -n '10,20p' файл	строки с 10 по 20
+sed	sed -i 's/старое/новое/g' файл	заменить в самом файле
+awk	awk '{print $2}' файл	второй столбец
+sort	sort файл | uniq -c | sort -rn	самые частые строки
+tail	tail -f app.log	следить за концом файла
+df	df -h	место на дисках
+du	du -sh *	размеры всего в папке
