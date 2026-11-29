@@ -4,7 +4,7 @@
 #   APPIMAGETOOL=/path/to/appimagetool skips the pinned download.
 set -eu
 
-VERSION="${1:-0.4.3}"
+VERSION="${1:-0.4.4}"
 ARCH="$(uname -m)"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 OUT="$ROOT/target/appimage"
