@@ -17,8 +17,13 @@
 | `tree` | `t`, `F5` | дерево |
 | `user` | `u` | только свои процессы |
 | `pause` | пробел, `p` | остановить обновление |
-| `kill` | `x`, `F9` | SIGTERM, с подтверждением |
+| `kill` | `x` | SIGTERM, с подтверждением |
 | `kill_hard` | `X` | SIGKILL, с подтверждением |
+| `signals` | `K`, `F9` | меню сигналов; `Enter` отправить |
+| `tag`, `untag` | `m`, `U` | отметить процесс, снять все отметки: сигналы и приоритет идут отмеченным |
+| `nice_down`, `nice_up` | `-`, `F7`, `+`, `F8` | выше или ниже приоритет; повышать может только root |
+| `threads` | `H` | показывать потоки; сигнал потоку получает весь процесс |
+| `details` | `Enter`, `l` | пути, командная строка, порты и открытые файлы; чужие процессы система не раскрывает |
 | `help` | `?`, `F1` | список клавиш |
 | `quit` | `q`, `F10`, `Ctrl+C` | выход |
 
@@ -32,12 +37,14 @@
 | `columns` | колонки: `pid`, `user`, `nice`, `threads`, `memory`, `state`, `cpu`, `mem`, `time`, `command` | все |
 | `sort` | колонка сортировки | `"cpu"` |
 | `tree` | сразу деревом | `false` |
+| `threads` | сразу показывать потоки | `false` |
+| `signals` | сигналы меню: `HUP INT QUIT ABRT KILL USR1 USR2 PIPE TERM CONT STOP TSTP` | `TERM KILL INT HUP QUIT STOP CONT USR1 USR2` |
 | `confirm` | спрашивать перед сигналом | `true` |
 | `cpu_columns` | ядер в строке, `0` — по ширине | `0` |
 | `bar_full`, `bar_empty` | знаки полос | `"|"`, `" "` |
 | `branch` | знак ветки дерева | `"└ "` |
 | `keys` | клавиши действий; формат как в `view.lua` | таблица выше |
-| `colors` | параметры SGR: `bar_low`, `bar_middle`, `bar_high`, `header`, `label`, `message`, `muted`, `selected` | цвета скина |
+| `colors` | параметры SGR: `bar_low`, `bar_middle`, `bar_high`, `header`, `label`, `message`, `muted`, `selected`, `tagged` | цвета скина |
 
 ```lua
 return {

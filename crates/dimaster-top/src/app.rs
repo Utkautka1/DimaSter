@@ -1,10 +1,11 @@
 //! Состояние экрана: замеры, выбранная строка и режим. О терминале не знает.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use dimaster_config::Monitor;
 
+use crate::actions::Target;
 use crate::process::{self, Process};
 use crate::rows::{Filter, Row, rows};
 use crate::system::{self, System};
@@ -15,8 +16,26 @@ pub(crate) enum Mode {
     Table,
     Search,
     Help,
-    /// Ждёт подтверждения: сигнал, номер и момент запуска процесса.
-    Confirm(i32, i32, u64),
+    /// Ждёт подтверждения: сигнал и цели.
+    Confirm(i32, Vec<Target>),
+    /// Меню сигналов с выбранной строкой.
+    Signals(usize),
+    /// Подробности процесса: строки и прокрутка.
+    Details(Vec<String>, usize),
+}
+
+fn users() -> HashMap<u32, String> {
+    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    process::users(&passwd)
+}
+
+/// Переключатели вида.
+#[derive(Debug, Default)]
+pub(crate) struct Flags {
+    pub(crate) own_only: bool,
+    pub(crate) reverse: bool,
+    pub(crate) paused: bool,
+    pub(crate) threads: bool,
 }
 
 pub struct App {
@@ -31,10 +50,9 @@ pub struct App {
     // строк таблицы на экране
     pub(crate) page: usize,
     pub(crate) mode: Mode,
+    pub(crate) tagged: HashSet<Target>,
     pub(crate) search: String,
-    pub(crate) own_only: bool,
-    pub(crate) reverse: bool,
-    pub(crate) paused: bool,
+    pub(crate) flags: Flags,
     pub(crate) message: String,
     pub(crate) done: bool,
     pub(crate) taken: Instant,
@@ -52,22 +70,20 @@ fn sysconf(name: libc::c_int, fallback: u64) -> u64 {
 
 impl App {
     pub fn new(config: Monitor) -> Self {
-        let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
         let mut app = Self {
             config,
             system: System::default(),
             previous: System::default(),
             processes: Vec::new(),
             rows: Vec::new(),
-            users: process::users(&passwd),
+            users: users(),
             selected: 0,
             scroll: 0,
             page: 1,
             mode: Mode::Table,
+            tagged: HashSet::new(),
             search: String::new(),
-            own_only: false,
-            reverse: false,
-            paused: false,
+            flags: Flags::default(),
             message: String::new(),
             done: false,
             taken: Instant::now(),
@@ -75,6 +91,7 @@ impl App {
             page_size: sysconf(libc::_SC_PAGESIZE, 4096),
             ticks_per_second: sysconf(libc::_SC_CLK_TCK, 100) as f64,
         };
+        app.flags.threads = app.config.threads;
         app.refresh();
         app
     }
@@ -99,19 +116,27 @@ impl App {
         self.elapsed = self.taken.elapsed().as_secs_f64();
         self.taken = Instant::now();
         self.previous = std::mem::replace(&mut self.system, system::sample());
-        self.load(process::all(self.page_size));
+        let mut now = process::all(self.page_size);
+        if self.flags.threads {
+            let extra = process::threads(&now, self.page_size);
+            now.extend(extra);
+        }
+        self.load(now);
+        // отметки завершившихся не переходят на новые процессы
+        let alive: HashSet<Target> = self.processes.iter().map(|p| (p.pid, p.started)).collect();
+        self.tagged.retain(|t| alive.contains(t));
         self.arrange();
         self.follow(chosen);
     }
 
     pub(crate) fn arrange(&mut self) {
         // SAFETY: getuid не может завершиться ошибкой
-        let own = self.own_only.then(|| unsafe { libc::getuid() });
+        let own = self.flags.own_only.then(|| unsafe { libc::getuid() });
         let filter = Filter {
             text: &self.search,
             user: own,
             sort: &self.config.sort,
-            reverse: self.reverse,
+            reverse: self.flags.reverse,
             tree: self.config.tree,
         };
         self.rows = rows(&self.processes, &filter);

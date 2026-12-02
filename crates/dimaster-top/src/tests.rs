@@ -2,6 +2,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use dimaster_config::Monitor;
 
 use crate::app::{App, Mode};
+use crate::details;
 use crate::process::{Process, parse_stat, users};
 use crate::rows::{Filter, rows};
 use crate::{render, system};
@@ -71,6 +72,26 @@ fn draws_a_full_frame_and_asks_before_a_signal() {
     assert!(matches!(app.mode, Mode::Confirm(..)));
     press(&mut app, 'n');
     assert_eq!(app.mode, Mode::Table);
+    press(&mut app, 'm');
+    assert_eq!(app.tagged.len(), 1);
+    press(&mut app, 'U');
+    assert!(app.tagged.is_empty());
+    press(&mut app, 'K');
+    assert_eq!(app.mode, Mode::Signals(0));
+    assert!(render::frame(&mut app, 80, 20)[0].contains("SIGTERM"));
+    press(&mut app, 'n');
+    app.press(KeyEvent::new(KeyCode::Enter, KeyModifiers::empty()));
+    assert!(matches!(app.mode, Mode::Details(..)));
+    press(&mut app, 'n');
     press(&mut app, 'q');
     assert!(app.done);
+}
+
+#[test]
+fn reads_only_listening_ports_of_the_process() {
+    let sockets = ["77"].into_iter().collect();
+    let line = "0: 0100007F:1F90 00000000:0000 0A 0:0 0:0 0 1000 0 77 1";
+    assert_eq!(details::listening(line, &sockets, false), Some(8080));
+    let connected = line.replace(" 0A ", " 01 ");
+    assert_eq!(details::listening(&connected, &sockets, false), None);
 }

@@ -18,6 +18,10 @@ pub struct Monitor {
     /// Колонка сортировки.
     pub sort: String,
     pub tree: bool,
+    /// Показывать потоки.
+    pub threads: bool,
+    /// Сигналы меню по порядку, без `SIG`.
+    pub signals: Vec<String>,
     /// Спрашивать перед отправкой сигнала.
     pub confirm: bool,
     /// Сколько ядер в одной строке; 0 — по ширине окна.
@@ -35,27 +39,45 @@ fn words(list: &str) -> Vec<String> {
     list.split_whitespace().map(str::to_owned).collect()
 }
 
-// порядок строк тот же, что после чтения настроек
-fn keys() -> Named<Vec<String>> {
-    let list = [
+fn movement() -> [(&'static str, &'static str); 5] {
+    [
         ("bottom", "end G"),
         ("down", "down j"),
-        ("help", "? f1"),
-        ("kill", "x f9"),
-        ("kill_hard", "X"),
         ("page_down", "pagedown ctrl+d"),
         ("page_up", "pageup ctrl+u"),
+        ("top", "home g"),
+    ]
+}
+
+fn commands() -> [(&'static str, &'static str); 17] {
+    [
+        ("details", "enter l"),
+        ("help", "? f1"),
+        ("kill", "x"),
+        ("kill_hard", "X"),
+        ("nice_down", "- f7"),
+        ("nice_up", "+ f8"),
         ("pause", "space p"),
         ("quit", "q f10 ctrl+c"),
         ("reverse", "r"),
         ("search", "/ f3"),
+        ("signals", "K f9"),
         ("sort", "s f6"),
-        ("top", "home g"),
+        ("tag", "m"),
+        ("threads", "H"),
         ("tree", "t f5"),
+        ("untag", "U"),
         ("user", "u"),
-    ];
-    list.map(|(name, keys)| (name.to_owned(), words(keys)))
-        .to_vec()
+    ]
+}
+
+fn keys() -> Named<Vec<String>> {
+    let list = movement().into_iter().chain(commands());
+    let mut found: Named<Vec<String>> = list
+        .map(|(name, keys)| (name.to_owned(), words(keys)))
+        .collect();
+    found.sort();
+    found
 }
 
 fn colors() -> Named<String> {
@@ -68,6 +90,7 @@ fn colors() -> Named<String> {
         ("message", "1;33"),
         ("muted", "2"),
         ("selected", "30;46"),
+        ("tagged", "1;33"),
     ];
     list.map(|(name, code)| (name.to_owned(), code.to_owned()))
         .to_vec()
@@ -82,6 +105,8 @@ impl Default for Monitor {
             columns: words("pid user nice threads memory state cpu mem time command"),
             sort: "cpu".to_owned(),
             tree: false,
+            threads: false,
+            signals: words("TERM KILL INT HUP QUIT STOP CONT USR1 USR2"),
             confirm: true,
             cpu_columns: 0,
             bar_full: "|".to_owned(),
@@ -157,6 +182,8 @@ pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigEr
     flag(found, "sort", &mut monitor.sort)?;
     flag(found, "tree", &mut monitor.tree)?;
     flag(found, "confirm", &mut monitor.confirm)?;
+    flag(found, "threads", &mut monitor.threads)?;
+    flag(found, "signals", &mut monitor.signals)?;
     flag(found, "cpu_columns", &mut monitor.cpu_columns)?;
     text(found, "bar_full", &mut monitor.bar_full)?;
     text(found, "bar_empty", &mut monitor.bar_empty)?;

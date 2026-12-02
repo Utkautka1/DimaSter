@@ -36,7 +36,7 @@ fn work(app: &mut App, out: &mut impl Write) -> io::Result<()> {
             }
         }
         if app.taken.elapsed() >= interval {
-            match app.paused {
+            match app.flags.paused {
                 true => app.taken = std::time::Instant::now(),
                 false => app.refresh(),
             }

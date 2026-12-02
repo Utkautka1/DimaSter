@@ -1,11 +1,11 @@
 //! Клавиши из `monitor.keys` и то, что они делают.
 
 use crossterm::event::{KeyCode, KeyEvent};
-use dimaster_i18n::{t, tr};
 use dimaster_view::key_name;
 
+use crate::actions;
 use crate::app::{App, Mode};
-use crate::process;
+use crate::details;
 
 const SORTS: [&str; 8] = [
     "cpu", "memory", "time", "pid", "user", "threads", "nice", "command",
@@ -27,54 +27,99 @@ fn moved(app: &mut App, action: &str) -> bool {
     true
 }
 
-fn ask(app: &mut App, signal: i32) {
-    let Some((pid, started)) = app.current().map(|p| (p.pid, p.started)) else {
+fn details(app: &mut App) {
+    let Some(p) = app.current() else {
         return;
     };
-    app.mode = Mode::Confirm(signal, pid, started);
-    if !app.config.confirm {
-        send(app, signal, pid, started);
-    }
+    let user = app.users.get(&p.user).cloned();
+    let lines = details::lines(p, &user.unwrap_or_else(|| p.user.to_string()));
+    app.mode = Mode::Details(lines, 0);
 }
 
-// номер мог достаться другому процессу, пока ждали подтверждения
-fn send(app: &mut App, signal: i32, pid: i32, started: u64) {
-    app.mode = Mode::Table;
-    let same = process::one(pid, 1).is_some_and(|p| p.started == started);
-    // SAFETY: kill только отправляет сигнал; номер больше 0 — один процесс
-    let sent = same && pid > 0 && unsafe { libc::kill(pid, signal) } == 0;
-    let error = match same {
-        true => std::io::Error::last_os_error().to_string(),
-        false => tr("процесс уже завершён"),
-    };
-    app.message = match sent {
-        true => t!(
-            "Сигнал {signal} отправлен: {pid}",
-            signal = signal,
-            pid = pid
-        ),
-        false => t!("Сигнал не отправлен: {error}", error = error),
-    };
+fn next_sort(app: &mut App) {
+    let at = SORTS.iter().position(|s| *s == app.config.sort);
+    app.config.sort = SORTS[at.map_or(0, |i| (i + 1) % SORTS.len())].to_owned();
+}
+
+// действия, меняющие вид таблицы; `false` — не о нём
+fn view(app: &mut App, action: &str) -> bool {
+    match action {
+        "pause" => app.flags.paused = !app.flags.paused,
+        "tree" => app.config.tree = !app.config.tree,
+        "user" => app.flags.own_only = !app.flags.own_only,
+        "reverse" => app.flags.reverse = !app.flags.reverse,
+        "sort" => next_sort(app),
+        "threads" => {
+            app.flags.threads = !app.flags.threads;
+            app.refresh();
+        }
+        _ => return false,
+    }
+    app.arrange();
+    true
 }
 
 fn act(app: &mut App, action: &str) {
+    if view(app, action) {
+        return;
+    }
     match action {
         "quit" => app.done = true,
         "help" => app.mode = Mode::Help,
         "search" => app.mode = Mode::Search,
-        "pause" => app.paused = !app.paused,
-        "tree" => app.config.tree = !app.config.tree,
-        "user" => app.own_only = !app.own_only,
-        "reverse" => app.reverse = !app.reverse,
-        "sort" => {
-            let at = SORTS.iter().position(|s| *s == app.config.sort);
-            app.config.sort = SORTS[at.map_or(0, |i| (i + 1) % SORTS.len())].to_owned();
-        }
-        "kill" => ask(app, libc::SIGTERM),
-        "kill_hard" => ask(app, libc::SIGKILL),
-        _ => return,
+        "details" => details(app),
+        "signals" => app.mode = Mode::Signals(0),
+        "tag" => actions::tag(app),
+        "untag" => app.tagged.clear(),
+        "nice_down" => actions::renice(app, -1),
+        "nice_up" => actions::renice(app, 1),
+        "kill" => actions::ask(app, libc::SIGTERM),
+        "kill_hard" => actions::ask(app, libc::SIGKILL),
+        _ => {}
     }
-    app.arrange();
+}
+
+fn action_of(app: &App, key: KeyEvent) -> Option<String> {
+    let pressed = key_name(key);
+    let found = app.config.keys.iter().find(|k| k.1.contains(&pressed));
+    found.map(|k| k.0.clone())
+}
+
+// стрелки в меню и подробностях те же, что в таблице
+fn step(app: &App, key: KeyEvent, at: usize, count: usize) -> Option<usize> {
+    let page = app.page.max(1);
+    let next = match action_of(app, key)?.as_str() {
+        "up" => at.saturating_sub(1),
+        "down" => at + 1,
+        "page_up" => at.saturating_sub(page),
+        "page_down" => at + page,
+        "top" => 0,
+        "bottom" => count,
+        _ => return None,
+    };
+    Some(next.min(count.saturating_sub(1)))
+}
+
+fn signals(app: &mut App, key: KeyEvent, at: usize) {
+    if let Some(next) = step(app, key, at, app.config.signals.len()) {
+        app.mode = Mode::Signals(next);
+        return;
+    }
+    app.mode = Mode::Table;
+    let chosen = app.config.signals.get(at);
+    if let Some(signal) = chosen.and_then(|name| actions::number(name))
+        && key.code == KeyCode::Enter
+    {
+        actions::ask(app, signal);
+    }
+}
+
+fn reading(app: &mut App, key: KeyEvent, lines: Vec<String>, at: usize) {
+    let next = step(app, key, at, lines.len());
+    app.mode = match next {
+        Some(next) => Mode::Details(lines, next),
+        None => Mode::Table,
+    };
 }
 
 fn typing(app: &mut App, key: KeyEvent) {
@@ -111,13 +156,19 @@ fn table(app: &mut App, key: KeyEvent) {
 impl App {
     pub(crate) fn press(&mut self, key: KeyEvent) {
         self.message.clear();
-        match self.mode {
-            Mode::Search => typing(self, key),
-            Mode::Help => self.mode = Mode::Table,
-            Mode::Confirm(signal, pid, started) => match key.code {
-                KeyCode::Char('y') | KeyCode::Enter => send(self, signal, pid, started),
-                _ => self.mode = Mode::Table,
-            },
+        match std::mem::take(&mut self.mode) {
+            Mode::Search => {
+                self.mode = Mode::Search;
+                typing(self, key);
+            }
+            Mode::Help => {}
+            Mode::Confirm(signal, targets) => {
+                if matches!(key.code, KeyCode::Char('y') | KeyCode::Enter) {
+                    actions::send(self, signal, &targets);
+                }
+            }
+            Mode::Signals(at) => signals(self, key, at),
+            Mode::Details(lines, at) => reading(self, key, lines, at),
             Mode::Table => table(self, key),
         }
     }

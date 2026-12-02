@@ -171,6 +171,10 @@ classDiagram
     class TopApp { +refresh() +arrange() +press(key) }
     class TopSystem { cpus; memory; swap; network; disk_io; battery }
     class TopProcess { pid; parent; user; memory; cpu; command }
+    class TopActions { +tag() +ask(signal) +send() +renice(step) }
+    class TopDetails { +lines(process, user) }
+    TopApp ..> TopActions
+    TopApp ..> TopDetails
     TopApp --> Monitor
     TopApp o-- TopSystem
     TopApp o-- TopProcess

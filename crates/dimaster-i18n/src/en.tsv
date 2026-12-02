@@ -557,10 +557,14 @@ shell внутри контейнера	shell inside a container
 наибольший счётчик поиска символа в Vi-режиме	maximum count for character search in vi mode
       -- SVG-путь значка задаётся в квадрате 24×24, text — ширина кнопки	      -- The SVG path of an icon is set in a 24×24 square, text is the button width
 процесс уже завершён	the process has already exited
-Сигнал {signal} отправлен: {pid}	Signal {signal} sent: {pid}
-Сигнал не отправлен: {error}	Signal not sent: {error}
 Отправить сигнал {signal} процессу {pid}? y/n	Send signal {signal} to process {pid}? y/n
 работает	up
 задач, потоков, активных	tasks, threads, running
 пауза	paused
-? справка   / поиск   s сортировка   t дерево   x завершить   q выход	? help   / search   s sort   t tree   x kill   q quit
+Готово: {count}	Done: {count}
+Не получилось: {error}	Failed: {error}
+нет доступа	no access
+Открытые файлы	Open files
+Порты	Ports
+Enter отправить   Esc отмена	Enter send   Esc cancel
+? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход	? help  / search  Enter details  m tag  K signals  q quit

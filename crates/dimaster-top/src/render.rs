@@ -4,6 +4,7 @@
 use dimaster_i18n::{t, tr};
 use dimaster_view::fitted;
 
+use crate::actions;
 use crate::app::{App, Mode};
 use crate::panels;
 use crate::process::Process;
@@ -124,14 +125,18 @@ fn line(app: &App, width: usize, text: impl Fn(&str) -> String) -> String {
 fn row(app: &App, index: usize, (process, depth): Row, width: usize) -> String {
     let p = &app.processes[process];
     let text = line(app, width, |column| value(app, p, column, depth));
-    match index == app.selected {
-        true => paint(app, "selected", &text),
-        false => text,
+    match (
+        index == app.selected,
+        app.tagged.contains(&(p.pid, p.started)),
+    ) {
+        (true, _) => paint(app, "selected", &text),
+        (false, true) => paint(app, "tagged", &text),
+        _ => text,
     }
 }
 
 fn header(app: &App, width: usize) -> String {
-    let arrow = if app.reverse { "▲" } else { "▼" };
+    let arrow = if app.flags.reverse { "▲" } else { "▼" };
     let text = line(app, width, |column| match column == app.config.sort {
         true => format!("{}{arrow}", title(column)),
         false => title(column).to_owned(),
@@ -142,17 +147,19 @@ fn header(app: &App, width: usize) -> String {
 fn footer(app: &App, width: usize) -> String {
     let text = match &app.mode {
         Mode::Search => format!("/{}_", app.search),
-        Mode::Confirm(signal, pid, _) => {
+        Mode::Confirm(signal, targets) => {
+            let pids: Vec<String> = targets.iter().map(|t| t.0.to_string()).collect();
             t!(
                 "Отправить сигнал {signal} процессу {pid}? y/n",
                 signal = signal,
-                pid = pid
+                pid = pids.join(", ")
             )
         }
+        Mode::Signals(_) => tr("Enter отправить   Esc отмена"),
         _ if !app.message.is_empty() => app.message.clone(),
-        _ if app.paused => tr("пауза"),
+        _ if app.flags.paused => tr("пауза"),
         _ if !app.search.is_empty() => format!("/{}", app.search),
-        _ => tr("? справка   / поиск   s сортировка   t дерево   x завершить   q выход"),
+        _ => tr("? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход"),
     };
     paint(app, "message", &fitted(&text, width))
 }
@@ -164,22 +171,39 @@ fn help(app: &App, width: usize) -> Vec<String> {
     app.config.keys.iter().map(line).collect()
 }
 
-pub(crate) fn frame(app: &mut App, width: usize, height: usize) -> Vec<String> {
-    let mut out = match app.mode {
-        Mode::Help => help(app, width),
-        _ => panels::lines(app, width),
+fn signals(app: &App, chosen: usize, width: usize) -> Vec<String> {
+    let line = |(index, name): (usize, &String)| {
+        let number = actions::number(name).unwrap_or_default();
+        let text = fitted(&format!("{number:>3}  SIG{name}"), width);
+        match index == chosen {
+            true => paint(app, "selected", &text),
+            false => text,
+        }
     };
-    if app.mode != Mode::Help {
-        // под таблицу остаётся хотя бы три строки
-        out.truncate(height.saturating_sub(5));
-        app.page = height.saturating_sub(out.len() + 2);
-        app.scroll = app
-            .scroll
-            .clamp((app.selected + 1).saturating_sub(app.page), app.selected);
-        out.push(header(app, width));
-        let shown = app.rows.iter().enumerate().skip(app.scroll).take(app.page);
-        out.extend(shown.map(|(i, &r)| row(app, i, r, width)));
-    }
+    app.config.signals.iter().enumerate().map(line).collect()
+}
+
+fn table(app: &mut App, width: usize, height: usize) -> Vec<String> {
+    let mut out = panels::lines(app, width);
+    // под таблицу остаётся хотя бы три строки
+    out.truncate(height.saturating_sub(5));
+    app.page = height.saturating_sub(out.len() + 2);
+    app.scroll = app
+        .scroll
+        .clamp((app.selected + 1).saturating_sub(app.page), app.selected);
+    out.push(header(app, width));
+    let shown = app.rows.iter().enumerate().skip(app.scroll).take(app.page);
+    out.extend(shown.map(|(i, &r)| row(app, i, r, width)));
+    out
+}
+
+pub(crate) fn frame(app: &mut App, width: usize, height: usize) -> Vec<String> {
+    let mut out = match &app.mode {
+        Mode::Help => help(app, width),
+        Mode::Signals(chosen) => signals(app, *chosen, width),
+        Mode::Details(lines, at) => lines.iter().skip(*at).map(|l| fitted(l, width)).collect(),
+        _ => table(app, width, height),
+    };
     out.resize(height.saturating_sub(1), String::new());
     out.push(footer(app, width));
     out
