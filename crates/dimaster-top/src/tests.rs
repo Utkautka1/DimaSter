@@ -95,3 +95,15 @@ fn reads_only_listening_ports_of_the_process() {
     let connected = line.replace(" 0A ", " 01 ");
     assert_eq!(details::listening(&connected, &sockets, false), None);
 }
+
+#[test]
+fn arrows_and_letters_move_both_ways() {
+    let mut app = App::new(Monitor::default());
+    let press = |app: &mut App, code| app.press(KeyEvent::new(code, KeyModifiers::empty()));
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Char('j'));
+    assert_eq!(app.selected, 2);
+    press(&mut app, KeyCode::Up);
+    press(&mut app, KeyCode::Char('k'));
+    assert_eq!(app.selected, 0);
+}

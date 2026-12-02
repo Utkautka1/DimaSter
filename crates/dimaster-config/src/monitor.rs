@@ -45,13 +45,14 @@ fn words(list: &str) -> Vec<String> {
     list.split_whitespace().map(str::to_owned).collect()
 }
 
-fn movement() -> [(&'static str, &'static str); 5] {
+fn movement() -> [(&'static str, &'static str); 6] {
     [
         ("bottom", "end G"),
         ("down", "down j"),
         ("page_down", "pagedown ctrl+d"),
         ("page_up", "pageup ctrl+u"),
         ("top", "home g"),
+        ("up", "up k"),
     ]
 }
 
