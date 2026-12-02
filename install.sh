@@ -18,10 +18,28 @@ BIN_DIR="$HOME/.local/bin"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 APPS_DIR="$DATA_DIR/applications"
 ICON_DIR="$DATA_DIR/icons/hicolor/scalable/apps"
+PNG_DIR="$DATA_DIR/icons/hicolor/128x128/apps"
 
 uninstall() {
-    rm -f -- "$BIN_DIR/dimaster" "$APPS_DIR/dimaster.desktop" "$ICON_DIR/dimaster.svg"
+    rm -f -- "$BIN_DIR/dimaster" "$APPS_DIR/dimaster.desktop" "$ICON_DIR/dimaster.svg" "$PNG_DIR/dimaster.png"
+    refresh_caches
     echo "DimaSter removed (config in ~/.config/dimaster kept)."
+}
+
+# без этого панели и меню могут не увидеть новый значок до перезахода
+refresh_caches() {
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
+    fi
+    for rebuild in kbuildsycoca6 kbuildsycoca5; do
+        if command -v "$rebuild" >/dev/null 2>&1; then
+            "$rebuild" >/dev/null 2>&1 || true
+            break
+        fi
+    done
 }
 
 write_desktop() {
@@ -129,6 +147,8 @@ install_from_source() {
     mkdir -p -- "$BIN_DIR" "$ICON_DIR"
     install -m 755 target/release/dimaster "$BIN_DIR/dimaster"
     install -m 644 assets/dimaster.svg "$ICON_DIR/dimaster.svg"
+    mkdir -p -- "$PNG_DIR"
+    install -m 644 assets/dimaster.png "$PNG_DIR/dimaster.png"
     if command -v tic >/dev/null 2>&1 && [ -f assets/dimaster.terminfo ]; then
         tic -x assets/dimaster.terminfo 2>/dev/null || true
     fi
@@ -160,6 +180,10 @@ install_from_release() {
     if [ -f "$pkg/dimaster.svg" ]; then
         install -m 644 "$pkg/dimaster.svg" "$ICON_DIR/dimaster.svg"
     fi
+    if [ -f "$pkg/dimaster.png" ]; then
+        mkdir -p -- "$PNG_DIR"
+        install -m 644 "$pkg/dimaster.png" "$PNG_DIR/dimaster.png"
+    fi
     if command -v tic >/dev/null 2>&1 && [ -f "$pkg/dimaster.terminfo" ]; then
         tic -x "$pkg/dimaster.terminfo" 2>/dev/null || true
     fi
@@ -184,6 +208,7 @@ case "${1:-}" in
 esac
 
 write_desktop
+refresh_caches
 echo "Installed: $BIN_DIR/dimaster"
 install_extras
 create_config
