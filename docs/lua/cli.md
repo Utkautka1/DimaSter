@@ -11,6 +11,8 @@
 | `dimaster --class имя …` | свой app_id окна; должен идти первым |
 | `dimaster --setup` | мастер настройки; изменённые файлы копируются в `backups/` |
 | `dimaster --headless команда` | выполнить без окна и напечатать получившийся экран |
+| `dimaster top`, `dimaster mon` | [монитор процессов](settings/monitor.md) |
+| `dimaster help` | список команд |
 | `dimaster fetch [--logo файл]` | сведения о системе |
 | `dimaster icat файл…` | показать картинку или видео (внутри DimaSter) |
 | `dimaster ssh-terminfo хост` | установить описание терминала на сервере |

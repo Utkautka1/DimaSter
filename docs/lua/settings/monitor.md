@@ -2,7 +2,11 @@
 
 [← к оглавлению](../README.md)
 
-`mon` в окне DimaSter (из любого терминала — `dimaster top`). Сверху ядра процессора с частотой и температурой, память, swap, нагрузка, аптайм, сеть, диски и батарея; ниже процессы. Чего система не сообщает, того на экране нет. Работает только в Linux.
+`Ctrl+Alt+M` открывает монитор в новом окне (действие [`processes`](keys.md), есть и в палитре команд). Ещё его запускает `mon` в окне DimaSter (из любого терминала — `dimaster top` или `dimaster mon`).
+
+![Монитор mon](../../../assets/screenshots/monitor.png)
+
+ Сверху ядра процессора с частотой и температурой, память, swap, нагрузка, аптайм, сеть, диски и батарея; ниже процессы. Чего система не сообщает, того на экране нет. Работает только в Linux.
 
 ## Клавиши
 
@@ -46,6 +50,27 @@
 | `keys` | клавиши действий; формат как в `view.lua` | таблица выше |
 | `colors` | параметры SGR: `bar_low`, `bar_middle`, `bar_high`, `header`, `label`, `message`, `muted`, `selected`, `tagged` | цвета скина |
 
+### Надписи и размеры
+
+Таблицы `labels` и `sizes` меняются по ключам: указывайте только нужное.
+
+| `labels` | Что подписывает |
+|---|---|
+| `cpu_total`, `ram`, `swap`, `load`, `net`, `disk`, `root`, `battery` | панели |
+| `pid`, `user`, `nice`, `threads`, `memory`, `state`, `cpu`, `mem`, `time`, `command` | заголовки колонок |
+| `up`, `down`, `read`, `write` | знаки скоростей сети и диска |
+| `ascending`, `descending` | стрелка сортировки |
+| `hint` | своя нижняя подсказка; `""` — встроенная |
+
+| `sizes` | Что задаёт | По умолчанию |
+|---|---|---|
+| `pid`, `user`, `nice`, `threads`, `memory`, `state`, `cpu`, `mem`, `time` | ширина колонки | 7, 9, 3, 4, 7, 1, 5, 5, 8 |
+| `core_width` | наименьшая ширина полосы ядра | 38 |
+| `warn_percent`, `critical_percent` | с какой доли полоса меняет цвет | 50, 80 |
+| `files` | сколько открытых файлов показывать в подробностях | 500 |
+
+`sorts` — колонки, по которым по очереди переключает клавиша сортировки.
+
 ```lua
 return {
   monitor = {
@@ -53,6 +78,9 @@ return {
     panels = { "cpu", "memory", "system" },
     keys = { kill = { "d" } },
     colors = { selected = "30;45" },
+    labels = { ram = "RAM", command = "Команда", descending = "v" },
+    sizes = { user = 12, critical_percent = 90 },
+    sorts = { "cpu", "memory" },
   },
 }
 ```

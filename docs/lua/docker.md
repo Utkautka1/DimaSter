@@ -17,7 +17,7 @@ dimaster docker
 | Клавиша | Действие | Имя |
 |---|---|---|
 | `j` `k` `g` `G`, `PageUp` `PageDown` | перемещение | `down` `up` `top` `bottom` `page_up` `page_down` |
-| `Tab`, `Shift+Tab` | вкладки | `next_tab` `previous_tab` |
+| `→`, `←` | вкладки | `next_tab` `previous_tab` |
 | `h`, `H` | сервер | `next_host` `previous_host` |
 | `/` | фильтр | `filter` |
 | `s` | старт или стоп | `toggle` |

@@ -31,37 +31,6 @@ pub(crate) fn human(bytes: u64) -> String {
     format!("{value:.digits$}{}", units[unit])
 }
 
-// ширина колонки; у команды — всё оставшееся
-fn width_of(column: &str) -> usize {
-    match column {
-        "pid" => 7,
-        "user" => 9,
-        "nice" => 3,
-        "threads" => 4,
-        "memory" => 7,
-        "state" => 1,
-        "cpu" | "mem" => 5,
-        "time" => 8,
-        _ => 0,
-    }
-}
-
-fn title(column: &str) -> &str {
-    match column {
-        "pid" => "PID",
-        "user" => "USER",
-        "nice" => "NI",
-        "threads" => "THR",
-        "memory" => "RES",
-        "state" => "S",
-        "cpu" => "CPU%",
-        "mem" => "MEM%",
-        "time" => "TIME+",
-        "command" => "Command",
-        other => other,
-    }
-}
-
 fn time(app: &App, ticks: u64) -> String {
     let seconds = ticks as f64 / app.ticks_per_second;
     format!("{}:{:05.2}", (seconds / 60.0) as u64, seconds % 60.0)
@@ -108,6 +77,14 @@ fn cell(column: &str, text: &str, width: usize) -> String {
 
 fn line(app: &App, width: usize, text: impl Fn(&str) -> String) -> String {
     let columns = &app.config.columns;
+    // у команды — всё оставшееся
+    let width_of = |c: &str| {
+        if c == "command" {
+            0
+        } else {
+            app.config.size(c)
+        }
+    };
     let fixed: usize = columns.iter().map(|c| width_of(c) + 1).sum();
     let cells: Vec<String> = columns
         .iter()
@@ -136,10 +113,15 @@ fn row(app: &App, index: usize, (process, depth): Row, width: usize) -> String {
 }
 
 fn header(app: &App, width: usize) -> String {
-    let arrow = if app.flags.reverse { "▲" } else { "▼" };
+    let direction = if app.flags.reverse {
+        "ascending"
+    } else {
+        "descending"
+    };
+    let arrow = app.config.label(direction);
     let text = line(app, width, |column| match column == app.config.sort {
-        true => format!("{}{arrow}", title(column)),
-        false => title(column).to_owned(),
+        true => format!("{}{arrow}", app.config.label(column)),
+        false => app.config.label(column).to_owned(),
     });
     paint(app, "header", &text)
 }
@@ -159,6 +141,7 @@ fn footer(app: &App, width: usize) -> String {
         _ if !app.message.is_empty() => app.message.clone(),
         _ if app.flags.paused => tr("пауза"),
         _ if !app.search.is_empty() => format!("/{}", app.search),
+        _ if !app.config.label("hint").is_empty() => app.config.label("hint").to_owned(),
         _ => tr("? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход"),
     };
     paint(app, "message", &fitted(&text, width))

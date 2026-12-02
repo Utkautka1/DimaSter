@@ -58,6 +58,8 @@ pub enum Action {
     Docker,
     /// Экран управления Docker в новом окне.
     Containers,
+    /// Монитор процессов в новом окне.
+    Processes,
     /// Витрина цветовых скинов.
     Skins,
     SudoFix,
@@ -90,12 +92,13 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 40] = [
+const ACTIONS: [(&str, Action); 41] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
     ("docker", Action::Docker),
     ("containers", Action::Containers),
+    ("processes", Action::Processes),
     ("copy_last_output", Action::CopyLastOutput),
     ("ignore", Action::Ignore),
     ("unbind", Action::None),
@@ -267,12 +270,13 @@ impl Binding {
 }
 
 // сочетания по умолчанию совпадают с привычными по Ghostty и kitty
-const DEFAULTS: [(&str, &str, Action); 35] = [
+const DEFAULTS: [(&str, &str, Action); 36] = [
     ("k", "ctrl+shift", Action::Skins),
     ("e", "ctrl+shift", Action::SshHosts),
     ("i", "ctrl+shift", Action::Snippets),
     ("d", "ctrl+shift", Action::Docker),
     ("d", "ctrl+alt", Action::Containers),
+    ("m", "ctrl+alt", Action::Processes),
     ("x", "ctrl+shift", Action::CopyLastOutput),
     ("m", "ctrl+shift", Action::Minimap),
     ("o", "ctrl+shift", Action::ToggleMonitor),

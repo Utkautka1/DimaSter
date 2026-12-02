@@ -201,7 +201,7 @@ fn hint(app: &App) -> String {
         Mode::List if app.kind == Kind::Containers => tr(
             "s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход",
         ),
-        Mode::List => tr("Tab вкладки · / фильтр · d удалить · D очистить · h сервер · q выход"),
+        Mode::List => tr("← → вкладки · / фильтр · d удалить · D очистить · h сервер · q выход"),
     }
 }
 

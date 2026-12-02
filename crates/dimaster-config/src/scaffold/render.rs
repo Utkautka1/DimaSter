@@ -464,8 +464,11 @@ fn monitor(m: &crate::Monitor) -> String {
     let words = |items: &[String]| list(items, |w| quote(w));
     let keys = list(&m.keys, |k| format!("{} = {}", k.0, words(&k.1)));
     let colors = list(&m.colors, |c| format!("{} = {}", c.0, quote(&c.1)));
+    let labels = list(&m.labels, |l| format!("{} = {}", l.0, quote(&l.1)));
+    let sizes = list(&m.sizes, |s| format!("{} = {}", s.0, s.1));
+    let sorts = words(&m.sorts);
     format!(
-        "  monitor = {{\n    command = {},\n    interval_ms = {},\n    panels = {},\n    columns = {},\n    sort = {},\n    tree = {},\n    threads = {},\n    signals = {},\n    confirm = {},\n    cpu_columns = {},\n    bar_full = {},\n    bar_empty = {},\n    branch = {},\n    keys = {keys},\n    colors = {colors},\n  }},\n",
+        "  monitor = {{\n    command = {},\n    interval_ms = {},\n    panels = {},\n    columns = {},\n    sort = {},\n    tree = {},\n    threads = {},\n    signals = {},\n    confirm = {},\n    cpu_columns = {},\n    bar_full = {},\n    bar_empty = {},\n    branch = {},\n    keys = {keys},\n    colors = {colors},\n    labels = {labels},\n    sizes = {sizes},\n    sorts = {sorts},\n  }},\n",
         quote(&m.command),
         m.interval_ms,
         words(&m.panels),

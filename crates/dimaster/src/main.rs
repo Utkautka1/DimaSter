@@ -143,6 +143,7 @@ fn is_tool(word: &str) -> bool {
         "usage",
         "processes",
         "top",
+        "mon",
         "list",
         "show",
         "changes",
@@ -169,13 +170,17 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "disks" => system_tools::disks::run(&config.tools),
         "usage" => system_tools::usage::run(&config.tools, rest),
         "processes" => system_tools::processes::run(&config.tools, rest),
-        "top" if rest.is_empty() => top_command::run(config),
+        "top" | "mon" if rest.is_empty() => top_command::run(config),
         _ => Err(std::io::Error::other(tr(USAGE))),
     }
 }
 
 fn other(word: &str, rest: &[String]) -> Result<(), Box<dyn Error>> {
     match word {
+        "help" | "--help" | "-h" => {
+            println!("{}", tr(USAGE));
+            Ok(())
+        }
         "view" => view_command::run(rest),
         "docker" if rest.is_empty() => docker_command::run(),
         _ => Err(tr(USAGE).into()),

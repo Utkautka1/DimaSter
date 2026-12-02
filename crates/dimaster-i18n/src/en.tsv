@@ -365,7 +365,7 @@ j/k — прокрутка · q — назад	j/k — scroll · q — back
 логи идут · k — выше · q — назад	following logs · k — up · q — back
 логи отмотаны · G — к свежим · q — назад	logs scrolled back · G — latest · q — back
 s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход	s start/stop · r restart · l logs · Enter shell · d remove · h server · q quit
-Tab вкладки · / фильтр · d удалить · D очистить · h сервер · q выход	Tab tabs · / filter · d remove · D prune · h server · q quit
+← → вкладки · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · / filter · d remove · D prune · h server · q quit
 экран контейнеров выключен в docker.lua	the container screen is disabled in docker.lua
 Docker: управление	Docker: manage
 -- Контейнеры: dimaster docker (в терминале Ctrl+Alt+D)	-- Containers: dimaster docker (Ctrl+Alt+D in the terminal)
@@ -568,3 +568,4 @@ shell внутри контейнера	shell inside a container
 Порты	Ports
 Enter отправить   Esc отмена	Enter send   Esc cancel
 ? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход	? help  / search  Enter details  m tag  K signals  q quit
+Монитор процессов	Process monitor

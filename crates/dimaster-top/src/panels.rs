@@ -7,9 +7,6 @@ use crate::app::App;
 use crate::render::{human, paint};
 use crate::system::CpuTicks;
 
-// наименьшая ширина колонки ядра
-const CORE_WIDTH: usize = 38;
-
 fn share(now: CpuTicks, before: Option<&CpuTicks>) -> f64 {
     let before = before.copied().unwrap_or_default();
     let total = now.1.saturating_sub(before.1);
@@ -23,9 +20,10 @@ fn share(now: CpuTicks, before: Option<&CpuTicks>) -> f64 {
 fn meter(app: &App, name: &str, part: f64, value: &str, width: usize) -> String {
     let bar = width.saturating_sub(value.chars().count() + 8).max(4);
     let filled = (part.clamp(0.0, 1.0) * bar as f64).round() as usize;
+    let reached = |name: &str| part * 100.0 >= app.config.size(name) as f64;
     let color = match part {
-        p if p >= 0.8 => "bar_high",
-        p if p >= 0.5 => "bar_middle",
+        _ if reached("critical_percent") => "bar_high",
+        _ if reached("warn_percent") => "bar_middle",
         _ => "bar_low",
     };
     let full = app.config.bar_full.repeat(filled);
@@ -37,7 +35,7 @@ fn meter(app: &App, name: &str, part: f64, value: &str, width: usize) -> String 
 fn cores(app: &App, width: usize) -> Vec<String> {
     let count = app.system.cpus.len().saturating_sub(1);
     let columns = match app.config.cpu_columns {
-        0 => (width / CORE_WIDTH).max(1),
+        0 => (width / app.config.size("core_width").max(10)).max(1),
         chosen => chosen,
     };
     let cell = (width / columns).saturating_sub(2);
@@ -59,7 +57,13 @@ fn cpu(app: &App, width: usize) -> Vec<String> {
     let degrees = temperature.map_or_else(String::new, |t| format!(" {t:.0}°C"));
     let value = format!("{:>3.0}%{degrees}", part * 100.0);
     let mut lines = cores(app, width);
-    lines.push(meter(app, "CPU", part, &value, width));
+    lines.push(meter(
+        app,
+        app.config.label("cpu_total"),
+        part,
+        &value,
+        width,
+    ));
     lines
 }
 
@@ -76,9 +80,9 @@ fn labelled(app: &App, name: &str, value: &str) -> String {
 fn system(app: &App) -> String {
     let s = &app.system;
     let (hours, minutes) = (s.uptime / 3600, s.uptime / 60 % 60);
-    let battery = s
-        .battery
-        .map_or_else(String::new, |b| format!("   BAT {b}%"));
+    let battery = s.battery.map_or_else(String::new, |b| {
+        format!("   {} {b}%", app.config.label("battery"))
+    });
     let running = app.processes.iter().filter(|p| p.state == 'R').count();
     let threads: u64 = app.processes.iter().map(|p| p.threads).sum();
     let value = format!(
@@ -88,7 +92,7 @@ fn system(app: &App) -> String {
         tr("задач, потоков, активных"),
         app.processes.len()
     );
-    labelled(app, "Load", &value)
+    labelled(app, app.config.label("load"), &value)
 }
 
 fn rates(app: &App, name: &str, now: (u64, u64), before: (u64, u64), marks: [&str; 2]) -> String {
@@ -105,23 +109,34 @@ fn rates(app: &App, name: &str, now: (u64, u64), before: (u64, u64), marks: [&st
         marks[1],
         human(rate(now.1, before.1))
     );
-    labelled(app, name, &value)
+    labelled(app, &fitted(name, 4), &value)
+}
+
+fn disks(app: &App, width: usize) -> Vec<String> {
+    let (now, before) = (&app.system, &app.previous);
+    let marks = [app.config.label("read"), app.config.label("write")];
+    let name = app.config.label("disk");
+    vec![
+        rates(app, name, now.disk_io, before.disk_io, marks),
+        usage(app, app.config.label("root"), now.root, width),
+    ]
 }
 
 fn panel(app: &App, name: &str, width: usize) -> Vec<String> {
     let (now, before) = (&app.system, &app.previous);
+    let label = |key: &'static str| app.config.label(key);
     match name {
         "cpu" => cpu(app, width),
         "memory" => vec![
-            usage(app, "Mem", now.memory, width),
-            usage(app, "Swp", now.swap, width),
+            usage(app, label("ram"), now.memory, width),
+            usage(app, label("swap"), now.swap, width),
         ],
         "system" => vec![system(app)],
-        "network" => vec![rates(app, "Net ", now.network, before.network, ["↓", "↑"])],
-        "disks" => vec![
-            rates(app, "Disk", now.disk_io, before.disk_io, ["R", "W"]),
-            usage(app, "/", now.root, width),
-        ],
+        "network" => {
+            let marks = [label("down"), label("up")];
+            vec![rates(app, label("net"), now.network, before.network, marks)]
+        }
+        "disks" => disks(app, width),
         _ => Vec::new(),
     }
 }

@@ -128,6 +128,30 @@ cd DimaSter
 
 Подробнее: [скины](docs/lua/themes/skins.md).
 
+## Полоса окна
+
+В тайловых композиторах (Hyprland, niri, Sway, i3 и других) полосы нет, в остальных DimaSter рисует свою: за неё окно перетаскивается, за края меняется размер. У каждого стиля свои SVG-значки и оформление.
+
+![Полоса окна в восьми стилях](assets/screenshots/titlebars.png)
+
+```lua
+-- ~/.config/dimaster/local.lua
+return {
+  window = { decorations = "auto" },   -- "own", "system", "none"
+  ui = { title = { align = "center", icons = { size = 16, line = 2 } } },
+}
+```
+
+Подробно: [окно](docs/lua/settings/window.md) и [кнопки окна](docs/lua/interface/ui.md#кнопки-окна).
+
+## Монитор процессов
+
+`Ctrl+Alt+M`, команда `mon` или `dimaster top`: ядра, память, сеть, диски и таблица процессов с деревом, поиском, сигналами, приоритетом и подробностями (порты, открытые файлы). Клавиши, колонки, надписи, размеры и цвета настраиваются в Lua. Только Linux.
+
+![Монитор процессов на демонстрационных задачах](assets/screenshots/monitor.png)
+
+Подробно: [монитор](docs/lua/settings/monitor.md).
+
 ## Команды
 
 ```sh
@@ -139,6 +163,7 @@ dimaster icat image.png        # картинка, GIF или видео в те
 dimaster fetch                 # сведения о системе
 dimaster view a.csv b.json     # таблицы: CSV, JSON, Parquet, Arrow, Excel, SQLite…
 dimaster docker                # контейнеры локально и по SSH
+dimaster top                   # монитор процессов
 dimaster ctl info              # управление открытым окном
 dimaster ssh-terminfo u@host   # описание терминала на сервер
 ```
@@ -154,8 +179,10 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 | `disks`, `usage`, `processes` | место на дисках и процессы |
 | `l`, `show`, `changes` | список, чтение и сравнение файлов |
 | `ff`, `search`, `tree` | поиск и дерево папок |
+| `mon` | монитор процессов (`Ctrl+Alt+M`) |
 | `examples` | примеры команд |
 | `Ctrl+Shift+R` | команды проекта |
+| `Ctrl+Alt+M` | монитор процессов |
 
 | `l`, `tree` | `show` |
 |---|---|
@@ -194,6 +221,7 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 | `Ctrl+Shift+U` | метки на ссылках |
 | `Ctrl+Shift+↑` / `↓` | предыдущее / следующее приглашение |
 | `Ctrl+Shift+E` / `I` / `D` | серверы SSH / сниппеты / контейнеры |
+| `Ctrl+Alt+D` / `M` | экран Docker / монитор процессов в новом окне |
 | `Ctrl+Shift+M` / `O` / `B` | миникарта / монитор / строка статуса |
 | `Ctrl+Shift+Z` | презентация |
 | `Ctrl+=` / `-` / `0` | размер шрифта |

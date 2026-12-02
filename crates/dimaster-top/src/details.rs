@@ -8,9 +8,6 @@ use dimaster_i18n::tr;
 
 use crate::process::Process;
 
-// предел строк: у браузера открытых файлов тысячи
-const MAX_FILES: usize = 500;
-
 fn link(pid: i32, name: &str) -> String {
     match read_link(format!("/proc/{pid}/{name}")) {
         Ok(path) => path.to_string_lossy().into_owned(),
@@ -69,7 +66,8 @@ fn header(p: &Process, user: &str) -> Vec<String> {
     ]
 }
 
-pub(crate) fn lines(p: &Process, user: &str) -> Vec<String> {
+/// `most` — предел строк: у браузера открытых файлов тысячи.
+pub(crate) fn lines(p: &Process, user: &str, most: usize) -> Vec<String> {
     let mut out = header(p, user);
     let Some(files) = open_files(p.pid) else {
         out.push(format!("{}: {}", tr("Открытые файлы"), tr("нет доступа")));
@@ -78,6 +76,6 @@ pub(crate) fn lines(p: &Process, user: &str) -> Vec<String> {
     out.push(format!("{}: {}", tr("Порты"), ports(&files).join(", ")));
     out.push(String::new());
     out.push(format!("{}: {}", tr("Открытые файлы"), files.len()));
-    out.extend(files.into_iter().take(MAX_FILES));
+    out.extend(files.into_iter().take(most));
     out
 }

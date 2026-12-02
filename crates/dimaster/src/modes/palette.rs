@@ -5,13 +5,14 @@ use dimaster_i18n::tr;
 
 use super::Press;
 
-const COMMANDS: [(&str, Action); 31] = [
+const COMMANDS: [(&str, Action); 32] = [
     ("Скины: витрина цветов", Action::Skins),
     ("SSH: подключиться к серверу", Action::SshHosts),
     ("Сниппеты", Action::Snippets),
     ("Команды проекта", Action::ProjectCommands),
     ("Docker: контейнеры", Action::Docker),
     ("Docker: управление", Action::Containers),
+    ("Монитор процессов", Action::Processes),
     ("Копировать вывод последней команды", Action::CopyLastOutput),
     ("Миникарта", Action::Minimap),
     ("Монитор ресурсов", Action::ToggleMonitor),

@@ -98,13 +98,13 @@ fn view(link: &str, cwd: Option<&str>) -> bool {
     true
 }
 
-/// Новое окно с экраном контейнеров.
-pub(crate) fn containers() {
+/// Новое окно с экраном `dimaster <name>`: `docker` или `top`.
+pub(crate) fn screen(name: &str) {
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
     let mut command = Command::new(&exe);
-    command.arg("-e").arg(&exe).arg("docker");
+    command.arg("-e").arg(&exe).arg(name);
     spawn(command);
 }
 

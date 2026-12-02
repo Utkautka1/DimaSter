@@ -7,10 +7,6 @@ use crate::actions;
 use crate::app::{App, Mode};
 use crate::details;
 
-const SORTS: [&str; 8] = [
-    "cpu", "memory", "time", "pid", "user", "threads", "nice", "command",
-];
-
 fn moved(app: &mut App, action: &str) -> bool {
     let page = app.page.max(1) as isize;
     let step = match action {
@@ -32,13 +28,21 @@ fn details(app: &mut App) {
         return;
     };
     let user = app.users.get(&p.user).cloned();
-    let lines = details::lines(p, &user.unwrap_or_else(|| p.user.to_string()));
+    let lines = details::lines(
+        p,
+        &user.unwrap_or_else(|| p.user.to_string()),
+        app.config.size("files"),
+    );
     app.mode = Mode::Details(lines, 0);
 }
 
 fn next_sort(app: &mut App) {
-    let at = SORTS.iter().position(|s| *s == app.config.sort);
-    app.config.sort = SORTS[at.map_or(0, |i| (i + 1) % SORTS.len())].to_owned();
+    let sorts = &app.config.sorts;
+    let at = sorts.iter().position(|s| *s == app.config.sort);
+    let next = at.map_or(0, |i| (i + 1) % sorts.len().max(1));
+    if let Some(column) = sorts.get(next) {
+        app.config.sort = column.clone();
+    }
 }
 
 // действия, меняющие вид таблицы; `false` — не о нём

@@ -163,6 +163,30 @@ Your own pictures become looks too: drop them into `~/.local/share/dimaster/back
 
 In the gallery: `↑`/`↓` or wheel picks a color scheme, `←`/`→` switches the look, typing searches, click or `Enter` keeps the choice, `Esc` reverts. "As configured" brings your own settings back. Details: [docs/lua/themes/skins.md](docs/lua/themes/skins.md).
 
+## Window Bar
+
+Tiling compositors (Hyprland, niri, Sway, i3 and others) get no title bar; everywhere else DimaSter draws its own: drag it to move the window, drag the edges to resize. Every look has its own SVG icons and styling.
+
+![Window bar in the eight looks](assets/screenshots/titlebars.png)
+
+```lua
+-- ~/.config/dimaster/local.lua
+return {
+  window = { decorations = "auto" },   -- "own", "system", "none"
+  ui = { title = { align = "center", icons = { size = 16, line = 2 } } },
+}
+```
+
+Details (in Russian): [window](docs/lua/settings/window.md), [window buttons](docs/lua/interface/ui.md).
+
+## Process Monitor
+
+`Ctrl+Alt+M`, the `mon` command or `dimaster top`: CPU cores, memory, network, disks and a process table with tree, search, signals, priority and details (ports, open files). Keys, columns, labels, sizes and colors are configurable in Lua. Linux only.
+
+![Process monitor with demo tasks](assets/screenshots/monitor.png)
+
+Details (in Russian): [monitor](docs/lua/settings/monitor.md).
+
 ## Usage
 
 ```sh
@@ -174,6 +198,7 @@ dimaster icat image.png        # display image/GIF/video in terminal
 dimaster fetch                 # built-in system info (customizable via fetch.lua)
 dimaster view a.csv b.json     # CSV, JSON, Parquet, Arrow, Excel, SQLite…: SQL, fuzzy search, plots, view.lua (docs/lua/view.md)
 dimaster docker                # containers, compose, images, volumes, networks; local and SSH (docs/lua/docker.md)
+dimaster top                   # process monitor
 dimaster ctl info              # query or control a running window
 dimaster ssh-terminfo u@host   # install xterm-dimaster terminfo on a remote server
 ```
@@ -189,6 +214,7 @@ Available in the shell inside a DimaSter window, no extra programs needed. Names
 | `disks`, `usage`, `processes` | disk space and processes |
 | `l`, `show`, `changes` | list, read and compare files |
 | `ff`, `search`, `tree` | find files, search text, directory tree |
+| `mon` | process monitor (`Ctrl+Alt+M`) |
 | `examples` | command examples |
 | `Ctrl+Shift+R` | project commands |
 
@@ -219,6 +245,7 @@ All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/
 | `Ctrl+Shift+E` | SSH hosts from `~/.ssh/config` |
 | `Ctrl+Shift+I` | Snippets |
 | `Ctrl+Shift+D` | Docker containers (`Ctrl+L` logs, `Ctrl+S` start/stop, `Ctrl+R` restart) |
+| `Ctrl+Alt+D` / `M` | Docker screen / process monitor in a new window |
 | `Ctrl+Shift+T` | Fuzzy file picker |
 | `Ctrl+Shift+G` | Jump to a frequent directory |
 | `Ctrl+Shift+H` | Searchable command history (`Ctrl+Y` copies output) |

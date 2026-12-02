@@ -33,6 +33,12 @@ pub struct Monitor {
     pub keys: Named<Vec<String>>,
     /// Параметры SGR для частей экрана.
     pub colors: Named<String>,
+    /// Все надписи и знаки: панели, заголовки колонок, стрелки, подсказка.
+    pub labels: Named<String>,
+    /// Ширины колонок и пороги.
+    pub sizes: Named<u64>,
+    /// Колонки, по которым по очереди идёт сортировка.
+    pub sorts: Vec<String>,
 }
 
 fn words(list: &str) -> Vec<String> {
@@ -114,8 +120,77 @@ impl Default for Monitor {
             branch: "└ ".to_owned(),
             keys: keys(),
             colors: colors(),
+            labels: labels(),
+            sizes: sizes(),
+            sorts: words("cpu memory time pid user threads nice command"),
         }
     }
+}
+
+// заголовки колонок
+fn headers() -> [(&'static str, &'static str); 10] {
+    [
+        ("command", "Command"),
+        ("cpu", "CPU%"),
+        ("mem", "MEM%"),
+        ("memory", "RES"),
+        ("nice", "NI"),
+        ("pid", "PID"),
+        ("state", "S"),
+        ("threads", "THR"),
+        ("time", "TIME+"),
+        ("user", "USER"),
+    ]
+}
+
+// пустая `hint` — встроенная подсказка на языке программы
+fn marks() -> [(&'static str, &'static str); 15] {
+    [
+        ("ascending", "▲"),
+        ("battery", "BAT"),
+        ("cpu_total", "CPU"),
+        ("descending", "▼"),
+        ("disk", "Disk"),
+        ("down", "↓"),
+        ("hint", ""),
+        ("load", "Load"),
+        ("net", "Net"),
+        ("ram", "Mem"),
+        ("read", "R"),
+        ("root", "/"),
+        ("swap", "Swp"),
+        ("up", "↑"),
+        ("write", "W"),
+    ]
+}
+
+fn labels() -> Named<String> {
+    let list = headers().into_iter().chain(marks());
+    let mut found: Named<String> = list
+        .map(|(name, text)| (name.to_owned(), text.to_owned()))
+        .collect();
+    found.sort();
+    found
+}
+
+// проценты у порогов, у остального — знакоместа и штуки
+fn sizes() -> Named<u64> {
+    let list = [
+        ("core_width", 38),
+        ("cpu", 5),
+        ("critical_percent", 80),
+        ("files", 500),
+        ("mem", 5),
+        ("memory", 7),
+        ("nice", 3),
+        ("pid", 7),
+        ("state", 1),
+        ("threads", 4),
+        ("time", 8),
+        ("user", 9),
+        ("warn_percent", 50),
+    ];
+    list.map(|(name, size)| (name.to_owned(), size)).to_vec()
 }
 
 // управляющие символы командовали бы терминалом
@@ -141,6 +216,26 @@ fn replace<T: Clone>(list: &mut Named<T>, name: String, value: T) {
         Some(entry) => entry.1 = value,
         None => list.push((name, value)),
     }
+}
+
+// надписи без управляющих знаков, размеры не шире разумного
+fn texts(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
+    if let Some(labels) = found.get::<Option<Table>>("labels")? {
+        for pair in labels.pairs::<String, String>() {
+            let (name, value) = pair?;
+            if value.chars().any(char::is_control) {
+                return Err(ConfigError::new("monitor.labels", &name));
+            }
+            replace(&mut monitor.labels, name, value);
+        }
+    }
+    if let Some(sizes) = found.get::<Option<Table>>("sizes")? {
+        for pair in sizes.pairs::<String, u64>() {
+            let (name, value) = pair?;
+            replace(&mut monitor.sizes, name, value.min(10_000));
+        }
+    }
+    Ok(())
 }
 
 fn tables(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
@@ -172,6 +267,19 @@ fn command(found: &Table, target: &mut String) -> Result<(), ConfigError> {
     }
 }
 
+impl Monitor {
+    /// Надпись по имени; незнакомое имя возвращается как есть.
+    pub fn label<'a>(&'a self, name: &'a str) -> &'a str {
+        let found = self.labels.iter().find(|l| l.0 == name);
+        found.map_or(name, |l| l.1.as_str())
+    }
+
+    pub fn size(&self, name: &str) -> usize {
+        let found = self.sizes.iter().find(|s| s.0 == name);
+        found.map_or(0, |s| s.1 as usize)
+    }
+}
+
 pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
     command(found, &mut monitor.command)?;
     flag(found, "interval_ms", &mut monitor.interval_ms)?;
@@ -188,5 +296,7 @@ pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigEr
     text(found, "bar_full", &mut monitor.bar_full)?;
     text(found, "bar_empty", &mut monitor.bar_empty)?;
     text(found, "branch", &mut monitor.branch)?;
+    flag(found, "sorts", &mut monitor.sorts)?;
+    texts(found, monitor)?;
     tables(found, monitor)
 }
