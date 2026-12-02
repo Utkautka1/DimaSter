@@ -254,7 +254,7 @@ dimaster.command("insert_date", dimaster.tr("Вставить сегодняшн
 -- Цвета, отступы и курсор.	-- Colors, padding and cursor.
   -- theme = "nord", -- или catppuccin-mocha, gruvbox-dark, themes/<имя>.lua	  -- theme = "nord", -- or catppuccin-mocha, gruvbox-dark, themes/<name>.lua
 -- Шрифт. size — в пунктах, dirs — свои каталоги со шрифтами.	-- Font. size is in points, dirs are your own font directories.
--- Окно. decorations: own (своя рамка), system, none.	-- Window. decorations: own (own frame), system, none.
+-- Окно. decorations: auto, own (своя рамка), system, none.	-- Window. decorations: auto, own (own frame), system, none.
 -- Анимации.	-- Animations.
 -- Поведение терминала.	-- Terminal behaviour.
   -- shell = { "/usr/bin/fish" }, -- по умолчанию $SHELL	  -- shell = { "/usr/bin/fish" }, -- $SHELL by default
@@ -555,3 +555,4 @@ shell внутри контейнера	shell inside a container
 наибольшая глубина обхода для поиска и дерева	maximum traversal depth for search and tree
 наибольшая ширина полосы заполнения	maximum width of a usage bar
 наибольший счётчик поиска символа в Vi-режиме	maximum count for character search in vi mode
+      -- SVG-путь значка задаётся в квадрате 24×24, text — ширина кнопки	      -- The SVG path of an icon is set in a 24×24 square, text is the button width

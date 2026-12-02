@@ -24,7 +24,9 @@ return {
       -- background = "#11131a",
       -- color = "#d8dee9",
       -- buttons_side = "right",
-      -- buttons = { { action = "minimize", text = " — " }, { action = "maximize", text = " □ " }, { action = "close", text = " ✕ " } },
+      -- SVG-путь значка задаётся в квадрате 24×24, text — ширина кнопки
+      -- buttons = { { action = "minimize", icon = "M6 12H18" }, { action = "maximize", icon = "M8 6H16Q18 6 18 8V16Q18 18 16 18H8Q6 18 6 16V8Q6 6 8 6Z" }, { action = "close", icon = "M7 7L17 17M17 7L7 17" } },
+      -- icons = { size = 0, line = 1.8, round = true, backdrop_size = 0, backdrop_radius = 6, backdrop_opacity = 0.08 },
     },
 
     palette = {

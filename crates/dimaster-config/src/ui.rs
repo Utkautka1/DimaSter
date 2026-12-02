@@ -59,8 +59,42 @@ pub enum WindowButton {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TitleButton {
     pub kind: WindowButton,
+    /// Ширина кнопки в ячейках; сам текст виден, когда значка нет.
     pub text: String,
+    /// SVG-путь (атрибут `d`) в квадрате 24×24.
+    pub icon: Option<String>,
     pub color: Option<u32>,
+}
+
+/// Вид значков и подложек под ними.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IconStyle {
+    // сторона значка в пикселях; 0 — по высоте строки
+    pub size: u32,
+    // толщина линии в единицах квадрата 24×24; 0 — значок заливается
+    pub line: f32,
+    /// Скруглённые концы и стыки линий.
+    pub round: bool,
+    // сторона подложки в пикселях; 0 — по значку
+    pub backdrop_size: u32,
+    pub backdrop_radius: u32,
+    // 0.0 — подложки нет
+    pub backdrop_opacity: f32,
+    pub backdrop_color: Option<u32>,
+}
+
+impl Default for IconStyle {
+    fn default() -> Self {
+        Self {
+            size: 0,
+            line: 1.8,
+            round: true,
+            backdrop_size: 0,
+            backdrop_radius: 6,
+            backdrop_opacity: 0.08,
+            backdrop_color: None,
+        }
+    }
 }
 
 /// Своя полоса заголовка.
@@ -75,12 +109,14 @@ pub struct TitleStyle {
     pub color: Option<u32>,
     pub buttons: Vec<TitleButton>,
     pub buttons_left: bool,
+    pub icons: IconStyle,
 }
 
-fn button(kind: WindowButton, text: &str) -> TitleButton {
+fn button(kind: WindowButton, icon: &str) -> TitleButton {
     TitleButton {
         kind,
-        text: text.to_owned(),
+        text: "   ".to_owned(),
+        icon: Some(icon.to_owned()),
         color: None,
     }
 }
@@ -94,11 +130,15 @@ impl Default for TitleStyle {
             background: None,
             color: None,
             buttons: vec![
-                button(WindowButton::Minimize, " — "),
-                button(WindowButton::Maximize, " □ "),
-                button(WindowButton::Close, " ✕ "),
+                button(WindowButton::Minimize, "M6 12H18"),
+                button(
+                    WindowButton::Maximize,
+                    "M8 6H16Q18 6 18 8V16Q18 18 16 18H8Q6 18 6 16V8Q6 6 8 6Z",
+                ),
+                button(WindowButton::Close, "M7 7L17 17M17 7L7 17"),
             ],
             buttons_left: false,
+            icons: IconStyle::default(),
         }
     }
 }

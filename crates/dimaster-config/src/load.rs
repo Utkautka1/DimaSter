@@ -303,6 +303,9 @@ fn flag(table: &Table, key: &str, target: &mut bool) -> Result<(), ConfigError> 
 }
 
 fn apply_window(table: &Table, window: &mut WindowConfig) -> Result<(), ConfigError> {
+    if let Some(list) = table.get::<Option<Vec<String>>>("tiling")? {
+        window.tiling = list;
+    }
     if let Some(name) = table.get::<Option<String>>("decorations")? {
         window.decorations =
             Decorations::parse(&name).ok_or_else(|| invalid("decorations", &name))?;

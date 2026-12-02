@@ -122,9 +122,9 @@ pub(crate) fn fonts(config: &Config, scale: f64) -> Result<FontSystem, FontError
 
 /// Высота своей полосы заголовка в пикселях.
 pub(crate) fn title_height(config: &Config, cell_height: u32) -> u32 {
-    match config.window.decorations {
+    match config.window.frame() {
         Decorations::Own => cell_height + config.ui.title.padding,
-        Decorations::System | Decorations::None => 0,
+        _ => 0,
     }
 }
 

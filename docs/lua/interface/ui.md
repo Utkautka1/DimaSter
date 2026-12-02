@@ -7,7 +7,7 @@
 | Раздел | Ключи |
 |---|---|
 | `panel` | `background`, `color`, `selected_background`, `selected_color`, `radius`, `padding`, `opacity` |
-| `title` | `padding`, `format` (`{title}`), `align`, `background`, `color`, `buttons`, `buttons_side` |
+| `title` | `padding`, `format` (`{title}`), `align`, `background`, `color`, `buttons`, `buttons_side`, [`icons`](#кнопки-окна) |
 | `palette` | `width`, `rows`, `position`, `prompt`, `items` |
 | `history` | `width` (доля окна), `rows`, `side` |
 | `marks` | `hint_color`, `hint_background`, `found`, `current`, `link` |
@@ -190,3 +190,28 @@ return {
 ## Границы и размеры
 
 Потолки значений этой страницы (радиус, отступы, ширина палитры, число строк, ширина полос, время плашки) и мелкие размеры отрисовки меняются в [`limits`](../settings/limits.md#верхние-границы-настроек-интерфейса). Советы при ошибке показываются той же плашкой `notice`, их тексты — в [`help`](../settings/help.md).
+
+## Кнопки окна
+
+Каждая кнопка в `ui.title.buttons`: `action` (`minimize`, `maximize`, `close`), `icon` — SVG-путь (атрибут `d`) в квадрате 24×24, `color`, `text` — задаёт ширину кнопки в символах и показывается, если `icon` нет. Порядок списка — порядок на полосе.
+
+| `ui.title.icons` | Что делает | По умолчанию |
+|---|---|---|
+| `size` | сторона значка в пикселях, `0` — по высоте строки | `0` |
+| `line` | толщина линии в единицах квадрата, `0` — залить фигуру | `1.8` |
+| `round` | скруглённые концы линий | `true` |
+| `backdrop_size` | сторона подложки, `0` — по значку | `0` |
+| `backdrop_radius` | скругление подложки | `6` |
+| `backdrop_opacity` | заметность подложки, `0` — нет | `0.08` |
+| `backdrop_color` | цвет подложки | цвет текста |
+
+```lua
+return {
+  ui = { title = {
+    icons = { size = 16, line = 2.2, backdrop_opacity = 0 },
+    buttons = { { action = "close", icon = "M7 7L17 17M17 7L7 17", color = "#ff5f57" } },
+  } },
+}
+```
+
+Выбранный готовый стиль задаёт свою полосу поверх `ui.lua`. Чтобы изменить её при выбранном стиле, передайте те же таблицы через `dimaster.set` в плагине: плагины важнее стиля.

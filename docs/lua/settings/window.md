@@ -4,7 +4,8 @@
 
 | Ключ | Тип и значения | По умолчанию |
 |---|---|---|
-| `decorations` | `"own"`, `"system"`, `"none"` | `"none"` |
+| `decorations` | `"auto"`, `"own"`, `"system"`, `"none"` | `"auto"` |
+| `tiling` | композиторы, где `auto` обходится без полосы (по `XDG_CURRENT_DESKTOP` и переменным hyprland, niri, sway, i3); список заменяется целиком | `hyprland`, `niri`, `sway`, `i3`, `river`, `bspwm`, `dwm`, `qtile`, `awesome`, `xmonad` |
 | `opacity` | 0.0–1.0 | `0.65` |
 | `blur` | просить композитор размыть фон | `true` |
 | `background_image` | путь, понимает `~/` | нет |
@@ -66,3 +67,9 @@ return { window = { decorations = "own", columns = 120, rows = 35 } }
 ```lua
 return { confirm_close = true }
 ```
+
+## Полоса окна
+
+`auto` определяет сеанс: в тайловом композиторе из `tiling` полосы нет, иначе рисуется своя. За неё окно перетаскивается, за края меняется размер. У каждого стиля свой вид кнопок. Если в старом `settings/window.lua` стоит `decorations = "none"`, замените на `"auto"`.
+
+Значки и оформление настраиваются в `ui.title`: см. [интерфейс](../interface/ui.md#кнопки-окна).

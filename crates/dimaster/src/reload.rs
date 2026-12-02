@@ -120,7 +120,7 @@ impl View {
     fn sync_outside(&self) {
         let window = &self.config.window;
         self.window
-            .set_decorations(window.decorations == Decorations::System);
+            .set_decorations(window.frame() == Decorations::System);
         self.window.set_blur(window.blur);
         let template = self.look.style.map(|s| s.style.prompt);
         crate::prompt::sync(&self.config, self.look.painted, template);
@@ -158,12 +158,16 @@ impl View {
         self.resize(size.width, size.height);
     }
 
-    pub(crate) fn update_title(&self) {
-        let title = match self.term.title() {
+    // своя полоса берёт текст отсюда: `Window::title` на Linux пуст
+    pub(crate) fn title_text(&self) -> String {
+        match self.term.title() {
             _ if self.config_error => tr("DimaSter — ошибка в init.lua"),
             "" => "DimaSter".to_owned(),
             title => title.to_owned(),
-        };
-        self.window.set_title(&title);
+        }
+    }
+
+    pub(crate) fn update_title(&self) {
+        self.window.set_title(&self.title_text());
     }
 }

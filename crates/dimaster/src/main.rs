@@ -25,6 +25,7 @@ mod help;
 mod history_store;
 mod host;
 mod icat;
+mod icons;
 mod input;
 mod integration;
 mod jump;

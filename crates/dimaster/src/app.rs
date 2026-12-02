@@ -133,7 +133,7 @@ impl App {
         let attributes = Window::default_attributes()
             .with_title("DimaSter")
             .with_window_icon(window_icon())
-            .with_decorations(self.config.window.decorations == Decorations::System)
+            .with_decorations(self.config.window.frame() == Decorations::System)
             .with_transparent(true)
             .with_blur(self.config.window.blur)
             // app_id нужен правилам окон композитора

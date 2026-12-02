@@ -5,7 +5,7 @@
 
 use mlua::Table;
 
-use crate::ui::{Align, Anchor, PanelStyle, TitleButton, Ui, WindowButton};
+use crate::ui::{Align, Anchor, IconStyle, PanelStyle, TitleButton, Ui, WindowButton};
 use crate::{Action, ConfigError, parse_color};
 
 type Done = Result<(), ConfigError>;
@@ -83,9 +83,27 @@ fn title_button(entry: &Table) -> Result<TitleButton, ConfigError> {
     word(entry, "action", &words, &mut kind)?;
     Ok(TitleButton {
         kind: kind.ok_or_else(|| ConfigError::new("buttons.action", "не задано"))?,
-        text: entry.get("text")?,
+        text: entry
+            .get::<Option<String>>("text")?
+            .unwrap_or_else(|| "   ".into()),
+        icon: entry.get("icon")?,
         color: optional_color(entry, "color")?,
     })
+}
+
+// пределы не дают значку вырасти больше окна
+fn title_icons(table: &Table, icons: &mut IconStyle) -> Done {
+    set(table, "size", &mut icons.size)?;
+    set(table, "line", &mut icons.line)?;
+    set(table, "round", &mut icons.round)?;
+    set(table, "backdrop_size", &mut icons.backdrop_size)?;
+    set(table, "backdrop_radius", &mut icons.backdrop_radius)?;
+    set(table, "backdrop_opacity", &mut icons.backdrop_opacity)?;
+    theme_color(table, "backdrop_color", &mut icons.backdrop_color)?;
+    icons.size = icons.size.min(64);
+    icons.backdrop_size = icons.backdrop_size.min(64);
+    icons.line = icons.line.clamp(0.0, 8.0);
+    Ok(())
 }
 
 fn title(table: &Table, ui: &mut Ui) -> Done {
@@ -102,6 +120,7 @@ fn title(table: &Table, ui: &mut Ui) -> Done {
     theme_color(table, "background", &mut style.background)?;
     theme_color(table, "color", &mut style.color)?;
     side(table, "buttons_side", &mut style.buttons_left)?;
+    section(table, "icons", |t| title_icons(t, &mut style.icons))?;
     if let Some(list) = table.get::<Option<Vec<Table>>>("buttons")? {
         style.buttons = list
             .iter()

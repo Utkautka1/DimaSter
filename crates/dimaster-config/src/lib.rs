@@ -69,7 +69,7 @@ pub use tuning::Tuning;
 pub use ui::{
     Align, Anchor, HistoryStyle, Marks, MonitorStyle, NoticeStyle, PaletteStyle, PanelStyle, Strip,
 };
-pub use ui::{Texts, TitleButton, TitleStyle, Ui, WindowButton};
+pub use ui::{IconStyle, Texts, TitleButton, TitleStyle, Ui, WindowButton};
 pub use viewer::{ViewColor, ViewColors, ViewColumn, ViewSettings, Viewer};
 pub use vim::{Vim, VimKey, VimPress};
 pub use widgets::Widgets;

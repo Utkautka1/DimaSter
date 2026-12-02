@@ -133,10 +133,11 @@ pub(super) fn window(config: &Config) -> String {
         None => "-- background_image = \"~/Pictures/wall.png\",".to_owned(),
     };
     format!(
-        "-- Окно. decorations: own (своя рамка), system, none.\nreturn {{\n  window = {{\n    \
-         decorations = {},\n    opacity = {},\n    blur = {},\n    {image}\n    \
+        "-- Окно. decorations: auto, own (своя рамка), system, none.\nreturn {{\n  window = {{\n    \
+         decorations = {},\n    tiling = {},\n    opacity = {},\n    blur = {},\n    {image}\n    \
          background_opacity = {},\n    {}\n    {}\n    {}\n  }},\n}}\n",
         quote(window.decorations.name()),
+        list(&window.tiling, |name| quote(name)),
         window.opacity,
         window.blur,
         window.background_opacity,

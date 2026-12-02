@@ -1,10 +1,11 @@
 //! Своя рамка: полоса заголовка, кнопки и изменение размера за края.
 
 use dimaster_config::{Align, Decorations, TitleButton, TitleStyle, WindowButton};
-use dimaster_render::Label;
+use dimaster_render::{Label, Rect};
 use unicode_width::UnicodeWidthStr;
 use winit::window::{CursorIcon, ResizeDirection};
 
+use crate::icons::{self, Look};
 use crate::overlay::{Drawn, clip, fill};
 use crate::view::View;
 
@@ -72,7 +73,7 @@ impl View {
     pub(crate) fn chrome_press(&mut self) -> bool {
         let (x, y) = self.pointer.position;
         let size = self.window.inner_size();
-        if self.config.window.decorations == Decorations::System {
+        if self.config.window.frame() == Decorations::System {
             return false;
         }
         if let Some(direction) = self.edge_at(x, y) {
@@ -125,7 +126,7 @@ impl View {
             self.window.inner_size().width,
         );
         let free = self.free_space(slots);
-        let text = fill(&style.format, &[("title", &self.window.title())]);
+        let text = fill(&style.format, &[("title", &self.title_text())]);
         let text = clip(&text, (free.1.saturating_sub(free.0) / cell) as usize);
         let x = title_x(style.align, window, free, text.width() as u32 * cell);
         self.title_label(x, text, None)
@@ -143,11 +144,36 @@ impl View {
         }
         let slots = slots(style, window, self.fonts.metrics().cell_width);
         out.labels.push(self.caption(&slots));
-        let buttons = slots
+        slots
             .iter()
-            .map(|s| self.title_label(s.0, s.2.text.clone(), s.2.color));
-        out.labels.extend(buttons);
+            .for_each(|slot| self.draw_button(*slot, &mut out));
         out
+    }
+
+    fn draw_button(&self, (x, width, button): Slot, out: &mut Drawn) {
+        let Some(path) = &button.icon else {
+            let label = self.title_label(x, button.text.clone(), button.color);
+            return out.labels.push(label);
+        };
+        let (style, theme) = (&self.config.ui.title, self.config.theme);
+        let color = button.color.or(style.color).unwrap_or(theme.foreground);
+        let center = (x + width / 2, self.title_height() / 2);
+        let look = Look::new(style.icons, self.fonts.metrics().cell_height);
+        out.rects.extend(self.backdrop_rect(center, look));
+        out.rects.extend(icons::rects(path, center, color, look));
+    }
+
+    fn backdrop_rect(&self, center: (u32, u32), look: Look) -> Option<Rect> {
+        let style = look.style;
+        let color = style.backdrop_color.unwrap_or(self.config.theme.foreground);
+        let side = look.backdrop;
+        let at = |c: u32| c.saturating_sub(side / 2);
+        let rect = self.plain_rect(at(center.0), at(center.1), (side, side), color);
+        (style.backdrop_opacity > 0.0).then_some(Rect {
+            radius: style.backdrop_radius.min(side / 2),
+            opacity: style.backdrop_opacity,
+            ..rect
+        })
     }
 
     // стрелки изменения размера у краёв окна без системной рамки
@@ -155,7 +181,7 @@ impl View {
         let (x, y) = self.pointer.position;
         let resize = self
             .edge_at(x, y)
-            .filter(|_| self.config.window.decorations != Decorations::System);
+            .filter(|_| self.config.window.frame() != Decorations::System);
         let icon = match resize {
             Some(direction) => CursorIcon::from(direction),
             None if self.hover_link.is_some() => CursorIcon::Pointer,

@@ -165,6 +165,10 @@ classDiagram
     class Native { history_search; complete; abbreviations; aliases; flag_sources; flags }
     class ShellCommands { jump; trash; archive; system_tools; pretty; explore; examples }
     class BuiltInBackgrounds { +seed(directory) }
+    class Icons { +rects(path, center, color, look) }
+    class IconStyle { size; line; round; backdrop_size; backdrop_radius; backdrop_opacity; backdrop_color }
+    TitleBar ..> Icons : SVG buttons
+    Icons ..> IconStyle
     class CompleteWords { +split(input) }
     Native ..> CompleteWords : Tab
     class Markup { +render(paint, text) }
