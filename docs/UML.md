@@ -166,6 +166,7 @@ classDiagram
     class ShellCommands { jump; trash; archive; system_tools; pretty; explore; examples }
     class BuiltInBackgrounds { +seed(directory) }
     class Icons { +rects(path, center, color, look) }
+    class Migrate { +migrate(directory) }
     class IconStyle { size; line; round; backdrop_size; backdrop_radius; backdrop_opacity; backdrop_color }
     TitleBar ..> Icons : SVG buttons
     Icons ..> IconStyle

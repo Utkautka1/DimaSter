@@ -84,12 +84,22 @@ const USAGE: &str = "использование: dimaster [--class имя] [-e �
 fn main() -> ExitCode {
     // wgpu слишком подробен на info, поэтому по умолчанию только предупреждения
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+    upgrade_config();
     match run(std::env::args().skip(1).collect()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             log::error!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn upgrade_config() {
+    let Some(directory) = dimaster_config::config_dir() else {
+        return;
+    };
+    if let Err(e) = dimaster_config::migrate(&directory) {
+        log::warn!("{}: {e}", directory.display());
     }
 }
 
