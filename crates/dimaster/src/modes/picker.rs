@@ -75,7 +75,7 @@ pub(crate) fn fuzzy_score(query: &str, candidate: &str) -> Option<i32> {
 pub(crate) fn shell_escape(text: &str) -> String {
     if text
         .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '~'))
+        .all(|c| c.is_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '~'))
     {
         return text.to_owned();
     }

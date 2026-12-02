@@ -2,6 +2,8 @@
 //!
 //! Если предложить нечего, возвращается `None` и дополняет сам shell.
 
+mod words;
+
 use std::path::{Path, PathBuf};
 
 use crate::modes::picker::shell_escape;
@@ -31,11 +33,26 @@ fn resolve(directory: &str, cwd: &Path) -> PathBuf {
     }
 }
 
-// набранная часть пути остаётся как есть, экранируется только имя
-fn files(word: &str, cwd: &Path, only_directories: bool, limit: usize) -> Vec<String> {
+// каталог как набран и как он называется, плюс начало имени
+fn parts(word: &str) -> Option<(&str, String, String)> {
     let split = word.rfind('/').map_or(0, |i| i + 1);
     let (directory, start) = word.split_at(split);
-    let Ok(entries) = std::fs::read_dir(resolve(directory, cwd)) else {
+    let value = |text| {
+        Some(
+            words::split(text)?
+                .pop()
+                .map_or_else(String::new, |w| w.value),
+        )
+    };
+    Some((directory, value(directory)?, value(start)?))
+}
+
+// набранная часть пути остаётся как есть, экранируется только имя
+fn files(word: &str, cwd: &Path, only_directories: bool, limit: usize) -> Vec<String> {
+    let Some((typed, directory, start)) = parts(word) else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(resolve(&directory, cwd)) else {
         return Vec::new();
     };
     let mut found: Vec<String> = entries
@@ -44,10 +61,10 @@ fn files(word: &str, cwd: &Path, only_directories: bool, limit: usize) -> Vec<St
             let is_directory = e.path().is_dir();
             let name = e.file_name().into_string().ok()?;
             let hidden = name.starts_with('.') && !start.starts_with('.');
-            let fits = name.starts_with(start) && !name.chars().any(char::is_control);
+            let fits = name.starts_with(&start) && !name.chars().any(char::is_control);
             (fits && !hidden && (is_directory || !only_directories)).then(|| {
                 let slash = if is_directory { "/" } else { "" };
-                format!("{directory}{}{slash}", shell_escape(&name))
+                format!("{typed}{}{slash}", shell_escape(&name))
             })
         })
         .take(limit)
@@ -72,20 +89,20 @@ fn arguments(view: &View, typed: &[&str], word: &str) -> Vec<String> {
 
 /// Варианты для набранной строки.
 pub(crate) fn find(view: &mut View, input: &str, spaced: bool) -> Option<Found> {
-    // кавычки и экранирование разбирает только сам shell
-    if input.contains(['\'', '"', '\\']) {
-        return None;
-    }
+    // незакрытые кавычки разбирает только сам shell
+    let parsed = words::split(input)?;
     let word = match spaced {
         true => "",
-        false => input.split_whitespace().next_back()?,
+        false => parsed.last()?.raw,
     };
-    let program = input.split_whitespace().next()?;
-    let first = !spaced && program == word && !word.contains('/');
+    if parsed.is_empty() {
+        return None;
+    }
+    let first = !spaced && parsed.len() == 1 && !word.contains('/');
     let items = match first {
         true => view.syntax.names(word),
         false => {
-            let mut typed: Vec<&str> = input.split_whitespace().collect();
+            let mut typed: Vec<&str> = parsed.iter().map(|w| w.value.as_str()).collect();
             // дополняемое слово само не подкоманда
             if !spaced {
                 typed.pop();
@@ -115,6 +132,15 @@ mod tests {
             ["sub/'my dir'/", "sub/my.txt"]
         );
         assert_eq!(files("sub/my", &root, true, 10), ["sub/'my dir'/"]);
+        assert_eq!(
+            files("sub/'my dir'/", &root, false, 10),
+            Vec::<String>::new()
+        );
+        std::fs::create_dir_all(root.join("sub/my dir/папка")).expect("каталог");
+        assert_eq!(
+            files("sub/'my dir'/", &root, true, 10),
+            ["sub/'my dir'/папка/"]
+        );
         assert_eq!(replace("my", "my.txt"), b"\x7f\x7fmy.txt ");
         assert_eq!(replace("", "'a b'/"), b"'a b'/");
         std::fs::remove_dir_all(root).expect("уборка");

@@ -165,6 +165,8 @@ classDiagram
     class Native { history_search; complete; abbreviations; aliases; flag_sources; flags }
     class ShellCommands { jump; trash; archive; system_tools; pretty; explore; examples }
     class BuiltInBackgrounds { +seed(directory) }
+    class CompleteWords { +split(input) }
+    Native ..> CompleteWords : Tab
     class Markup { +render(paint, text) }
     class MarkupHtml { +readable(line) }
     class MarkupTable { +render(paint, rows) }
