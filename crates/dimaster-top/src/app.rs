@@ -1,0 +1,135 @@
+//! Состояние экрана: замеры, выбранная строка и режим. О терминале не знает.
+
+use std::collections::HashMap;
+use std::time::Instant;
+
+use dimaster_config::Monitor;
+
+use crate::process::{self, Process};
+use crate::rows::{Filter, Row, rows};
+use crate::system::{self, System};
+
+#[derive(Debug, Default, PartialEq)]
+pub(crate) enum Mode {
+    #[default]
+    Table,
+    Search,
+    Help,
+    /// Ждёт подтверждения: сигнал, номер и момент запуска процесса.
+    Confirm(i32, i32, u64),
+}
+
+pub struct App {
+    pub(crate) config: Monitor,
+    pub(crate) system: System,
+    pub(crate) previous: System,
+    pub(crate) processes: Vec<Process>,
+    pub(crate) rows: Vec<Row>,
+    pub(crate) users: HashMap<u32, String>,
+    pub(crate) selected: usize,
+    pub(crate) scroll: usize,
+    // строк таблицы на экране
+    pub(crate) page: usize,
+    pub(crate) mode: Mode,
+    pub(crate) search: String,
+    pub(crate) own_only: bool,
+    pub(crate) reverse: bool,
+    pub(crate) paused: bool,
+    pub(crate) message: String,
+    pub(crate) done: bool,
+    pub(crate) taken: Instant,
+    // секунды между двумя последними замерами
+    pub(crate) elapsed: f64,
+    page_size: u64,
+    pub(crate) ticks_per_second: f64,
+}
+
+fn sysconf(name: libc::c_int, fallback: u64) -> u64 {
+    // SAFETY: sysconf только читает системную настройку
+    let value = unsafe { libc::sysconf(name) };
+    u64::try_from(value).unwrap_or(fallback)
+}
+
+impl App {
+    pub fn new(config: Monitor) -> Self {
+        let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+        let mut app = Self {
+            config,
+            system: System::default(),
+            previous: System::default(),
+            processes: Vec::new(),
+            rows: Vec::new(),
+            users: process::users(&passwd),
+            selected: 0,
+            scroll: 0,
+            page: 1,
+            mode: Mode::Table,
+            search: String::new(),
+            own_only: false,
+            reverse: false,
+            paused: false,
+            message: String::new(),
+            done: false,
+            taken: Instant::now(),
+            elapsed: 0.0,
+            page_size: sysconf(libc::_SC_PAGESIZE, 4096),
+            ticks_per_second: sysconf(libc::_SC_CLK_TCK, 100) as f64,
+        };
+        app.refresh();
+        app
+    }
+
+    // доля процессора считается по приросту тиков с прошлого замера
+    fn load(&mut self, mut now: Vec<Process>) {
+        let before: HashMap<(i32, u64), u64> = self
+            .processes
+            .iter()
+            .map(|p| ((p.pid, p.started), p.ticks))
+            .collect();
+        let scale = 100.0 / (self.ticks_per_second * self.elapsed.max(0.001));
+        for process in &mut now {
+            let old = before.get(&(process.pid, process.started));
+            process.cpu = old.map_or(0.0, |&t| process.ticks.saturating_sub(t) as f64 * scale);
+        }
+        self.processes = now;
+    }
+
+    pub(crate) fn refresh(&mut self) {
+        let chosen = self.current().map(|p| p.pid);
+        self.elapsed = self.taken.elapsed().as_secs_f64();
+        self.taken = Instant::now();
+        self.previous = std::mem::replace(&mut self.system, system::sample());
+        self.load(process::all(self.page_size));
+        self.arrange();
+        self.follow(chosen);
+    }
+
+    pub(crate) fn arrange(&mut self) {
+        // SAFETY: getuid не может завершиться ошибкой
+        let own = self.own_only.then(|| unsafe { libc::getuid() });
+        let filter = Filter {
+            text: &self.search,
+            user: own,
+            sort: &self.config.sort,
+            reverse: self.reverse,
+            tree: self.config.tree,
+        };
+        self.rows = rows(&self.processes, &filter);
+        self.selected = self.selected.min(self.rows.len().saturating_sub(1));
+    }
+
+    // выделение остаётся на том же процессе, куда бы он ни переехал
+    fn follow(&mut self, pid: Option<i32>) {
+        let found = self
+            .rows
+            .iter()
+            .position(|r| Some(self.processes[r.0].pid) == pid);
+        if let Some(index) = found.filter(|_| self.selected > 0) {
+            self.selected = index;
+        }
+    }
+
+    pub(crate) fn current(&self) -> Option<&Process> {
+        self.rows.get(self.selected).map(|r| &self.processes[r.0])
+    }
+}

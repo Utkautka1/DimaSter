@@ -1016,6 +1016,7 @@ dependencies = [
  "dimaster-limits",
  "dimaster-pty",
  "dimaster-render",
+ "dimaster-top",
  "dimaster-view",
  "env_logger",
  "libc",
@@ -1144,6 +1145,19 @@ dependencies = [
  "pollster",
  "unicode-bidi",
  "wgpu",
+]
+
+[[package]]
+name = "dimaster-top"
+version = "0.4.4"
+dependencies = [
+ "crossterm",
+ "dimaster-config",
+ "dimaster-i18n",
+ "dimaster-limits",
+ "dimaster-view",
+ "libc",
+ "unicode-width",
 ]
 
 [[package]]

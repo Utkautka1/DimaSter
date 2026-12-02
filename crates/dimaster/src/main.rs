@@ -69,6 +69,7 @@ mod syntax;
 mod system;
 mod system_tools;
 mod terminfo;
+mod top_command;
 mod trash;
 mod view;
 mod view_command;
@@ -79,7 +80,7 @@ use std::process::ExitCode;
 
 use dimaster_config::Config;
 
-const USAGE: &str = "использование: dimaster [--class имя] [-e команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [ctl команда] [ssh-terminfo хост]";
+const USAGE: &str = "использование: dimaster [--class имя] [-e команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [ctl команда] [ssh-terminfo хост]";
 
 fn main() -> ExitCode {
     // wgpu слишком подробен на info, поэтому по умолчанию только предупреждения
@@ -141,6 +142,7 @@ fn is_tool(word: &str) -> bool {
         "disks",
         "usage",
         "processes",
+        "top",
         "list",
         "show",
         "changes",
@@ -167,6 +169,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "disks" => system_tools::disks::run(&config.tools),
         "usage" => system_tools::usage::run(&config.tools, rest),
         "processes" => system_tools::processes::run(&config.tools, rest),
+        "top" if rest.is_empty() => top_command::run(config),
         _ => Err(std::io::Error::other(tr(USAGE))),
     }
 }

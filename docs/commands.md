@@ -20,6 +20,7 @@
 | `search шаблон [где]` | `search` | текст в файлах | [`files`](lua/settings/files.md) |
 | `tree [папка]` | `tree` | дерево папок | [`files`](lua/settings/files.md) |
 | `examples [команда]` | `examples` | примеры команд и поиск по ним | [`files.pages`](lua/settings/examples.md) |
+| `mon` | `top` | монитор системы и процессов | [`monitor`](lua/settings/monitor.md) |
 | `Ctrl+Shift+R` | — | команды проекта | [`project`](lua/settings/project.md) |
 
 ## Повседневные задачи

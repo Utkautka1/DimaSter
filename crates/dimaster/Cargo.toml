@@ -11,6 +11,7 @@ workspace = true
 dimaster-limits.workspace = true
 libc.workspace = true
 dimaster-docker.workspace = true
+dimaster-top.workspace = true
 dimaster-i18n.workspace = true
 dimaster-data.workspace = true
 dimaster-view.workspace = true

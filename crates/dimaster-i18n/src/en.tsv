@@ -73,7 +73,7 @@ SIGTERM — завершён	SIGTERM — terminated
 в файле не найдено видео	no video found in the file
 нет вывода ffmpeg	no output from ffmpeg
 icat работает внутри DimaSter	icat only works inside DimaSter
-использование: dimaster [--class имя] [-e команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [ctl команда] [ssh-terminfo хост]	usage: dimaster [--class name] [-e command...] [--headless command...] [--setup] [icat file...] [fetch [--logo image]] [view [-f format] [--separator char] [--no-header] [--remote] [--send command] file...] [docker] [ctl command] [ssh-terminfo host]
+использование: dimaster [--class имя] [-e команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [ctl команда] [ssh-terminfo хост]	usage: dimaster [--class name] [-e command...] [--headless command...] [--setup] [icat file...] [fetch [--logo image]] [view [-f format] [--separator char] [--no-header] [--remote] [--send command] file...] [docker] [top] [ctl command] [ssh-terminfo host]
 нет действия {name}	no such action: {name}
 неизвестная команда: {command}	unknown command: {command}
 dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | reload | new-window]	dimaster ctl [list | info | get-text | send-text <text> | action <name> | set-title <text> | reload | new-window]
@@ -556,3 +556,11 @@ shell внутри контейнера	shell inside a container
 наибольшая ширина полосы заполнения	maximum width of a usage bar
 наибольший счётчик поиска символа в Vi-режиме	maximum count for character search in vi mode
       -- SVG-путь значка задаётся в квадрате 24×24, text — ширина кнопки	      -- The SVG path of an icon is set in a 24×24 square, text is the button width
+процесс уже завершён	the process has already exited
+Сигнал {signal} отправлен: {pid}	Signal {signal} sent: {pid}
+Сигнал не отправлен: {error}	Signal not sent: {error}
+Отправить сигнал {signal} процессу {pid}? y/n	Send signal {signal} to process {pid}? y/n
+работает	up
+задач, потоков, активных	tasks, threads, running
+пауза	paused
+? справка   / поиск   s сортировка   t дерево   x завершить   q выход	? help   / search   s sort   t tree   x kill   q quit

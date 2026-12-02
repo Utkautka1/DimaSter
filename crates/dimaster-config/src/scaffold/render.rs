@@ -392,6 +392,7 @@ fn keyboard(config: &Config) -> String {
         + &vim_table(&config.vim)
         + &project(&config.project)
         + &tools(&config.tools)
+        + &monitor(&config.monitor)
         + &files(&config.files)
 }
 
@@ -455,6 +456,27 @@ fn listings(t: &crate::Tools) -> String {
         quote(&t.bar_full),
         quote(&t.bar_empty),
         quote(&t.trash_dir),
+    )
+}
+
+// монитор процессов
+fn monitor(m: &crate::Monitor) -> String {
+    let words = |items: &[String]| list(items, |w| quote(w));
+    let keys = list(&m.keys, |k| format!("{} = {}", k.0, words(&k.1)));
+    let colors = list(&m.colors, |c| format!("{} = {}", c.0, quote(&c.1)));
+    format!(
+        "  monitor = {{\n    command = {},\n    interval_ms = {},\n    panels = {},\n    columns = {},\n    sort = {},\n    tree = {},\n    confirm = {},\n    cpu_columns = {},\n    bar_full = {},\n    bar_empty = {},\n    branch = {},\n    keys = {keys},\n    colors = {colors},\n  }},\n",
+        quote(&m.command),
+        m.interval_ms,
+        words(&m.panels),
+        words(&m.columns),
+        quote(&m.sort),
+        m.tree,
+        m.confirm,
+        m.cpu_columns,
+        quote(&m.bar_full),
+        quote(&m.bar_empty),
+        quote(&m.branch),
     )
 }
 

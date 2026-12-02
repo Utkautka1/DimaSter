@@ -304,6 +304,7 @@ fn tool_functions(config: &Config, fish: bool) -> impl Iterator<Item = String> {
         (&tools.disks, "disks"),
         (&tools.usage, "usage"),
         (&tools.processes, "processes"),
+        (&config.monitor.command, "top"),
         (&files.list, "list"),
         (&files.show, "show"),
         (&files.changes, "changes"),

@@ -167,6 +167,13 @@ classDiagram
     class BuiltInBackgrounds { +seed(directory) }
     class Icons { +rects(path, center, color, look) }
     class Migrate { +migrate(directory) }
+    class Monitor { command; interval_ms; panels; columns; sort; tree; keys; colors }
+    class TopApp { +refresh() +arrange() +press(key) }
+    class TopSystem { cpus; memory; swap; network; disk_io; battery }
+    class TopProcess { pid; parent; user; memory; cpu; command }
+    TopApp --> Monitor
+    TopApp o-- TopSystem
+    TopApp o-- TopProcess
     class IconStyle { size; line; round; backdrop_size; backdrop_radius; backdrop_opacity; backdrop_color }
     TitleBar ..> Icons : SVG buttons
     Icons ..> IconStyle

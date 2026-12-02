@@ -67,7 +67,8 @@ fn settings_examples(page: &str) -> impl Iterator<Item = &str> {
 }
 
 // темы, fetch и свои модули — не настройки или требуют каталога
-const EXAMPLE_PAGES: [&str; 18] = [
+const EXAMPLE_PAGES: [&str; 19] = [
+    "settings/monitor.md",
     "settings/lists.md",
     "interface/ui.md",
     "start.md",

@@ -17,6 +17,7 @@
 | ключ `vim` | [Клавиши Vi-режима и перемещение по меню](settings/vim.md) |
 | ключ `project` | [Команды проекта и переход по папкам](settings/project.md) |
 | ключ `tools` | [Корзина, архивы, диски и процессы](settings/tools.md) |
+| ключ `monitor` | [Монитор процессов](settings/monitor.md) |
 | ключ `files` | [Список, чтение и сравнение файлов](settings/files.md) |
 | `files.pages` | [Примеры команд](settings/examples.md) |
 | ключ `help` | [Приветствие и советы при ошибке](settings/help.md) |
