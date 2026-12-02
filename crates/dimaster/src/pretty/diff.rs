@@ -138,6 +138,15 @@ fn render(paint: Paint<'_>, diff: &str) -> Vec<String> {
     printer.out
 }
 
+// молчание на экране выглядит как поломка
+fn screen(paint: Paint<'_>, data: &[u8]) -> Vec<String> {
+    let lines = render(paint, &String::from_utf8_lossy(data));
+    match lines.is_empty() {
+        true => vec![paint.apply("comment", &tr("изменений нет"))],
+        false => lines,
+    }
+}
+
 // два существующих файла сравниваются и вне репозитория
 fn git(words: &[String], args: &[String]) -> io::Result<Vec<u8>> {
     let files = args.len() == 2 && args.iter().all(|a| std::path::Path::new(a).is_file());
@@ -177,7 +186,7 @@ pub(crate) fn run(files: &Files, args: &[String]) -> io::Result<()> {
     let mut out = io::stdout().lock();
     let written = match colored {
         false => out.write_all(&data),
-        true => render(Paint { files, colored }, &String::from_utf8_lossy(&data))
+        true => screen(Paint { files, colored }, &data)
             .iter()
             .try_for_each(|line| writeln!(out, "{line}")),
     };

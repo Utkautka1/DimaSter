@@ -509,6 +509,7 @@ Docker: управление	Docker: manage
 файл больше {limit} КиБ	file is larger than {limit} KiB
 двоичный файл не показывается	binary files are not shown
 git diff завершился с ошибкой	git diff failed
+изменений нет	no changes
 упаковать папку	pack a directory
 распаковать в папку	extract into a directory
 показать содержимое	list the contents
