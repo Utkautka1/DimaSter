@@ -30,7 +30,7 @@ return {
     },
 
     palette = {
-      -- width = 50,
+      -- width = 76,
       -- rows = 11,
       -- position = "top", -- top | center | bottom
       -- prompt = " > ",

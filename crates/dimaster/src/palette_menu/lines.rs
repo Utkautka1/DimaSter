@@ -47,20 +47,23 @@ struct Columns {
 fn columns(entries: &[&Entry], layout: &PaletteLayout, total: usize) -> Columns {
     let icons = layout.show_icons && entries.iter().any(|e| !e.icon.is_empty());
     let icon_width = if icons { 2 } else { 0 };
-    let title = widest(entries, |e| e.title.clone()).min(MAX_TITLE) + icon_width;
     let keys = match layout.show_keys {
         true => widest(entries, |e| e.keys.clone()),
         false => 0,
     };
+    // клавиши видны целиком всегда: остальное уступает им место
+    let gap = if keys > 0 { 2 } else { 0 };
+    let room = total.saturating_sub(INDENT.len() + keys + gap);
+    let title = (widest(entries, |e| e.title.clone()).min(MAX_TITLE) + icon_width).min(room);
     let wanted = match layout.show_descriptions {
         true => widest(entries, |e| e.description.clone()).min(MAX_DESCRIPTION),
         false => 0,
     };
-    // пояснение занимает то, что осталось после названия и клавиш
-    let free = total.saturating_sub(INDENT.len() + title + keys + 4);
+    // пояснение занимает то, что осталось после названия и отступа до него
+    let free = room.saturating_sub(title + 2);
     Columns {
         title,
-        description: wanted.min(free),
+        description: if free < 6 { 0 } else { wanted.min(free) },
         keys,
         icons,
     }
@@ -78,7 +81,7 @@ fn row(entry: &Entry, c: &Columns, total: usize) -> String {
         width => format!("  {}", fit(&entry.description, width)),
     };
     let left = format!("{INDENT}{name}{note}");
-    let gap = total.saturating_sub(left.width() + c.keys + 1);
+    let gap = total.saturating_sub(left.width() + c.keys);
     let keys = format!("{}{}", " ".repeat(gap), entry.keys);
     match c.keys {
         0 => left,
@@ -103,6 +106,8 @@ pub(crate) fn render(
     layout: &PaletteLayout,
     total: usize,
 ) -> Rendered {
+    // последний столбец остаётся свободным: край панели не режет текст
+    let total = total.saturating_sub(1);
     let c = columns(entries, layout, total);
     let mut lines = Vec::new();
     let mut selected_line = 0;
@@ -152,6 +157,23 @@ mod tests {
         assert!(shown.lines[1].0.ends_with("Ctrl+A"));
         assert_eq!(shown.selected_line, 3);
         assert!(shown.lines[3].1);
-        assert_eq!(shown.lines[1].0.width(), (60 - 1));
+        assert_eq!(shown.lines[1].0.width(), 59);
+    }
+
+    #[test]
+    fn narrow_panel_keeps_keys_whole_and_cuts_the_title() {
+        let mut long = entry(
+            "Один",
+            "Копировать вывод последней команды",
+            "Ctrl+Shift+Space",
+        );
+        long.description = String::new();
+        let shown = render(&[&long], 0, &PaletteLayout::default(), 50);
+        let line = &shown.lines[1].0;
+        assert!(line.ends_with("Ctrl+Shift+Space"), "{line}");
+        assert!(line.contains("…"), "{line}");
+        assert!(line.width() <= 49, "{line}");
+        let gap = line.trim_end_matches("Ctrl+Shift+Space");
+        assert!(gap.ends_with("  "), "{line}");
     }
 }

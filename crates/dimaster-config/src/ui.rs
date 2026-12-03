@@ -160,7 +160,7 @@ pub struct PaletteStyle {
 impl Default for PaletteStyle {
     fn default() -> Self {
         Self {
-            width: 50,
+            width: 76,
             rows: 11,
             position: Anchor::Top,
             prompt: " > ".to_owned(),
