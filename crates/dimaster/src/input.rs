@@ -98,6 +98,9 @@ impl View {
     }
 
     fn handle_pressed_key(&mut self, event: &KeyEvent, key: &Key, text: Option<&str>) {
+        if matches!(key, Key::Named(NamedKey::Enter)) && self.guard_submit() {
+            return;
+        }
         let bytes = self
             .assist_bytes(key, text)
             .or_else(|| self.program_bytes(event, key, text));

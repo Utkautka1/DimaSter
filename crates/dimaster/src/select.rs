@@ -164,16 +164,17 @@ impl View {
             return;
         };
         let bracketed = self.term.modes().bracketed_paste;
-        let guard = crate::paste_guard::dangers(&text, &self.config.paste_guard);
+        let hits = crate::paste_guard::dangers(&text, &self.config.paste_guard);
         let danger =
             keys::paste_danger(&text, bracketed).filter(|_| self.config.clipboard_paste_protection);
-        if danger.is_some() || !guard.is_empty() {
-            let reason = paste_reason(danger.as_ref(), &guard);
-            let strict = self.config.paste_guard.strict && !guard.is_empty();
+        if danger.is_some() || !hits.is_empty() {
+            let (reasons, strict) = crate::paste_guard::verdict(&hits);
+            let reason = paste_reason(danger.as_ref(), &reasons);
             self.mode = Mode::Paste(PasteConfirm {
                 text,
                 reason,
                 strict,
+                submit: false,
             });
             self.window.request_redraw();
             return;

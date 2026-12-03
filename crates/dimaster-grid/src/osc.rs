@@ -101,6 +101,7 @@ impl State {
             Some('A') => self.prompt_started(),
             Some('B') => {
                 if !self.alternate {
+                    self.shell_bracketed = self.modes.bracketed_paste;
                     self.commands.input_start = Some((
                         self.screen.evicted + (self.screen.history.len() + self.cursor.row) as u64,
                         self.cursor.col,

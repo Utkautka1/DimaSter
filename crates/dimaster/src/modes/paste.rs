@@ -9,6 +9,8 @@ pub(crate) struct PasteConfirm {
     pub(crate) reason: String,
     /// Опасная команда: вставляет только `y`, `Enter` не подтверждает.
     pub(crate) strict: bool,
+    /// Подтверждается не вставка, а `Enter` на набранной команде.
+    pub(crate) submit: bool,
 }
 
 /// Решение пользователя по опасной вставке.
@@ -33,7 +35,7 @@ impl PasteConfirm {
         }
         match press {
             Press::Enter { .. } => Outcome::PasteRaw,
-            Press::Char(' ') => Outcome::PasteSingleLine,
+            Press::Char(' ') if !self.submit => Outcome::PasteSingleLine,
             Press::Escape | Press::Ctrl('c') | Press::Char('q') => Outcome::Cancel,
             _ => Outcome::Stay,
         }

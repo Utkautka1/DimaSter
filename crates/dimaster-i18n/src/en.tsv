@@ -646,3 +646,6 @@ git reset --hard стирает правки	git reset --hard discards changes
 Открыть вывод в просмотрщике	Open the output in the viewer
 Таблица или JSON из вывода в dimaster view	A table or JSON from the output in dimaster view
 Вывод не похож на таблицу или JSON	The output does not look like a table or JSON
+ Рискованная команда ({reason}): Enter — выполнить · Esc — отмена 	 Risky command ({reason}): Enter — run · Esc — cancel 
+ Опасная команда ({reason}): y — выполнить · Esc — отмена 	 Dangerous command ({reason}): y — run · Esc — cancel 
+рекурсивное удаление корня, дома или всего здесь	recursive delete of the root, the home folder or everything here

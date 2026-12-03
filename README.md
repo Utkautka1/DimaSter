@@ -199,10 +199,10 @@ Details (in Russian): [editing](docs/lua/settings/editing.md).
 
 ## Safety and Order
 
-- **Dangerous paste.** `rm -r`, `dd` to a device, `mkfs`, `curl | sh`, a fork bomb, `DROP TABLE`, `git push --force` and similar are not pasted without a `y` confirmation. Rules and texts are in Lua: [paste_guard](docs/lua/settings/guard.md).
+- **Dangerous paste and typing.** `rm -r`, `dd` to a device, `mkfs`, `curl | sh`, a fork bomb, `DROP TABLE`, `git push --force` and similar are neither pasted nor run on `Enter` without a confirmation: strict rules need `y`, soft ones also accept `Enter`; there are exceptions. Rules and texts are in Lua: [paste_guard](docs/lua/settings/guard.md).
 - **Errors are visible.** A failed command and its output get a red bar on the left; `Ctrl+Shift+L` explains the exit code.
 - **State reset.** `Ctrl+Shift+Backspace` restores colors, cursor, mouse and the keyboard protocol after a program that did not clean up; at every prompt this happens on its own.
-- **Output in the viewer.** `Ctrl+Shift+Y` opens JSON, CSV, TSV and space-aligned tables (`docker ps`, `df -h`) in `dimaster view`.
+- **Output in the viewer.** `Ctrl+Shift+Y` opens JSON, CSV, TSV, markdown and psql tables, tables with a delimiter, spaces or fixed width (`docker ps`, `df -h`) in `dimaster view`; any other text opens line by line.
 
 | Dangerous paste confirmation | Error bar and exit code explanation |
 |---|---|

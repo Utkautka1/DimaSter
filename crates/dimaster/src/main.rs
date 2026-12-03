@@ -25,6 +25,7 @@ mod fetch_random;
 mod fetch_view;
 mod fit;
 mod flags;
+mod guard_submit;
 mod headless;
 mod help;
 mod history_store;

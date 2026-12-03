@@ -1,27 +1,50 @@
-//! Проверка вставляемого текста по правилам `paste_guard`: опасная команда
-//! требует подтверждения, даже если shell сам ничего не проверяет.
+//! Проверка текста по правилам `paste_guard`: опасная команда требует
+//! подтверждения при вставке и при `Enter`, даже если shell сам ничего не
+//! проверяет.
 
 use dimaster_config::Guard;
 use dimaster_i18n::tr;
 use regex::Regex;
 
-/// Причины, по которым текст опасен, по одной на сработавшее правило.
-/// Шаблон, который не компилируется, пропускается: конфиг его уже проверил.
-pub(crate) fn dangers(text: &str, guard: &Guard) -> Vec<String> {
-    if !guard.enabled {
+/// Сработавшее правило: причина и можно ли подтвердить `Enter`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Danger {
+    pub(crate) reason: String,
+    pub(crate) strict: bool,
+}
+
+fn matches(pattern: &str, text: &str) -> bool {
+    Regex::new(pattern).is_ok_and(|re| re.is_match(text))
+}
+
+/// Сработавшие правила; пусто, если проверка выключена или текст разрешён
+/// (`allow`). Шаблон, который не компилируется, пропускается: конфиг его
+/// уже проверил.
+pub(crate) fn dangers(text: &str, guard: &Guard) -> Vec<Danger> {
+    if !guard.enabled || guard.allow.iter().any(|p| matches(p, text)) {
         return Vec::new();
     }
-    let hit = |pattern: &str| Regex::new(pattern).is_ok_and(|re| re.is_match(text));
-    let found = guard.active().filter(|rule| hit(&rule.pattern));
-    found.map(|rule| tr(&rule.reason)).collect()
+    let found = guard.active().filter(|r| matches(&r.pattern, text));
+    found
+        .map(|r| Danger {
+            reason: tr(&r.reason),
+            strict: guard.strict && !r.warn,
+        })
+        .collect()
+}
+
+/// Причины одной строкой и строгость: достаточно одного строгого правила.
+pub(crate) fn verdict(found: &[Danger]) -> (Vec<String>, bool) {
+    let reasons = found.iter().map(|d| d.reason.clone()).collect();
+    (reasons, found.iter().any(|d| d.strict))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn dangerous(text: &str) -> bool {
-        !dangers(text, &Guard::default()).is_empty()
+    fn found(text: &str) -> Vec<Danger> {
+        dangers(text, &Guard::default())
     }
 
     #[test]
@@ -42,7 +65,7 @@ mod tests {
             "echo x > /dev/sda",
             "git reset --hard HEAD~3",
         ] {
-            assert!(dangerous(text), "{text}");
+            assert!(!found(text).is_empty(), "{text}");
         }
     }
 
@@ -58,16 +81,40 @@ mod tests {
             "firm -rf x",
             "chmod 644 a",
         ] {
-            assert!(!dangerous(text), "{text}");
+            assert!(found(text).is_empty(), "{text}");
         }
     }
 
     #[test]
-    fn rules_can_be_disabled_and_the_guard_switched_off() {
+    fn levels_separate_a_local_folder_from_the_whole_disk() {
+        let local = found("rm -rf build");
+        assert!(local.iter().all(|d| !d.strict), "{local:?}");
+        for text in [
+            "rm -rf /",
+            "rm -rf ~",
+            "rm -rf *",
+            "rm -rf /etc",
+            "rm -rf $HOME",
+            "rm -rf ..",
+        ] {
+            assert!(verdict(&found(text)).1, "{text}");
+        }
+        assert!(verdict(&found("mkfs.ext4 /dev/sda")).1);
+        assert!(!verdict(&found("git push --force")).1);
+    }
+
+    #[test]
+    fn allow_list_rules_and_switches() {
         let mut guard = Guard::default();
+        guard.allow.push(r"^rm -rf node_modules$".to_owned());
+        assert!(dangers("rm -rf node_modules", &guard).is_empty());
+        assert!(!dangers("rm -rf /", &guard).is_empty());
         guard.disabled.push("rm_recursive".to_owned());
-        assert!(dangers("rm -rf x", &guard).is_empty());
+        assert!(dangers("rm -rf build", &guard).is_empty());
         guard.enabled = false;
         assert!(dangers("mkfs /dev/sda", &guard).is_empty());
+        guard.enabled = true;
+        guard.strict = false;
+        assert!(!verdict(&dangers("mkfs /dev/sda", &guard)).1);
     }
 }

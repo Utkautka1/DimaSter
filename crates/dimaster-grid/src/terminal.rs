@@ -70,6 +70,8 @@ pub(crate) struct State {
     pub(crate) clipboard: Vec<(bool, String)>,
     // форма, к которой возвращает DECSCUSR 0
     pub(crate) default_cursor: CursorShape,
+    /// `bracketed paste`, как его выставил shell на последнем приглашении.
+    pub(crate) shell_bracketed: bool,
     pub(crate) graphics: Store,
     // картинка, на которой разбор остановился
     pub(crate) deferred: Option<SlowImage>,
@@ -329,6 +331,7 @@ impl State {
             titles: Vec::new(),
             clipboard: Vec::new(),
             default_cursor: CursorShape::Block,
+            shell_bracketed: false,
             graphics: Store::default(),
             deferred: None,
             notifications: Vec::new(),

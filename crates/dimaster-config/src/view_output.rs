@@ -16,6 +16,8 @@ pub struct ViewOutput {
     pub temp_dir: String,
     /// Столбцы, выровненные пробелами, разделяются от стольких пробелов подряд.
     pub gap: usize,
+    /// Текст, не похожий на таблицу, открывается по строкам, а не отклоняется.
+    pub lines: bool,
     /// Плашка, когда открывать нечего.
     pub none_text: String,
 }
@@ -28,6 +30,7 @@ impl Default for ViewOutput {
             keep: 10,
             temp_dir: String::new(),
             gap: 2,
+            lines: true,
             none_text: "Вывод не похож на таблицу или JSON".to_owned(),
         }
     }
@@ -46,6 +49,7 @@ pub(crate) fn apply(table: &Table, found: &mut ViewOutput) -> Result<(), ConfigE
     set(table, "keep", &mut found.keep)?;
     set(table, "temp_dir", &mut found.temp_dir)?;
     set(table, "gap", &mut found.gap)?;
+    set(table, "lines", &mut found.lines)?;
     set(table, "none_text", &mut found.none_text)?;
     found.max_kb = found.max_kb.clamp(1, 65_536);
     found.keep = found.keep.min(1000);

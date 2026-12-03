@@ -1,12 +1,11 @@
 //! Сброс состояния после программы, которая не прибралась за собой: цвета,
 //! курсор, мышь, клавиатурный протокол. Содержимое экрана и история остаются.
 
-use crate::modes::Modes;
 use crate::terminal::{State, Terminal};
 
 impl State {
     /// Режимы, которые программа могла оставить включёнными. `bracketed paste`
-    /// не трогается: его включает сам shell на каждом приглашении.
+    /// возвращается к тому, что выставил shell, когда ждал ввод.
     pub(crate) fn reset_program_modes(&mut self) {
         self.soft_reset();
         self.modes.mouse = 0;
@@ -15,6 +14,7 @@ impl State {
         self.modes.synchronized = false;
         self.modes.margins = false;
         self.modes.shift_escape = false;
+        self.modes.bracketed_paste = self.shell_bracketed;
         self.keyboard.clear();
     }
 }
@@ -27,7 +27,8 @@ impl Terminal {
             self.state.set_alternate(false);
         }
         self.state.reset_program_modes();
-        self.state.modes.cursor_shape = Modes::default().cursor_shape;
+        // форма из настроек, а не встроенная: иначе курсор менялся бы при сбросе
+        self.state.modes.cursor_shape = self.state.default_cursor;
     }
 }
 
@@ -49,7 +50,20 @@ mod tests {
             (0, false, true)
         );
         assert_eq!(term.keyboard_flags(), 0);
-        assert_eq!(modes.cursor_shape, Modes::default().cursor_shape);
+        assert_eq!(modes.cursor_shape, crate::CursorShape::Block);
+    }
+
+    #[test]
+    fn reset_keeps_the_configured_cursor_and_the_shells_bracketed_paste() {
+        let mut term = Terminal::new(Size { rows: 4, cols: 20 });
+        term.set_default_cursor(crate::CursorShape::Bar);
+        // shell включил bracketed paste и ждёт ввод
+        term.advance(b"\x1b[?2004h\x1b]133;B\x07");
+        // программа поменяла форму курсора и выключила bracketed paste
+        term.advance(b"\x1b[2 q\x1b[?2004l");
+        term.reset_state(true);
+        assert_eq!(term.modes().cursor_shape, crate::CursorShape::Bar);
+        assert!(term.modes().bracketed_paste);
     }
 
     #[test]

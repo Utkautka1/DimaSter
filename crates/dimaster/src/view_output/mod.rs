@@ -33,7 +33,7 @@ impl View {
             return;
         }
         let small = text.len() as u64 <= settings.max_kb.saturating_mul(1024);
-        let found = detect::detect(&text, settings.gap).filter(|_| small);
+        let found = detect::detect(&text, settings.gap, settings.lines).filter(|_| small);
         let saved =
             found.map(|(ext, body)| store::save(&settings.temp_dir, ext, &body, settings.keep));
         match saved {

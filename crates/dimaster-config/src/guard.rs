@@ -1,5 +1,6 @@
-//! Таблица `paste_guard`: правила, по которым вставка опасной команды
-//! требует подтверждения. Шаблоны — регулярные выражения (синтаксис `regex`).
+//! Таблица `paste_guard`: правила, по которым опасная команда требует
+//! подтверждения при вставке и при `Enter`. Шаблоны — регулярные выражения
+//! (синтаксис `regex`).
 
 use mlua::Table;
 use regex::Regex;
@@ -13,86 +14,110 @@ pub struct GuardRule {
     pub pattern: String,
     /// Что показывается человеку: «зачем это опасно».
     pub reason: String,
+    /// `true` — мягкое предупреждение: подтверждает и `Enter`, не только `y`.
+    pub warn: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Guard {
     pub enabled: bool,
-    /// Строгое подтверждение: только `y`, `Enter` вставку не подтверждает.
+    /// Строгое подтверждение для обычных правил; `false` — все как мягкие.
     pub strict: bool,
+    /// Проверять и команду, набранную руками, при `Enter`.
+    pub check_typed: bool,
     pub rules: Vec<GuardRule>,
     /// Имена встроенных правил, которые не действуют.
     pub disabled: Vec<String>,
+    /// Текст, подходящий под такое выражение, правилами не проверяется.
+    pub allow: Vec<String>,
     /// Подсказки внизу окна; `{reason}` — причина.
     pub prompt: String,
     pub prompt_strict: String,
+    /// То же при `Enter` (выполнить), а не при вставке.
+    pub prompt_run: String,
+    pub prompt_run_strict: String,
 }
 
-fn rule(name: &str, pattern: &str, reason: &str) -> GuardRule {
-    GuardRule {
-        name: name.to_owned(),
-        pattern: pattern.to_owned(),
-        reason: reason.to_owned(),
-    }
-}
-
-// имя, шаблон и причина; порядок как после чтения настроек
-const RULES: [(&str, &str, &str); 11] = [
+// имя, шаблон, причина и мягкость; порядок как после чтения настроек
+const RULES: [(&str, &str, &str, bool); 12] = [
     (
         "chmod_root",
         r"\b(?:chmod|chown)\s+(?:-\S+\s+)*-R\b[^\n]*\s/(?:\s|$)",
         "рекурсивная смена прав от корня",
+        false,
     ),
     (
         "dd_device",
         r"\bdd\b[^\n]*\bof=/dev/",
         "dd пишет прямо на устройство",
+        false,
     ),
     (
         "drop_sql",
         r"(?i)\b(?:drop\s+(?:database|table)|truncate\s+table)\b",
         "удаление данных в SQL",
+        true,
     ),
-    ("fork_bomb", r":\(\)\s*\{\s*:\s*\|\s*:", "форк-бомба"),
+    ("fork_bomb", r":\(\)\s*\{\s*:\s*\|\s*:", "форк-бомба", false),
     (
         "git_force",
         r"\bgit\s+push\b[^\n]*\s(?:--force\b|-f\b)",
         "принудительная отправка в git",
+        true,
     ),
     (
         "git_reset_hard",
         r"\bgit\s+reset\s+--hard\b",
         "git reset --hard стирает правки",
+        true,
     ),
     (
         "mkfs",
         r"\bmkfs(?:\.\w+)?\b",
         "создание файловой системы стирает диск",
+        false,
     ),
     (
         "pipe_to_shell",
         r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da|fi)?sh\b",
         "скрипт из сети сразу в shell",
+        false,
     ),
     (
         "redirect_device",
         r">\s*/dev/(?:sd|nvme|hd|vd)",
         "запись прямо на диск",
+        false,
     ),
     (
         "rm_recursive",
         r"\brm\s+(?:-\S+\s+)*(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\b",
         "рекурсивное удаление",
+        true,
+    ),
+    // корень, домашняя папка, «всё здесь» и системные каталоги: тут ошибка не прощается
+    (
+        "rm_root",
+        r"\brm\s+(?:-\S+\s+)*(?:-[A-Za-z]*[rR][A-Za-z]*|--recursive)\b(?:\s+-\S+)*\s+(?:/\*?|~/?\*?|\$HOME/?\*?|\*|\.\.?/?|/(?:etc|usr|var|bin|boot|home|lib|opt|root|sys|dev)/?)(?:\s|$)",
+        "рекурсивное удаление корня, дома или всего здесь",
+        false,
     ),
     (
         "wipe_tools",
         r"\b(?:wipefs|shred)\b",
         "необратимое стирание",
+        false,
     ),
 ];
 
 fn defaults() -> Vec<GuardRule> {
-    RULES.iter().map(|r| rule(r.0, r.1, r.2)).collect()
+    let make = |r: &(&str, &str, &str, bool)| GuardRule {
+        name: r.0.to_owned(),
+        pattern: r.1.to_owned(),
+        reason: r.2.to_owned(),
+        warn: r.3,
+    };
+    RULES.iter().map(make).collect()
 }
 
 impl Default for Guard {
@@ -100,10 +125,14 @@ impl Default for Guard {
         Self {
             enabled: true,
             strict: true,
+            check_typed: true,
             rules: defaults(),
             disabled: Vec::new(),
+            allow: Vec::new(),
             prompt: " Опасная вставка ({reason}): Enter — вставить · Пробел — в одну строку · Esc — отмена ".to_owned(),
             prompt_strict: " Опасная команда ({reason}): y — вставить · Esc — отмена ".to_owned(),
+            prompt_run: " Рискованная команда ({reason}): Enter — выполнить · Esc — отмена ".to_owned(),
+            prompt_run_strict: " Опасная команда ({reason}): y — выполнить · Esc — отмена ".to_owned(),
         }
     }
 }
@@ -117,18 +146,34 @@ impl Guard {
     }
 }
 
+fn check(pattern: &str, owner: &str) -> Result<(), ConfigError> {
+    Regex::new(pattern)
+        .map(drop)
+        .map_err(|e| ConfigError::new(&format!("paste_guard.{owner}"), &e.to_string()))
+}
+
 fn parse_rule(entry: &Table) -> Result<GuardRule, ConfigError> {
     let name: String = entry.get("name")?;
     let pattern: String = entry.get("pattern")?;
-    Regex::new(&pattern)
-        .map_err(|e| ConfigError::new(&format!("paste_guard.{name}"), &e.to_string()))?;
+    check(&pattern, &name)?;
     let reason = entry
         .get::<Option<String>>("reason")?
         .unwrap_or_else(|| name.clone());
+    let level = entry.get::<Option<String>>("level")?;
+    match level.as_deref() {
+        None | Some("strict" | "warn") => {}
+        Some(other) => {
+            return Err(ConfigError::new(
+                &format!("paste_guard.{name}.level"),
+                other,
+            ));
+        }
+    }
     Ok(GuardRule {
         name,
         pattern,
         reason,
+        warn: level.as_deref() == Some("warn"),
     })
 }
 
@@ -153,20 +198,37 @@ fn merge(table: &Table, guard: &mut Guard) -> Result<(), ConfigError> {
     Ok(())
 }
 
-pub(crate) fn apply(table: &Table, guard: &mut Guard) -> Result<(), ConfigError> {
-    flag(table, "enabled", &mut guard.enabled)?;
-    flag(table, "strict", &mut guard.strict)?;
-    merge(table, guard)?;
-    if let Some(names) = table.get::<Option<Vec<String>>>("disabled")? {
-        guard.disabled = names;
+fn allow(table: &Table, guard: &mut Guard) -> Result<(), ConfigError> {
+    if let Some(patterns) = table.get::<Option<Vec<String>>>("allow")? {
+        patterns.iter().try_for_each(|p| check(p, "allow"))?;
+        guard.allow = patterns;
     }
-    for (key, target) in [
+    Ok(())
+}
+
+fn prompts(table: &Table, guard: &mut Guard) -> Result<(), ConfigError> {
+    let fields = [
         ("prompt", &mut guard.prompt),
         ("prompt_strict", &mut guard.prompt_strict),
-    ] {
+        ("prompt_run", &mut guard.prompt_run),
+        ("prompt_run_strict", &mut guard.prompt_run_strict),
+    ];
+    for (key, target) in fields {
         if let Some(text) = table.get::<Option<String>>(key)? {
             *target = text;
         }
     }
     Ok(())
+}
+
+pub(crate) fn apply(table: &Table, guard: &mut Guard) -> Result<(), ConfigError> {
+    flag(table, "enabled", &mut guard.enabled)?;
+    flag(table, "strict", &mut guard.strict)?;
+    flag(table, "check_typed", &mut guard.check_typed)?;
+    merge(table, guard)?;
+    allow(table, guard)?;
+    if let Some(names) = table.get::<Option<Vec<String>>>("disabled")? {
+        guard.disabled = names;
+    }
+    prompts(table, guard)
 }

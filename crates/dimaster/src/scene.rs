@@ -109,10 +109,11 @@ impl View {
     // подсказка из `paste_guard.prompt` или `prompt_strict`
     fn paste_prompt(&self, paste: &crate::modes::paste::PasteConfirm) -> String {
         let guard = &self.config.paste_guard;
-        let template = if paste.strict {
-            &guard.prompt_strict
-        } else {
-            &guard.prompt
+        let template = match (paste.submit, paste.strict) {
+            (true, true) => &guard.prompt_run_strict,
+            (true, false) => &guard.prompt_run,
+            (false, true) => &guard.prompt_strict,
+            (false, false) => &guard.prompt,
         };
         fill(&tr(template), &[("reason", &paste.reason)])
     }

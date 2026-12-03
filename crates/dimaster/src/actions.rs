@@ -252,6 +252,8 @@ impl View {
         let bracketed = self.term.modes().bracketed_paste;
         match state.press(press) {
             paste::Outcome::Stay => self.mode = Mode::Paste(state),
+            // подтверждённая команда выполняется, вставленный текст только вставляется
+            paste::Outcome::PasteRaw if state.submit => self.type_bytes(b"\r".to_vec()),
             paste::Outcome::PasteRaw => self.type_bytes(keys::paste(&state.text, bracketed)),
             paste::Outcome::PasteSingleLine => {
                 self.type_bytes(keys::paste_single_line(&state.text, bracketed))
