@@ -3,6 +3,7 @@
 use dimaster_config::{Action, config_dir};
 use dimaster_i18n::tr;
 
+use crate::modes::launch::Command;
 use crate::modes::palette;
 use crate::modes::picker::{Kind, shell_escape};
 use crate::view::View;
@@ -37,7 +38,10 @@ impl View {
             found.iter().map(|p| (relative(p), describe(p))).collect();
         let commands = found
             .iter()
-            .map(|p| editor_command(&editing.editor, &p.to_string_lossy()))
+            .map(|p| {
+                let path = p.to_string_lossy();
+                format!("{path}\t{}", editor_command(&editing.editor, &path))
+            })
             .collect();
         self.open_list(Kind::ConfigFiles, columns::aligned(&rows), commands);
     }
@@ -75,6 +79,18 @@ impl View {
             names.push(String::new());
         }
         self.open_list(Kind::Binds, items, names);
+    }
+
+    /// Копия файла в `backups/edits/`, затем редактор в этой же сессии.
+    pub(crate) fn edit_file(&mut self, path: &str, command: Command) {
+        let path = std::path::Path::new(path);
+        if let Some(root) = config_dir().filter(|r| path.starts_with(r)) {
+            let keep = self.config.editing.keep();
+            if let Err(e) = crate::backup::save(&root, path, keep) {
+                log::warn!("{}: {e}", path.display());
+            }
+        }
+        self.launch(command);
     }
 
     /// Название действия для сообщений; без названия — само имя.

@@ -44,15 +44,26 @@ pub(crate) fn changed(
 /// `new` — `None` снимает сочетание.
 pub(crate) fn rebind(
     path: &Path,
+    keep: usize,
     action: &str,
     old: &[Pair],
     new: Option<&Pair>,
 ) -> io::Result<()> {
+    save_copy(path, keep)?;
     write(path, &changed(read(path), action, old, new))
 }
 
+// прежний файл остаётся в `backups/edits/`: руками его могли править иначе
+fn save_copy(path: &Path, keep: usize) -> io::Result<()> {
+    match path.parent() {
+        Some(root) => crate::backup::save(root, path, keep).map(drop),
+        None => Ok(()),
+    }
+}
+
 /// Все свои клавиши отменяются: остаются клавиши по умолчанию.
-pub(crate) fn reset(path: &Path) -> io::Result<()> {
+pub(crate) fn reset(path: &Path, keep: usize) -> io::Result<()> {
+    save_copy(path, keep)?;
     match fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
@@ -83,6 +94,26 @@ mod tests {
         );
         let actions: Vec<&str> = again.iter().map(|e| e.action.as_str()).collect();
         assert_eq!(actions.iter().filter(|a| **a == "copy").count(), 1);
+    }
+
+    #[test]
+    fn rewriting_keeps_a_copy_of_the_hand_edited_file() {
+        let root = std::env::temp_dir().join(format!("dimaster-assign-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("папка");
+        let file = root.join("binds.lua");
+        fs::write(
+            &file,
+            "return { keys = { { key = \"x\", action = \"none\" } } }",
+        )
+        .expect("файл");
+        rebind(&file, 3, "copy", &[], Some(&pair("y", "ctrl"))).expect("запись");
+        let saved = fs::read_dir(root.join("backups/edits"))
+            .expect("копии")
+            .count();
+        assert_eq!(saved, 1);
+        reset(&file, 0).expect("сброс");
+        assert!(!file.exists());
+        fs::remove_dir_all(root).expect("уборка");
     }
 
     #[test]

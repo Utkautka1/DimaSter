@@ -52,6 +52,11 @@ pub(crate) enum Outcome {
     Fill(String),
     /// Начать перепривязку действия; пустое имя — сбросить свои клавиши.
     Rebind(String),
+    /// Открыть файл настроек в редакторе: путь (для копии) и команда.
+    Edit {
+        path: String,
+        command: Command,
+    },
 }
 
 /// Оценка нечёткого совпадения подпоследовательности символов (больше — лучше).
@@ -228,10 +233,23 @@ impl Picker {
             }
             Kind::Project => enter.map(|shift| self.project(!shift)),
             Kind::Fill => enter.map(|_| self.filled()),
-            Kind::ConfigFiles => enter.map(|_| self.project(true)),
+            Kind::ConfigFiles => enter.map(|_| self.editing()),
             Kind::Binds => enter.map(|_| self.rebinding()),
             Kind::Files | Kind::Dirs | Kind::Complete => None,
         }
+    }
+
+    // значение строки: `путь<TAB>команда редактора`
+    fn editing(&self) -> Outcome {
+        let value = self.chosen_value().and_then(|v| v.split_once('\t'));
+        let edit = value.map(|(path, text)| Outcome::Edit {
+            path: path.to_owned(),
+            command: Command {
+                text: text.to_owned(),
+                run: true,
+            },
+        });
+        edit.unwrap_or(Outcome::Close)
     }
 
     fn rebinding(&self) -> Outcome {

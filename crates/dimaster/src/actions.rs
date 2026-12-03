@@ -198,6 +198,7 @@ impl View {
             picker::Outcome::Close => {}
             picker::Outcome::Launch(command) => self.launch(command),
             picker::Outcome::Rebind(name) => self.start_rebind(name),
+            picker::Outcome::Edit { path, command } => self.edit_file(&path, command),
             picker::Outcome::Fill(template) => {
                 self.mode = Mode::Picker(picker::Picker {
                     kind: picker::Kind::Fill,

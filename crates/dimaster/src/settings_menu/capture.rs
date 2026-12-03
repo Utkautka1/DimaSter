@@ -27,7 +27,8 @@ impl View {
             return;
         }
         let path = binds::path(&self.config.editing);
-        let reset = path.map(|p| binds::reset(&p));
+        let keep = self.config.editing.keep();
+        let reset = path.map(|p| binds::reset(&p, keep));
         self.finish_binds(reset.transpose(), "reset", &[]);
     }
 
@@ -67,7 +68,7 @@ impl View {
             .map(|a| binds::chords_of(&self.config.keys, &a))
             .unwrap_or_default();
         let written = binds::path(&self.config.editing)
-            .map(|path| binds::rebind(&path, name, &old, new.as_ref()));
+            .map(|path| binds::rebind(&path, self.config.editing.keep(), name, &old, new.as_ref()));
         let label = new.as_ref().map(|(k, m)| binds::label(k, m));
         let title = self.action_title(name);
         let (key, template) = match label {

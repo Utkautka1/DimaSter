@@ -5,6 +5,7 @@ mod animate;
 mod app;
 mod archive;
 mod autopair;
+mod backup;
 mod bar;
 mod binds;
 mod canvas;

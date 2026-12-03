@@ -31,6 +31,10 @@ pub struct Editing {
     pub notice_ms: u64,
     /// Сообщать о применении и ошибках после сохранения.
     pub reload_notice: bool,
+    /// Копия файла перед правкой в редакторе и перед записью своих клавиш.
+    pub backup: bool,
+    /// Сколько последних копий каждого файла хранить.
+    pub backups_keep: usize,
     /// Пауза после последнего изменения файла перед перечитыванием, мс.
     pub reload_delay_ms: u64,
     /// Файлы с такими окончаниями перезагрузку не вызывают.
@@ -107,6 +111,8 @@ impl Default for Editing {
             reset_item: true,
             notice_ms: 2500,
             reload_notice: true,
+            backup: true,
+            backups_keep: 20,
             reload_delay_ms: 150,
             ignore: words(&[".bak", "~", ".swp", ".swx", ".tmp"]),
             descriptions: Vec::new(),
@@ -116,6 +122,14 @@ impl Default for Editing {
 }
 
 impl Editing {
+    /// Сколько копий хранить; `0`, если копии выключены.
+    pub fn keep(&self) -> usize {
+        match self.backup {
+            true => self.backups_keep,
+            false => 0,
+        }
+    }
+
     /// Пояснение к файлу по пути от каталога настроек.
     pub fn description(&self, path: &str) -> Option<&str> {
         let found = self.descriptions.iter().find(|d| d.0 == path);
@@ -177,6 +191,9 @@ pub(crate) fn apply(found: &Table, editing: &mut Editing) -> Result<(), ConfigEr
     flag(found, "reset_item", &mut editing.reset_item)?;
     flag(found, "notice_ms", &mut editing.notice_ms)?;
     flag(found, "reload_notice", &mut editing.reload_notice)?;
+    flag(found, "backup", &mut editing.backup)?;
+    flag(found, "backups_keep", &mut editing.backups_keep)?;
+    editing.backups_keep = editing.backups_keep.min(1000);
     flag(found, "reload_delay_ms", &mut editing.reload_delay_ms)?;
     editing.reload_delay_ms = editing.reload_delay_ms.clamp(0, 5000);
     flag(found, "ignore", &mut editing.ignore)?;

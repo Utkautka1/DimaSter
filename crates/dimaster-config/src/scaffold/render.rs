@@ -468,7 +468,7 @@ fn editing(e: &crate::Editing) -> String {
         format!("[{}] = {}", quote(&d.0), quote(&d.1))
     });
     format!(
-        "  editing = {{\n    editor = {},\n    extensions = {},\n    extra_dirs = {},\n    skip = {},\n    depth = {},\n    binds_file = {},\n    cancel_key = {},\n    clear_key = {},\n    reset_item = {},\n    notice_ms = {},\n    reload_notice = {},\n    reload_delay_ms = {},\n    ignore = {},\n    labels = {labels},\n    descriptions = {descriptions},\n  }},\n",
+        "  editing = {{\n    editor = {},\n    extensions = {},\n    extra_dirs = {},\n    skip = {},\n    depth = {},\n    binds_file = {},\n    cancel_key = {},\n    clear_key = {},\n    reset_item = {},\n    notice_ms = {},\n    reload_notice = {},\n    backup = {},\n    backups_keep = {},\n    reload_delay_ms = {},\n    ignore = {},\n    labels = {labels},\n    descriptions = {descriptions},\n  }},\n",
         quote(&e.editor),
         words(&e.extensions),
         words(&e.extra_dirs),
@@ -480,6 +480,8 @@ fn editing(e: &crate::Editing) -> String {
         e.reset_item,
         e.notice_ms,
         e.reload_notice,
+        e.backup,
+        e.backups_keep,
         e.reload_delay_ms,
         words(&e.ignore),
     )
