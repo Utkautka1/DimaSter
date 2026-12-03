@@ -8,6 +8,8 @@ use super::Entry;
 // слишком широкое название или пояснение уступают место остальному
 const MAX_TITLE: usize = 38;
 const MAX_DESCRIPTION: usize = 46;
+// длинное название сужается до этого, чтобы пояснению осталось место
+const TITLE_FLOOR: usize = 28;
 const INDENT: &str = "   ";
 
 /// Готовые строки и номер строки выбранной записи.
@@ -44,6 +46,24 @@ struct Columns {
     icons: bool,
 }
 
+// ширина названия и пояснения в оставшемся месте: сначала сужается название,
+// но не ниже `TITLE_FLOOR`, затем пояснение
+fn share(title: usize, description: usize, room: usize) -> (usize, usize) {
+    let both = title + 2 + description;
+    if both <= room {
+        return (title, description);
+    }
+    let over = both - room;
+    let from_title = over.min(title.saturating_sub(TITLE_FLOOR));
+    let narrowed = title - from_title;
+    let description = description.saturating_sub(over - from_title);
+    // пояснение короче нескольких знаков только мешает: тогда всё место названию
+    match description < 6 {
+        true => (title.min(room), 0),
+        false => (narrowed, description),
+    }
+}
+
 fn columns(entries: &[&Entry], layout: &PaletteLayout, total: usize) -> Columns {
     let icons = layout.show_icons && entries.iter().any(|e| !e.icon.is_empty());
     let icon_width = if icons { 2 } else { 0 };
@@ -54,16 +74,15 @@ fn columns(entries: &[&Entry], layout: &PaletteLayout, total: usize) -> Columns 
     // клавиши видны целиком всегда: остальное уступает им место
     let gap = if keys > 0 { 2 } else { 0 };
     let room = total.saturating_sub(INDENT.len() + keys + gap);
-    let title = (widest(entries, |e| e.title.clone()).min(MAX_TITLE) + icon_width).min(room);
+    let title = widest(entries, |e| e.title.clone()).min(MAX_TITLE) + icon_width;
     let wanted = match layout.show_descriptions {
         true => widest(entries, |e| e.description.clone()).min(MAX_DESCRIPTION),
         false => 0,
     };
-    // пояснение занимает то, что осталось после названия и отступа до него
-    let free = room.saturating_sub(title + 2);
+    let (title, description) = share(title, wanted, room);
     Columns {
         title,
-        description: if free < 6 { 0 } else { wanted.min(free) },
+        description,
         keys,
         icons,
     }
@@ -158,6 +177,14 @@ mod tests {
         assert_eq!(shown.selected_line, 3);
         assert!(shown.lines[3].1);
         assert_eq!(shown.lines[1].0.width(), 59);
+    }
+
+    #[test]
+    fn title_gives_way_to_the_description() {
+        assert_eq!(share(38, 46, 200), (38, 46));
+        assert_eq!(share(38, 46, 66), (28, 36));
+        assert_eq!(share(20, 46, 40), (20, 18));
+        assert_eq!(share(30, 46, 33), (30, 0));
     }
 
     #[test]
