@@ -35,6 +35,9 @@ pub struct Editing {
     pub reload_delay_ms: u64,
     /// Файлы с такими окончаниями перезагрузку не вызывают.
     pub ignore: Vec<String>,
+    /// Пояснения к файлам: путь от каталога настроек и текст; иначе берётся
+    /// первая строка-комментарий самого файла.
+    pub descriptions: Labels,
     pub labels: Labels,
 }
 
@@ -42,31 +45,52 @@ fn words(list: &[&str]) -> Vec<String> {
     list.iter().map(|w| (*w).to_owned()).collect()
 }
 
-// порядок строк тот же, что после чтения настроек
-fn labels() -> Labels {
-    let list = [
-        ("binds_header", " Клавиши: {q}_  (Enter изменить)"),
-        ("bound", "{key} → {action}"),
-        ("cancelled", "Отменено"),
+// заголовки списков и подсказка перепривязки
+fn prompts() -> [(&'static str, &'static str); 6] {
+    [
+        (
+            "binds_header",
+            " Клавиши: {q}_  — выберите действие, затем нажмите новое сочетание",
+        ),
         (
             "capture",
-            "«{action}»: нажмите новое сочетание  (Esc отмена · Backspace снять)",
+            "Нажмите новое сочетание  (Esc — отмена · Backspace — снять)",
         ),
-        ("cleared", "Сочетание снято: {action}"),
+        ("capture_now", "Сейчас: {keys}"),
         ("edit_config", "Настройки: изменить конфиг"),
         (
             "files_header",
-            " Конфиги: {q}_  (Enter открыть в редакторе)",
+            " Конфиги: {q}_  — Enter откроет файл в «{editor}»",
         ),
         ("rebind_keys", "Настройки: изменение биндов"),
+    ]
+}
+
+// сообщения плашек и пункты списка
+fn messages() -> [(&'static str, &'static str); 7] {
+    [
+        ("bound", "{key} → {action}"),
+        ("cancelled", "Отменено"),
+        ("cleared", "Сочетание снято: {action}"),
         ("reload_error", "Ошибка в настройках: {error}"),
         ("reloaded", "Настройки применены"),
         ("reset", "Свои клавиши сброшены"),
-        ("reset_item", "Сбросить все свои клавиши"),
         ("unbound", "не назначено"),
-    ];
-    list.map(|(name, text)| (name.to_owned(), text.to_owned()))
-        .to_vec()
+    ]
+}
+
+// порядок строк тот же, что после чтения настроек
+fn labels() -> Labels {
+    let list = prompts().into_iter().chain(messages());
+    let mut found: Labels = list
+        .map(|(name, text)| (name.to_owned(), text.to_owned()))
+        .collect();
+    found.push((
+        "reset_item".to_owned(),
+        "Сбросить все свои клавиши".to_owned(),
+    ));
+    found.sort();
+    found
 }
 
 impl Default for Editing {
@@ -85,12 +109,19 @@ impl Default for Editing {
             reload_notice: true,
             reload_delay_ms: 150,
             ignore: words(&[".bak", "~", ".swp", ".swx", ".tmp"]),
+            descriptions: Vec::new(),
             labels: labels(),
         }
     }
 }
 
 impl Editing {
+    /// Пояснение к файлу по пути от каталога настроек.
+    pub fn description(&self, path: &str) -> Option<&str> {
+        let found = self.descriptions.iter().find(|d| d.0 == path);
+        found.map(|d| d.1.as_str())
+    }
+
     /// Надпись по имени; незнакомое имя возвращается как есть.
     pub fn label<'a>(&'a self, name: &'a str) -> &'a str {
         let found = self.labels.iter().find(|l| l.0 == name);
@@ -116,18 +147,18 @@ fn file_name(found: &Table, target: &mut String) -> Result<(), ConfigError> {
 }
 
 // управляющие знаки в надписях командовали бы терминалом
-fn texts(found: &Table, editing: &mut Editing) -> Result<(), ConfigError> {
-    let Some(labels) = found.get::<Option<Table>>("labels")? else {
+fn texts(found: &Table, key: &str, target: &mut Labels) -> Result<(), ConfigError> {
+    let Some(table) = found.get::<Option<Table>>(key)? else {
         return Ok(());
     };
-    for pair in labels.pairs::<String, String>() {
+    for pair in table.pairs::<String, String>() {
         let (name, value) = pair?;
         if value.chars().any(char::is_control) {
-            return Err(ConfigError::new("editing.labels", &name));
+            return Err(ConfigError::new(key, &name));
         }
-        match editing.labels.iter_mut().find(|l| l.0 == name) {
+        match target.iter_mut().find(|l| l.0 == name) {
             Some(entry) => entry.1 = value,
-            None => editing.labels.push((name, value)),
+            None => target.push((name, value)),
         }
     }
     Ok(())
@@ -149,5 +180,6 @@ pub(crate) fn apply(found: &Table, editing: &mut Editing) -> Result<(), ConfigEr
     flag(found, "reload_delay_ms", &mut editing.reload_delay_ms)?;
     editing.reload_delay_ms = editing.reload_delay_ms.clamp(0, 5000);
     flag(found, "ignore", &mut editing.ignore)?;
-    texts(found, editing)
+    texts(found, "labels", &mut editing.labels)?;
+    texts(found, "descriptions", &mut editing.descriptions)
 }

@@ -40,7 +40,11 @@ fn menu_header(kind: Kind, editing: &Editing, query: &str) -> String {
         Kind::Binds => "binds_header",
         _ => "files_header",
     };
-    fill(&tr(editing.label(name)), &[("q", query)])
+    let editor = editing.editor.split_whitespace().next().unwrap_or_default();
+    fill(
+        &tr(editing.label(name)),
+        &[("q", query), ("editor", editor)],
+    )
 }
 
 // что за список и как им пользоваться
@@ -139,7 +143,11 @@ impl View {
         };
         let style = &self.config.ui.palette;
         let columns = (self.window.inner_size().width / self.fonts.metrics().cell_width) as usize;
-        let wide = if picker.kind == Kind::Docker { 80 } else { 56 };
+        let wide = match picker.kind {
+            Kind::ConfigFiles | Kind::Binds => 96,
+            Kind::Docker => 80,
+            _ => 56,
+        };
         let columns = columns.min(style.width.max(wide));
         let header = picker_header(picker, &self.config.editing);
         let mut lines = vec![(header, false)];

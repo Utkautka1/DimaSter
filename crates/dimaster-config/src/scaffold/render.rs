@@ -464,8 +464,11 @@ fn listings(t: &crate::Tools) -> String {
 fn editing(e: &crate::Editing) -> String {
     let words = |items: &[String]| list(items, |w| quote(w));
     let labels = list(&e.labels, |l| format!("{} = {}", l.0, quote(&l.1)));
+    let descriptions = list(&e.descriptions, |d| {
+        format!("[{}] = {}", quote(&d.0), quote(&d.1))
+    });
     format!(
-        "  editing = {{\n    editor = {},\n    extensions = {},\n    extra_dirs = {},\n    skip = {},\n    depth = {},\n    binds_file = {},\n    cancel_key = {},\n    clear_key = {},\n    reset_item = {},\n    notice_ms = {},\n    reload_notice = {},\n    reload_delay_ms = {},\n    ignore = {},\n    labels = {labels},\n  }},\n",
+        "  editing = {{\n    editor = {},\n    extensions = {},\n    extra_dirs = {},\n    skip = {},\n    depth = {},\n    binds_file = {},\n    cancel_key = {},\n    clear_key = {},\n    reset_item = {},\n    notice_ms = {},\n    reload_notice = {},\n    reload_delay_ms = {},\n    ignore = {},\n    labels = {labels},\n    descriptions = {descriptions},\n  }},\n",
         quote(&e.editor),
         words(&e.extensions),
         words(&e.extra_dirs),

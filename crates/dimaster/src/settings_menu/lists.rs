@@ -8,7 +8,7 @@ use crate::modes::picker::{Kind, shell_escape};
 use crate::view::View;
 use crate::{binds, config_files};
 
-use super::palette_items;
+use super::{columns, palette_items};
 
 // команда редактора для файла: `{file}` или путь в конец
 fn editor_command(editor: &str, path: &str) -> String {
@@ -27,13 +27,19 @@ impl View {
         };
         let editing = &self.config.editing;
         let found = config_files::list(&root, editing);
-        let shown = |p: &std::path::Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
-        let items = found.iter().map(|p| shown(p)).collect();
+        let relative =
+            |p: &std::path::Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
+        let describe = |p: &std::path::Path| {
+            let own = editing.description(&relative(p)).map(str::to_owned);
+            own.unwrap_or_else(|| config_files::headline(p))
+        };
+        let rows: Vec<(String, String)> =
+            found.iter().map(|p| (relative(p), describe(p))).collect();
         let commands = found
             .iter()
             .map(|p| editor_command(&editing.editor, &p.to_string_lossy()))
             .collect();
-        self.open_list(Kind::ConfigFiles, items, commands);
+        self.open_list(Kind::ConfigFiles, columns::aligned(&rows), commands);
     }
 
     // действия, которым можно назначить клавиши, с названиями из палитры
@@ -51,7 +57,7 @@ impl View {
     /// Действия с их сочетаниями; Enter начинает перепривязку.
     pub(crate) fn open_binds(&mut self) {
         let editing = &self.config.editing;
-        let mut items = Vec::new();
+        let mut rows = Vec::new();
         let mut names = Vec::new();
         for (title, name, action) in self.bindable() {
             let keys = binds::chords_of(&self.config.keys, &action);
@@ -60,9 +66,10 @@ impl View {
                 true => tr(editing.label("unbound")),
                 false => shown.join(", "),
             };
-            items.push(format!("{title}  —  {keys}"));
+            rows.push((title, keys));
             names.push(name);
         }
+        let mut items = columns::aligned(&rows);
         if editing.reset_item {
             items.push(tr(editing.label("reset_item")));
             names.push(String::new());

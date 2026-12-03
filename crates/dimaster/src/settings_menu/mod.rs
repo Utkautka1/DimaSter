@@ -2,6 +2,7 @@
 //! редакторе, перепривязка клавиш и сообщения о применении настроек.
 
 mod capture;
+mod columns;
 mod lists;
 mod notices;
 mod panel;

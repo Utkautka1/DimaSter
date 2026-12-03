@@ -44,6 +44,18 @@ fn rank(path: &Path, root: &Path) -> (u8, PathBuf) {
     (u8::from(!first), relative)
 }
 
+// первая строка-комментарий файла: чем он занят
+pub(crate) fn headline(path: &Path) -> String {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    let line = text.lines().find_map(|l| l.trim_start().strip_prefix("--"));
+    let line = line
+        .map(|l| l.trim().trim_start_matches('-').trim())
+        .unwrap_or_default();
+    // до конца первого предложения: остальное в самом файле
+    let first = line.split_once(". ").map_or(line, |(head, _)| head);
+    first.trim_end_matches('.').to_owned()
+}
+
 /// Все подходящие файлы каталога настроек и `extra_dirs`; пути полные.
 pub(crate) fn list(root: &Path, editing: &Editing) -> Vec<PathBuf> {
     let mut found = Vec::new();
@@ -85,5 +97,17 @@ mod tests {
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
         assert_eq!(names, ["local.lua", "plugins/a.lua", "ui.lua"]);
+    }
+
+    #[test]
+    fn describes_a_file_by_its_first_comment() {
+        let path = std::env::temp_dir().join(format!("dimaster-head-{}.lua", std::process::id()));
+        fs::write(
+            &path,
+            "-- Личные правки. Применяются последними.\nreturn {}\n",
+        )
+        .expect("файл");
+        assert_eq!(headline(&path), "Личные правки");
+        fs::remove_file(&path).expect("уборка");
     }
 }

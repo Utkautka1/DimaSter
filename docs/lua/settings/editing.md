@@ -6,7 +6,7 @@
 
 ## Изменить конфиг
 
-Открывается список всех `.lua` из каталога настроек (`init.lua` и `local.lua` первыми). По `Enter` в этой же сессии выполняется команда редактора, например `nano '~/.config/dimaster/local.lua'`. Работает у пустого приглашения shell: иначе команда лишь вставляется в строку.
+Открывается список всех `.lua` из каталога настроек (`init.lua` и `local.lua` первыми) с пояснением к каждому: берётся первая строка-комментарий файла или текст из `descriptions`. По `Enter` в этой же сессии выполняется команда редактора, например `nano '~/.config/dimaster/local.lua'`. Работает у пустого приглашения shell: иначе команда лишь вставляется в строку.
 
 ## Изменение биндов
 
@@ -50,9 +50,10 @@ return {
 | `reload_notice` | сообщать о применении и ошибках | `true` |
 | `reload_delay_ms` | пауза после последнего изменения файла, мс (0–5000) | `150` |
 | `ignore` | файлы с такими окончаниями не вызывают перечитывания | `.bak`, `~`, `.swp`, `.swx`, `.tmp` |
+| `descriptions` | пояснения к файлам в списке: путь от каталога настроек и текст; без записи берётся первая строка-комментарий самого файла | `{}` |
 | `labels` | все надписи, см. ниже | |
 
-Надписи в `labels`: `edit_config`, `rebind_keys` (пункты палитры), `files_header`, `binds_header` (заголовки списков, `{q}` — набранное), `capture` (подсказка при ожидании, `{action}`), `bound` (`{key}`, `{action}`), `cleared`, `cancelled`, `reset`, `reset_item`, `unbound`, `reloaded`, `reload_error` (`{error}`).
+Надписи в `labels`: `edit_config`, `rebind_keys` (пункты палитры), `files_header`, `binds_header` (заголовки списков: `{q}` — набранное, `{editor}` — имя редактора), `capture` (подсказка при ожидании), `capture_now` (`{keys}` — действующие сочетания), `bound` (`{key}`, `{action}`), `cleared`, `cancelled`, `reset`, `reset_item`, `unbound`, `reloaded`, `reload_error` (`{error}`).
 
 ```lua
 return {
@@ -62,6 +63,7 @@ return {
     extensions = { "lua", "toml" },
     reload_delay_ms = 80,
     labels = { reloaded = "Готово", edit_config = "Открыть настройки" },
+    descriptions = { ["local.lua"] = "Мои правки" },
   },
 }
 ```
