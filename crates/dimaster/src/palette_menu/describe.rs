@@ -2,7 +2,7 @@
 
 use dimaster_i18n::tr;
 
-const TEXTS: [(&str, &str); 36] = [
+const TEXTS: [(&str, &str); 37] = [
     ("copy", "Копировать выделенное"),
     ("copy_last_output", "Вывод последней команды в буфер"),
     ("command_history", "История команд с их выводом"),
@@ -38,6 +38,7 @@ const TEXTS: [(&str, &str); 36] = [
     ("toggle_fullscreen", "Во весь экран и обратно"),
     ("toggle_monitor", "Загрузка системы в углу окна"),
     ("toggle_statusbar", "Показать или скрыть строку статуса"),
+    ("view_output", "Таблица или JSON из вывода в dimaster view"),
     ("vi_mode", "Управление курсором как в Vim"),
 ];
 

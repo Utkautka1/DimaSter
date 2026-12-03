@@ -33,6 +33,7 @@ return {
 | `docker` | контейнеры Docker | Ctrl+Shift+D |
 | `containers` | [экран управления Docker](../docker.md) в новом окне | Ctrl+Alt+D |
 | `processes` | [монитор процессов](monitor.md) в новом окне | Ctrl+Alt+M |
+| `view_output` | вывод последней команды или выделение в `dimaster view` в новом окне: JSON, строки JSON, CSV, TSV и таблицы, выровненные пробелами; выделенный путь к таблице открывается как файл | Ctrl+Shift+Y |
 | `explain_exit` | расшифровка кода выхода последней неудачной команды плашкой | Ctrl+Shift+L |
 | `reset_terminal` | сброс состояния после упавшей программы: цвета, мышь, курсор, клавиатурный протокол | Ctrl+Shift+Backspace |
 | `edit_config` | список файлов настроек, открытие в [редакторе](editing.md) | палитра |

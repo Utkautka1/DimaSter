@@ -643,3 +643,6 @@ git reset --hard стирает правки	git reset --hard discards changes
 Что значит код выхода последней ошибки	What the exit code of the last error means
 {command}: код {code} — {reason}	{command}: code {code} — {reason}
 Неудачных команд нет	No failed commands
+Открыть вывод в просмотрщике	Open the output in the viewer
+Таблица или JSON из вывода в dimaster view	A table or JSON from the output in dimaster view
+Вывод не похож на таблицу или JSON	The output does not look like a table or JSON

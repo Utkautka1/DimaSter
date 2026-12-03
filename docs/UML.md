@@ -173,6 +173,9 @@ classDiagram
     class Guard { enabled; strict; rules; disabled; prompt }
     class PasteGuard { +dangers(text, guard) }
     PasteGuard --> Guard
+    class ViewOutput { enabled; max_kb; keep; gap }
+    class ViewOutputMenu { +view_output() +detect(text) +save() }
+    ViewOutputMenu --> ViewOutput
     class Editing { editor; extensions; extra_dirs; skip; binds_file; reload_delay_ms; labels }
     class ConfigWatch { +start(changed) +tune(editing) }
     class ConfigFiles { +list(root, editing) }

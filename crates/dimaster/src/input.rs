@@ -325,6 +325,7 @@ impl View {
             Action::Processes => crate::desktop::screen("top"),
             Action::ResetTerminal => self.reset_terminal(),
             Action::ExplainExit => self.explain_exit(),
+            Action::ViewOutput => self.view_output(),
             Action::EditConfig => self.open_config_files(),
             Action::RebindKeys => self.open_binds(),
             other => log::debug!(

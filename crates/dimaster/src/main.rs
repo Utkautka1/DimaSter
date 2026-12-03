@@ -81,6 +81,7 @@ mod top_command;
 mod trash;
 mod view;
 mod view_command;
+mod view_output;
 
 use dimaster_i18n::tr;
 use std::error::Error;

@@ -64,6 +64,8 @@ pub enum Action {
     ResetTerminal,
     /// Разбор кода выхода последней неудачной команды.
     ExplainExit,
+    /// Вывод последней команды или выделение в `dimaster view`.
+    ViewOutput,
     /// Список файлов настроек с открытием в редакторе.
     EditConfig,
     /// Список действий для перепривязки клавиш.
@@ -100,7 +102,7 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 45] = [
+const ACTIONS: [(&str, Action); 46] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
@@ -109,6 +111,7 @@ const ACTIONS: [(&str, Action); 45] = [
     ("processes", Action::Processes),
     ("reset_terminal", Action::ResetTerminal),
     ("explain_exit", Action::ExplainExit),
+    ("view_output", Action::ViewOutput),
     ("edit_config", Action::EditConfig),
     ("rebind_keys", Action::RebindKeys),
     ("copy_last_output", Action::CopyLastOutput),
@@ -288,7 +291,7 @@ impl Binding {
 }
 
 // сочетания по умолчанию совпадают с привычными по Ghostty и kitty
-const DEFAULTS: [(&str, &str, Action); 38] = [
+const DEFAULTS: [(&str, &str, Action); 39] = [
     ("k", "ctrl+shift", Action::Skins),
     ("e", "ctrl+shift", Action::SshHosts),
     ("i", "ctrl+shift", Action::Snippets),
@@ -297,6 +300,7 @@ const DEFAULTS: [(&str, &str, Action); 38] = [
     ("m", "ctrl+alt", Action::Processes),
     ("backspace", "ctrl+shift", Action::ResetTerminal),
     ("l", "ctrl+shift", Action::ExplainExit),
+    ("y", "ctrl+shift", Action::ViewOutput),
     ("x", "ctrl+shift", Action::CopyLastOutput),
     ("m", "ctrl+shift", Action::Minimap),
     ("o", "ctrl+shift", Action::ToggleMonitor),

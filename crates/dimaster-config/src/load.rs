@@ -11,7 +11,7 @@ use crate::theme::builtin_source;
 use crate::{Config, CopyOnSelect, Decorations, Effects, Theme, WindowConfig, parse_color};
 use crate::{
     context, cursor, editing, files, guard, help, limits, load_keys, load_smart, load_ui, monitor,
-    native, programs, project, snippets, tools, tuning, vim, widgets,
+    native, programs, project, snippets, tools, tuning, view_output, vim, widgets,
 };
 
 /// Понятное человеку описание того, что не так в конфиге.
@@ -347,6 +347,9 @@ fn apply_tools(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     }
     if let Some(found) = table.get::<Option<Table>>("tools")? {
         tools::apply(&found, &mut config.tools)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("view_output")? {
+        view_output::apply(&found, &mut config.view_output)?;
     }
     if let Some(found) = table.get::<Option<Table>>("paste_guard")? {
         guard::apply(&found, &mut config.paste_guard)?;

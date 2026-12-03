@@ -42,6 +42,7 @@ mod theme;
 mod tools;
 mod tuning;
 mod ui;
+mod view_output;
 mod viewer;
 mod vim;
 mod widgets;
@@ -82,6 +83,7 @@ pub use ui::{
     Align, Anchor, HistoryStyle, Marks, MonitorStyle, NoticeStyle, PaletteStyle, PanelStyle, Strip,
 };
 pub use ui::{IconStyle, Texts, TitleButton, TitleStyle, Ui, WindowButton};
+pub use view_output::ViewOutput;
 pub use viewer::{ViewColor, ViewColors, ViewColumn, ViewSettings, Viewer};
 pub use vim::{Vim, VimKey, VimPress};
 pub use widgets::Widgets;

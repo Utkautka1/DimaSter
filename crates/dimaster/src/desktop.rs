@@ -83,13 +83,28 @@ fn is_sqlite(path: &Path) -> bool {
 }
 
 // новое окно с просмотрщиком; `false`, если файл не для него или он выключен
-fn view(link: &str, cwd: Option<&str>) -> bool {
+pub(crate) fn view(link: &str, cwd: Option<&str>) -> bool {
     let settings = dimaster_config::Viewer::load().map(|v| v.settings);
     let Some(settings) = settings.ok().filter(|s| s.enabled) else {
         return false;
     };
     let path = table_file(link, cwd, &settings.click);
     let (Ok(exe), Some(path)) = (std::env::current_exe(), path) else {
+        return false;
+    };
+    let mut command = Command::new(&exe);
+    command.arg("-e").arg(&exe).arg("view").arg(path);
+    spawn(command);
+    true
+}
+
+/// Файл целиком в просмотрщике в новом окне; `false`, если он выключен.
+pub(crate) fn view_file(path: &Path) -> bool {
+    let enabled = dimaster_config::Viewer::load().is_ok_and(|v| v.settings.enabled);
+    let Ok(exe) = std::env::current_exe()
+        .map_err(drop)
+        .and_then(|e| enabled.then_some(e).ok_or(()))
+    else {
         return false;
     };
     let mut command = Command::new(&exe);

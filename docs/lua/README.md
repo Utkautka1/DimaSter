@@ -19,6 +19,7 @@
 | ключ `tools` | [Корзина, архивы, диски и процессы](settings/tools.md) |
 | ключ `monitor` | [Монитор процессов](settings/monitor.md) |
 | ключ `ui.palette` | [Палитра команд: разделы, пояснения, значки](settings/palette.md) |
+| ключ `view_output` | [Вывод команды в просмотрщике](settings/view_output.md) |
 | ключ `paste_guard` | [Защита вставки: опасные команды](settings/guard.md) |
 | ключ `editing` | [Правка настроек из палитры, свои клавиши, применение при сохранении](settings/editing.md) |
 | ключ `files` | [Список, чтение и сравнение файлов](settings/files.md) |
