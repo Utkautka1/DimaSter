@@ -1042,6 +1042,7 @@ dependencies = [
  "dimaster-limits",
  "log",
  "mlua",
+ "regex",
  "toml",
 ]
 

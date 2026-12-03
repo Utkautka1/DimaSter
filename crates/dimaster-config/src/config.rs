@@ -137,6 +137,7 @@ pub struct Config {
     pub tools: crate::Tools,
     pub monitor: crate::Monitor,
     pub editing: crate::Editing,
+    pub paste_guard: crate::Guard,
     pub files: crate::Files,
     /// Изменённые защитные пределы: имя и значение.
     pub limits: Vec<(String, u64)>,
@@ -200,6 +201,7 @@ impl Default for Config {
             tools: Default::default(),
             monitor: Default::default(),
             editing: Default::default(),
+            paste_guard: Default::default(),
             files: Default::default(),
             limits: Vec::new(),
             snippets: Vec::new(),

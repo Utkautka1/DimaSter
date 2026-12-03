@@ -106,6 +106,17 @@ impl View {
         fill(&tr(&texts.search), &values)
     }
 
+    // подсказка из `paste_guard.prompt` или `prompt_strict`
+    fn paste_prompt(&self, paste: &crate::modes::paste::PasteConfirm) -> String {
+        let guard = &self.config.paste_guard;
+        let template = if paste.strict {
+            &guard.prompt_strict
+        } else {
+            &guard.prompt
+        };
+        fill(&tr(template), &[("reason", &paste.reason)])
+    }
+
     fn prompt(&self) -> Drawn {
         let texts = &self.config.ui.texts;
         let text = match &self.mode {
@@ -113,10 +124,7 @@ impl View {
             Mode::Hint(_) => tr(&texts.hint),
             Mode::Minimap(_) => tr(&texts.minimap),
             Mode::Vi(_) => tr(&texts.vi),
-            Mode::Paste(paste) => t!(
-                " Опасная вставка ({reason}): Enter — вставить · Пробел — в одну строку · Esc — отмена ",
-                reason = paste.reason
-            ),
+            Mode::Paste(paste) => self.paste_prompt(paste),
             Mode::CloseConfirm => t!(" Закрыть окно терминала? Enter/y — да · Esc/n — отмена "),
             _ => return Drawn::default(),
         };

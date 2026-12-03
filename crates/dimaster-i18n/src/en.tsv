@@ -624,3 +624,15 @@ Enter отправить   Esc отмена	Enter send   Esc cancel
 Показать или скрыть строку статуса	Show or hide the status bar
 Управление курсором как в Vim	Cursor control like in Vim
 команды есть, но не установлены: {names}	commands exist but are not installed: {names}
+ Опасная команда ({reason}): y — вставить · Esc — отмена 	 Dangerous command ({reason}): y — paste · Esc — cancel 
+рекурсивная смена прав от корня	recursive permission change from the root
+dd пишет прямо на устройство	dd writes straight to a device
+удаление данных в SQL	data deletion in SQL
+форк-бомба	fork bomb
+принудительная отправка в git	forced git push
+git reset --hard стирает правки	git reset --hard discards changes
+создание файловой системы стирает диск	creating a file system erases the disk
+скрипт из сети сразу в shell	a script from the network straight into the shell
+запись прямо на диск	writing straight to a disk
+рекурсивное удаление	recursive delete
+необратимое стирание	irreversible wipe

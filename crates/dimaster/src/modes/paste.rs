@@ -7,6 +7,8 @@ use super::Press;
 pub(crate) struct PasteConfirm {
     pub(crate) text: String,
     pub(crate) reason: String,
+    /// Опасная команда: вставляет только `y`, `Enter` не подтверждает.
+    pub(crate) strict: bool,
 }
 
 /// Решение пользователя по опасной вставке.
@@ -20,6 +22,15 @@ pub(crate) enum Outcome {
 
 impl PasteConfirm {
     pub(crate) fn press(&self, press: Press) -> Outcome {
+        if self.strict {
+            return match press {
+                Press::Char('y' | 'Y' | 'н' | 'Н') => Outcome::PasteRaw,
+                Press::Escape | Press::Ctrl('c') | Press::Char('q' | 'n' | 'N' | 'т' | 'Т') => {
+                    Outcome::Cancel
+                }
+                _ => Outcome::Stay,
+            };
+        }
         match press {
             Press::Enter { .. } => Outcome::PasteRaw,
             Press::Char(' ') => Outcome::PasteSingleLine,

@@ -44,6 +44,7 @@ mod notice;
 mod overlay;
 mod palette_menu;
 mod panels;
+mod paste_guard;
 mod photos;
 mod plugin_runtime;
 mod pointer;

@@ -170,6 +170,9 @@ classDiagram
     class PaletteLayout { sections; hide; titles; descriptions; icons; rest; show_keys }
     class PaletteMenu { +build(config, plugins) +render(entries, selected, layout) }
     PaletteMenu --> PaletteLayout
+    class Guard { enabled; strict; rules; disabled; prompt }
+    class PasteGuard { +dangers(text, guard) }
+    PasteGuard --> Guard
     class Editing { editor; extensions; extra_dirs; skip; binds_file; reload_delay_ms; labels }
     class ConfigWatch { +start(changed) +tune(editing) }
     class ConfigFiles { +list(root, editing) }

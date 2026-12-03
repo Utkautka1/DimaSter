@@ -164,20 +164,35 @@ impl View {
             return;
         };
         let bracketed = self.term.modes().bracketed_paste;
-        if self.config.clipboard_paste_protection
-            && let Some(danger) = keys::paste_danger(&text, bracketed)
-        {
-            let reason = match (danger.controls, danger.lines > 1) {
-                (true, true) => t!("{n} строк и управляющие символы", n = danger.lines),
-                (true, false) => t!("управляющие символы"),
-                (false, _) => t!("{n} строк без bracketed paste", n = danger.lines),
-            };
-            self.mode = Mode::Paste(PasteConfirm { text, reason });
+        let guard = crate::paste_guard::dangers(&text, &self.config.paste_guard);
+        let danger =
+            keys::paste_danger(&text, bracketed).filter(|_| self.config.clipboard_paste_protection);
+        if danger.is_some() || !guard.is_empty() {
+            let reason = paste_reason(danger.as_ref(), &guard);
+            let strict = self.config.paste_guard.strict && !guard.is_empty();
+            self.mode = Mode::Paste(PasteConfirm {
+                text,
+                reason,
+                strict,
+            });
             self.window.request_redraw();
             return;
         }
         self.type_bytes(keys::paste(&text, bracketed));
     }
+}
+
+// почему вставка требует подтверждения: сначала опасные команды, затем форма текста
+fn paste_reason(danger: Option<&keys::PasteDanger>, guard: &[String]) -> String {
+    let mut parts: Vec<String> = guard.to_vec();
+    if let Some(danger) = danger {
+        parts.push(match (danger.controls, danger.lines > 1) {
+            (true, true) => t!("{n} строк и управляющие символы", n = danger.lines),
+            (true, false) => t!("управляющие символы"),
+            (false, _) => t!("{n} строк без bracketed paste", n = danger.lines),
+        });
+    }
+    parts.join(", ")
 }
 
 #[cfg(test)]
