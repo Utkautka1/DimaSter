@@ -29,10 +29,6 @@ fn names(list: &[&str]) -> Vec<String> {
 
 impl Default for Project {
     fn default() -> Self {
-        let entry = |file: &str, commands: &[&str]| {
-            let commands = commands.iter().map(|c| (*c).to_owned()).collect();
-            (file.to_owned(), commands)
-        };
         Self {
             just: true,
             make: true,
@@ -42,16 +38,35 @@ impl Default for Project {
             make_files: names(&["GNUmakefile", "makefile", "Makefile"]),
             make_run: "make".to_owned(),
             max_kb: 1024,
-            files: vec![
-                entry("Cargo.toml", &["cargo build", "cargo test", "cargo run"]),
-                entry(
-                    "docker-compose.yml",
-                    &["docker compose up -d", "docker compose down"],
-                ),
-                entry("go.mod", &["go build ./...", "go test ./..."]),
-            ],
+            files: known_files(),
         }
     }
+}
+
+fn entry(file: &str, commands: &[&str]) -> (String, Vec<String>) {
+    (file.to_owned(), names(commands))
+}
+
+// файл-признак и его команды
+fn known_files() -> Vec<(String, Vec<String>)> {
+    vec![
+        entry("Cargo.toml", &["cargo build", "cargo test", "cargo run"]),
+        entry(
+            "docker-compose.yml",
+            &["docker compose up -d", "docker compose down"],
+        ),
+        entry(
+            "go.mod",
+            &[
+                "go build ./...",
+                "go test ./...",
+                "go run .",
+                "go vet ./...",
+                "go fmt ./...",
+                "go mod tidy",
+            ],
+        ),
+    ]
 }
 
 fn files(table: &Table, project: &mut Project) -> mlua::Result<()> {

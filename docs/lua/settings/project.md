@@ -14,7 +14,7 @@
 | `just_files`, `make_files` | имена файлов рецептов и целей | стандартные |
 | `just_run`, `make_run` | чем их запускать | `"just"`, `"make"` |
 | `max_kb` | файлы крупнее не читаются | `1024` |
-| `files` | файл-признак → список команд | `Cargo.toml`, `docker-compose.yml`, `go.mod` |
+| `files` | файл-признак → список команд | `Cargo.toml`, `docker-compose.yml`, `go.mod` (`go build`, `test`, `run`, `vet`, `fmt`, `mod tidy`) |
 
 ```lua
 return {
