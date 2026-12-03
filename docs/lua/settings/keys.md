@@ -33,6 +33,7 @@ return {
 | `docker` | контейнеры Docker | Ctrl+Shift+D |
 | `containers` | [экран управления Docker](../docker.md) в новом окне | Ctrl+Alt+D |
 | `processes` | [монитор процессов](monitor.md) в новом окне | Ctrl+Alt+M |
+| `explain_exit` | расшифровка кода выхода последней неудачной команды плашкой | Ctrl+Shift+L |
 | `reset_terminal` | сброс состояния после упавшей программы: цвета, мышь, курсор, клавиатурный протокол | Ctrl+Shift+Backspace |
 | `edit_config` | список файлов настроек, открытие в [редакторе](editing.md) | палитра |
 | `rebind_keys` | список действий для [перепривязки клавиш](editing.md) | палитра |

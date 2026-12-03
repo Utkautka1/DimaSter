@@ -195,6 +195,7 @@ impl View {
         out.merge(self.canvas_layer());
         out.merge(self.title_bar());
         out.merge(self.status_bar());
+        out.rects.extend(self.error_block_rects());
         out.rects.extend(self.scrollbar_rects());
         out.merge(self.prompt());
         out.merge(self.palette_panel());

@@ -162,8 +162,8 @@ pub(super) fn effects(config: &Config) -> String {
 // умная оболочка: подсказки под командами и реакция на долгие
 fn smart_reset(s: &Smart) -> String {
     format!(
-        "    reset_on_prompt = {},\n    reset_leave_alternate = {},\n",
-        s.reset_on_prompt, s.reset_leave_alternate
+        "    reset_on_prompt = {},\n    reset_leave_alternate = {},\n    error_block = {},\n    error_block_width = {},\n",
+        s.reset_on_prompt, s.reset_leave_alternate, s.ui.error_block, s.ui.error_block_width
     )
 }
 

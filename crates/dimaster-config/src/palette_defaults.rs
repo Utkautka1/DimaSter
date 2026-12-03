@@ -17,7 +17,7 @@ const SECTIONS: [(&str, &str, &str); 5] = [
     (
         "Shell",
         "\u{f120}",
-        "project_commands command_history containers ssh_hosts snippets pick_file jump_dir sudo_fix",
+        "project_commands command_history explain_exit containers ssh_hosts snippets pick_file jump_dir sudo_fix",
     ),
     (
         "Вид",

@@ -639,3 +639,7 @@ git reset --hard стирает правки	git reset --hard discards changes
 Сбросить состояние терминала	Reset the terminal state
 Состояние терминала сброшено	Terminal state reset
 Цвета, мышь и курсор по умолчанию	Colors, mouse and cursor back to defaults
+Разобрать последнюю ошибку	Explain the last error
+Что значит код выхода последней ошибки	What the exit code of the last error means
+{command}: код {code} — {reason}	{command}: code {code} — {reason}
+Неудачных команд нет	No failed commands

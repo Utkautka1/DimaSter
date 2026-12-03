@@ -1,5 +1,33 @@
 //! Настройки «умной оболочки»: подсказки под командами и реакция на долгие.
 
+/// Оформление реакций на ошибки и сброс.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SmartUi {
+    /// Полоса у левого края напротив неудачной команды и её вывода.
+    pub error_block: bool,
+    pub error_block_width: u32,
+    /// Цвет полосы; `None` — красный цвет темы.
+    pub error_block_color: Option<u32>,
+    /// Разбор кода выхода по `explain_exit`: `{command}`, `{code}`, `{reason}`.
+    pub explain_text: String,
+    pub explain_empty: String,
+    /// Плашка после ручного сброса; пустая — без плашки.
+    pub reset_notice: String,
+}
+
+impl Default for SmartUi {
+    fn default() -> Self {
+        Self {
+            error_block: true,
+            error_block_width: 3,
+            error_block_color: None,
+            explain_text: "{command}: код {code} — {reason}".to_owned(),
+            explain_empty: "Неудачных команд нет".to_owned(),
+            reset_notice: "Состояние терминала сброшено".to_owned(),
+        }
+    }
+}
+
 /// Таблица `smart` из конфига.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Smart {
@@ -29,8 +57,8 @@ pub struct Smart {
     pub reset_on_prompt: bool,
     /// Ручной сброс (`reset_terminal`) возвращает и с альтернативного экрана.
     pub reset_leave_alternate: bool,
-    /// Плашка после ручного сброса; пустая — без плашки.
-    pub reset_notice: String,
+    /// Полоса ошибок, разбор кода выхода и плашка сброса.
+    pub ui: SmartUi,
     pub search_tools: Vec<String>,
     // секунды; 0 — не реагировать на долгие команды
     pub long_command: f32,
@@ -58,7 +86,7 @@ impl Default for Smart {
             errors: true,
             reset_on_prompt: true,
             reset_leave_alternate: true,
-            reset_notice: "Состояние терминала сброшено".to_owned(),
+            ui: SmartUi::default(),
             search_tools: ["grep", "rg", "find", "fd", "ls", "locate"]
                 .map(str::to_owned)
                 .to_vec(),

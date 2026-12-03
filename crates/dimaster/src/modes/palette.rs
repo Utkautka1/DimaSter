@@ -6,7 +6,7 @@ use dimaster_i18n::tr;
 use super::Press;
 use crate::palette_menu::Entry;
 
-const COMMANDS: [(&str, Action); 33] = [
+const COMMANDS: [(&str, Action); 34] = [
     ("Скины: витрина цветов", Action::Skins),
     ("SSH: подключиться к серверу", Action::SshHosts),
     ("Сниппеты", Action::Snippets),
@@ -15,6 +15,7 @@ const COMMANDS: [(&str, Action); 33] = [
     ("Docker", Action::Containers),
     ("Монитор процессов", Action::Processes),
     ("Сбросить состояние терминала", Action::ResetTerminal),
+    ("Разобрать последнюю ошибку", Action::ExplainExit),
     ("Копировать вывод последней команды", Action::CopyLastOutput),
     ("Миникарта", Action::Minimap),
     ("Плашка загрузки системы", Action::ToggleMonitor),

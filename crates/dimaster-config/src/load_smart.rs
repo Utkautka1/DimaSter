@@ -21,7 +21,11 @@ fn texts(table: &Table, smart: &mut Smart) -> mlua::Result<()> {
         "reset_leave_alternate",
         &mut smart.reset_leave_alternate,
     )?;
-    set(table, "reset_notice", &mut smart.reset_notice)?;
+    set(table, "reset_notice", &mut smart.ui.reset_notice)?;
+    set(table, "error_block", &mut smart.ui.error_block)?;
+    set(table, "error_block_width", &mut smart.ui.error_block_width)?;
+    set(table, "explain_text", &mut smart.ui.explain_text)?;
+    set(table, "explain_empty", &mut smart.ui.explain_empty)?;
     set(table, "search_tools", &mut smart.search_tools)
 }
 
@@ -48,6 +52,12 @@ pub(crate) fn apply(table: &Table, smart: &mut Smart) -> Result<(), ConfigError>
         smart.glow_color =
             parse_color(&text).ok_or_else(|| ConfigError::new("glow_color", &text))?;
     }
+    if let Some(text) = table.get::<Option<String>>("error_block_color")? {
+        let color =
+            parse_color(&text).ok_or_else(|| ConfigError::new("error_block_color", &text))?;
+        smart.ui.error_block_color = Some(color);
+    }
+    smart.ui.error_block_width = smart.ui.error_block_width.clamp(1, 16);
     smart.long_command = smart.long_command.max(0.0);
     Ok(())
 }

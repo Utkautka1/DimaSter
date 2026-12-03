@@ -17,6 +17,7 @@ mod config_files;
 mod config_watch;
 mod desktop;
 mod docker_command;
+mod error_block;
 mod examples;
 mod explore;
 mod fetch;

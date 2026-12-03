@@ -175,7 +175,7 @@ impl View {
     pub(crate) fn reset_terminal(&mut self) {
         let smart = &self.config.smart;
         self.term.reset_state(smart.reset_leave_alternate);
-        let notice = tr(&smart.reset_notice);
+        let notice = tr(&smart.ui.reset_notice);
         if !notice.is_empty() {
             self.notify(notice);
         }
