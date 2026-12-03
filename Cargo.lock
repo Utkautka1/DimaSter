@@ -1003,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "arboard",
  "dimaster-config",
@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-config"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "dimaster-i18n",
  "dimaster-limits",
@@ -1048,7 +1048,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-data"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "arrow-array",
  "arrow-cast",
@@ -1067,7 +1067,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-docker"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1081,7 +1081,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-font"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "dimaster-i18n",
  "dimaster-image",
@@ -1094,7 +1094,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-grid"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "criterion",
  "dimaster-i18n",
@@ -1111,11 +1111,11 @@ dependencies = [
 
 [[package]]
 name = "dimaster-i18n"
-version = "1.0.1"
+version = "1.1.0"
 
 [[package]]
 name = "dimaster-image"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "dimaster-limits",
  "proptest",
@@ -1123,11 +1123,11 @@ dependencies = [
 
 [[package]]
 name = "dimaster-limits"
-version = "1.0.1"
+version = "1.1.0"
 
 [[package]]
 name = "dimaster-pty"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "dimaster-i18n",
  "libc",
@@ -1136,7 +1136,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-render"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "bytemuck",
  "dimaster-font",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-top"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1165,7 +1165,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-view"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1178,7 +1178,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-vt"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
  "dimaster-limits",
  "proptest",
