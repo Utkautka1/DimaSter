@@ -20,6 +20,8 @@ graph TD
     font --> i18n
     render --> i18n
     app --> pty[dimaster-pty]
+    app --> access[dimaster-access]
+    access -.-> accesskit
     app --> view[dimaster-view]
     view --> data[dimaster-data]
     view --> config
