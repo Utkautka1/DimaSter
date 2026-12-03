@@ -60,6 +60,10 @@ pub enum Action {
     Containers,
     /// Монитор процессов в новом окне.
     Processes,
+    /// Список файлов настроек с открытием в редакторе.
+    EditConfig,
+    /// Список действий для перепривязки клавиш.
+    RebindKeys,
     /// Витрина цветовых скинов.
     Skins,
     SudoFix,
@@ -92,13 +96,15 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 41] = [
+const ACTIONS: [(&str, Action); 43] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
     ("docker", Action::Docker),
     ("containers", Action::Containers),
     ("processes", Action::Processes),
+    ("edit_config", Action::EditConfig),
+    ("rebind_keys", Action::RebindKeys),
     ("copy_last_output", Action::CopyLastOutput),
     ("ignore", Action::Ignore),
     ("unbind", Action::None),
@@ -140,6 +146,12 @@ impl Action {
     /// Имена действий без параметров — для документации и подсказок.
     pub fn names() -> impl Iterator<Item = &'static str> {
         ACTIONS.iter().map(|(name, _)| *name)
+    }
+
+    /// Имя действия в `keys`; `None` у действий с параметром и служебных.
+    pub fn name(&self) -> Option<&'static str> {
+        let found = ACTIONS.iter().find(|(_, action)| action == self);
+        found.map(|(name, _)| *name)
     }
 
     // действия вида `имя:параметр`

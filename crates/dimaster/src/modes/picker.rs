@@ -19,6 +19,10 @@ pub(crate) enum Kind {
     Complete,
     /// Заполнение поля сниппета: набранное и есть значение.
     Fill,
+    /// Файлы настроек; `values` — готовые команды редактора.
+    ConfigFiles,
+    /// Действия с их клавишами; `values` — имена действий.
+    Binds,
 }
 
 #[derive(Debug)]
@@ -46,6 +50,8 @@ pub(crate) enum Outcome {
     Launch(Command),
     /// Спросить значения полей шаблона.
     Fill(String),
+    /// Начать перепривязку действия; пустое имя — сбросить свои клавиши.
+    Rebind(String),
 }
 
 /// Оценка нечёткого совпадения подпоследовательности символов (больше — лучше).
@@ -222,8 +228,15 @@ impl Picker {
             }
             Kind::Project => enter.map(|shift| self.project(!shift)),
             Kind::Fill => enter.map(|_| self.filled()),
+            Kind::ConfigFiles => enter.map(|_| self.project(true)),
+            Kind::Binds => enter.map(|_| self.rebinding()),
             Kind::Files | Kind::Dirs | Kind::Complete => None,
         }
+    }
+
+    fn rebinding(&self) -> Outcome {
+        let name = self.chosen_value();
+        name.map_or(Outcome::Close, |n| Outcome::Rebind(n.to_owned()))
     }
 
     fn project(&self, run: bool) -> Outcome {

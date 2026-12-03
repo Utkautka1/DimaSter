@@ -8,7 +8,6 @@ use std::sync::OnceLock;
 use dimaster_config::{Config, Decorations};
 use dimaster_font::FontSystem;
 use dimaster_render::{Renderer, wgpu};
-use notify::RecommendedWatcher;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
@@ -48,6 +47,13 @@ fn class() -> &'static str {
     CLASS.get().map_or("dimaster", String::as_str)
 }
 
+// сохранённый файл настроек будит окно, остальное делает View::reload
+fn watch_settings(proxy: &EventLoopProxy<Wake>, config: &Config) {
+    let changed = proxy.clone();
+    let wake = move || drop(changed.send_event(Wake::ConfigChanged));
+    crate::config_watch::start(wake, &config.editing);
+}
+
 pub(crate) fn run(
     args: Vec<String>,
     config: Config,
@@ -55,8 +61,7 @@ pub(crate) fn run(
 ) -> Result<(), Box<dyn Error>> {
     let event_loop = EventLoop::<Wake>::with_user_event().build()?;
     let proxy = event_loop.create_proxy();
-    let changed = proxy.clone();
-    let watcher = settings::watch(move || drop(changed.send_event(Wake::ConfigChanged)));
+    watch_settings(&proxy, &config);
     let control = proxy.clone();
     let server = config
         .remote_control
@@ -73,7 +78,6 @@ pub(crate) fn run(
         proxy,
         view: None,
         error: None,
-        _watcher: watcher,
         server,
         restore,
     };
@@ -122,7 +126,6 @@ struct App {
     // ошибка запуска: цикл событий сам вернуть её не может
     error: Option<Box<dyn Error>>,
     // слежение за конфигом живо, пока жив объект
-    _watcher: Option<RecommendedWatcher>,
     // сокет живёт вместе с приложением
     server: Option<Server>,
     restore: Option<Saved>,

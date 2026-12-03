@@ -35,6 +35,7 @@ fn mode_name(mode: &Mode) -> String {
         Mode::Minimap(_) => "КАРТА",
         Mode::Paste(_) => "ВСТАВКА",
         Mode::CloseConfirm => "ВЫХОД",
+        Mode::Rebind(_) => "КЛАВИШИ",
     };
     tr(name)
 }

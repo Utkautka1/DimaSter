@@ -36,10 +36,12 @@ impl View {
                     self.sync_outside();
                 }
                 self.apply_style_bar();
+                self.announce_reload(None);
             }
             Err(e) => {
                 log::error!("{}", t!("Ошибка конфига: {error}", error = e));
                 self.config_error = true;
+                self.announce_reload(Some(&e));
             }
         }
         self.update_title();
@@ -48,6 +50,7 @@ impl View {
     pub(crate) fn apply(&mut self, config: Config) {
         let prev = self.config.clone();
         settings::set_language(&config);
+        crate::config_watch::tune(&config.editing);
         self.config = config;
         self.sync_fonts(&prev);
         self.apply_to_terminal();

@@ -33,6 +33,8 @@ return {
 | `docker` | контейнеры Docker | Ctrl+Shift+D |
 | `containers` | [экран управления Docker](../docker.md) в новом окне | Ctrl+Alt+D |
 | `processes` | [монитор процессов](monitor.md) в новом окне | Ctrl+Alt+M |
+| `edit_config` | список файлов настроек, открытие в [редакторе](editing.md) | палитра |
+| `rebind_keys` | список действий для [перепривязки клавиш](editing.md) | палитра |
 | `skins` | витрина из 800+ цветовых схем и готовых стилей | Ctrl+Shift+K |
 | `prompt_next` | следующее приглашение | Ctrl+Shift+↓ |
 | `font_increase` | крупнее | Ctrl+= |

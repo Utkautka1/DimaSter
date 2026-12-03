@@ -39,6 +39,7 @@ impl View {
         let state = palette::Palette {
             plugins,
             custom: self.config.ui.palette.items.clone(),
+            extra: crate::settings_menu::palette_items(&self.config.editing),
             ..Default::default()
         };
         self.mode = Mode::Palette(state);
@@ -72,6 +73,7 @@ impl View {
             Mode::Minimap(state) => self.minimap_press(state, press),
             Mode::Paste(state) => self.paste_press(state, press),
             Mode::CloseConfirm => self.close_press(press),
+            Mode::Rebind(name) => self.mode = Mode::Rebind(name),
             Mode::Palette(mut state) => match state.press(press) {
                 palette::Outcome::Stay => self.mode = Mode::Palette(state),
                 palette::Outcome::Run(action) => self.perform(action),
@@ -197,6 +199,7 @@ impl View {
             picker::Outcome::ChangeDir(dir) => self.type_bytes(format!("cd {dir}\r").into_bytes()),
             picker::Outcome::Close => {}
             picker::Outcome::Launch(command) => self.launch(command),
+            picker::Outcome::Rebind(name) => self.start_rebind(name),
             picker::Outcome::Fill(template) => {
                 self.mode = Mode::Picker(picker::Picker {
                     kind: picker::Kind::Fill,

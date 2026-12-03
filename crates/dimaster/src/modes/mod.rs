@@ -70,6 +70,8 @@ pub(crate) enum Mode {
     Hint(hint::Hints),
     History(history::History),
     Picker(picker::Picker),
+    /// Ждёт сочетание для действия с этим именем.
+    Rebind(String),
     Skins(skins::Skins),
     Minimap(minimap::Minimap),
     Paste(paste::PasteConfirm),

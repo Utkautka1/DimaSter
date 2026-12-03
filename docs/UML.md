@@ -167,6 +167,15 @@ classDiagram
     class BuiltInBackgrounds { +seed(directory) }
     class Icons { +rects(path, center, color, look) }
     class Migrate { +migrate(directory) }
+    class Editing { editor; extensions; extra_dirs; skip; binds_file; reload_delay_ms; labels }
+    class ConfigWatch { +start(changed) +tune(editing) }
+    class ConfigFiles { +list(root, editing) }
+    class Binds { +rebind(path, action, old, new) +reset(path) +literal(path) }
+    class SettingsMenu { +open_config_files() +open_binds() +capture_bind() +announce_reload() }
+    SettingsMenu ..> ConfigFiles
+    SettingsMenu ..> Binds
+    SettingsMenu --> Editing
+    ConfigWatch --> Editing
     class Monitor { command; interval_ms; panels; columns; sort; tree; keys; colors }
     class TopApp { +refresh() +arrange() +press(key) }
     class TopSystem { cpus; memory; swap; network; disk_io; battery }

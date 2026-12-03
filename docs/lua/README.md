@@ -18,6 +18,7 @@
 | ключ `project` | [Команды проекта и переход по папкам](settings/project.md) |
 | ключ `tools` | [Корзина, архивы, диски и процессы](settings/tools.md) |
 | ключ `monitor` | [Монитор процессов](settings/monitor.md) |
+| ключ `editing` | [Правка настроек из палитры, свои клавиши, применение при сохранении](settings/editing.md) |
 | ключ `files` | [Список, чтение и сравнение файлов](settings/files.md) |
 | `files.pages` | [Примеры команд](settings/examples.md) |
 | ключ `help` | [Приветствие и советы при ошибке](settings/help.md) |

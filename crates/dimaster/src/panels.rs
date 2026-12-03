@@ -1,6 +1,6 @@
 //! Панели новых режимов: метки подсказок и история команд.
 
-use dimaster_config::Texts;
+use dimaster_config::{Editing, Texts};
 use dimaster_grid::{Finished, describe_exit};
 use dimaster_i18n::{t, tr};
 use dimaster_render::Label;
@@ -27,8 +27,24 @@ fn details(entry: &Finished, texts: &Texts) -> Vec<(String, bool)> {
     lines
 }
 
+// заголовок поля шаблона сниппета: имя ещё не заполненного поля
+fn field_header(picker: &Picker, query: &str) -> String {
+    let template = picker.values.first().map_or("", String::as_str);
+    let field = launch::next_field(template).unwrap_or_default();
+    t!(" {field}: {q}_", field = field, q = query)
+}
+
+// заголовки меню настроек берутся из `editing.labels`
+fn menu_header(kind: Kind, editing: &Editing, query: &str) -> String {
+    let name = match kind {
+        Kind::Binds => "binds_header",
+        _ => "files_header",
+    };
+    fill(&tr(editing.label(name)), &[("q", query)])
+}
+
 // что за список и как им пользоваться
-fn picker_header(picker: &Picker) -> String {
+fn picker_header(picker: &Picker, editing: &Editing) -> String {
     let q = &picker.query;
     match picker.kind {
         Kind::Files => t!(" Файлы: {q}_", q = q),
@@ -40,19 +56,12 @@ fn picker_header(picker: &Picker) -> String {
             q = q
         ),
         Kind::Complete => t!(" Дополнение: {q}_", q = q),
+        Kind::ConfigFiles | Kind::Binds => menu_header(picker.kind, editing, q),
         Kind::Docker => t!(
             " Docker: {q}_  (Enter войти · ^L логи · ^S старт/стоп · ^R перезапуск)",
             q = q
         ),
-        Kind::Fill => {
-            let template = picker
-                .values
-                .first()
-                .map(String::as_str)
-                .unwrap_or_default();
-            let field = launch::next_field(template).unwrap_or_default();
-            t!(" {field}: {q}_", field = field, q = q)
-        }
+        Kind::Fill => field_header(picker, q),
     }
 }
 
@@ -132,7 +141,7 @@ impl View {
         let columns = (self.window.inner_size().width / self.fonts.metrics().cell_width) as usize;
         let wide = if picker.kind == Kind::Docker { 80 } else { 56 };
         let columns = columns.min(style.width.max(wide));
-        let header = picker_header(picker);
+        let header = picker_header(picker, &self.config.editing);
         let mut lines = vec![(header, false)];
         let start = picker.selected.saturating_sub(style.rows - 1);
         for (i, item) in picker
@@ -148,7 +157,7 @@ impl View {
         self.panel(pos, columns, &lines)
     }
 
-    fn centered_panel(&self, columns: usize, rows: usize) -> (u32, u32) {
+    pub(crate) fn centered_panel(&self, columns: usize, rows: usize) -> (u32, u32) {
         let size = self.window.inner_size();
         let (width, height) = self.panel_size(columns, rows);
         let y = self.title_height() + self.fonts.metrics().cell_height;
@@ -166,6 +175,9 @@ impl View {
         }
         if matches!(self.mode, Mode::Picker(_)) {
             out.merge(self.picker_panel());
+        }
+        if matches!(self.mode, Mode::Rebind(_)) {
+            out.merge(self.rebind_panel());
         }
         out
     }

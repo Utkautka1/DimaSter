@@ -388,6 +388,7 @@ impl View {
             | Mode::Picker(_)
             | Mode::Skins(_)
             | Mode::Paste(_)
+            | Mode::Rebind(_)
             | Mode::CloseConfirm => {}
         }
     }

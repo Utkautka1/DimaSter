@@ -30,7 +30,7 @@ fn latin_letter(code: KeyCode) -> Option<&'static str> {
 }
 
 // имя клавиши в том виде, в каком его пишут в конфиге
-fn key_name(key: &Key) -> Option<String> {
+pub(crate) fn key_name(key: &Key) -> Option<String> {
     match key {
         Key::Character(text) => Some(text.to_lowercase()),
         Key::Named(NamedKey::Space) => Some("space".to_owned()),
@@ -39,7 +39,7 @@ fn key_name(key: &Key) -> Option<String> {
     }
 }
 
-fn mods(state: ModifiersState) -> Mods {
+pub(crate) fn mods(state: ModifiersState) -> Mods {
     Mods {
         ctrl: state.control_key(),
         shift: state.shift_key(),
@@ -49,7 +49,7 @@ fn mods(state: ModifiersState) -> Mods {
 }
 
 // сами модификаторы не прерывают цепочку
-fn is_modifier(key: &Key) -> bool {
+pub(crate) fn is_modifier(key: &Key) -> bool {
     use NamedKey::{Alt, AltGraph, Control, Shift, Super};
     matches!(key, Key::Named(Shift | Control | Alt | AltGraph | Super))
 }
@@ -87,6 +87,9 @@ impl View {
         }
         if !matches!(event.logical_key, Key::Named(NamedKey::Alt)) {
             self.assist.other_key();
+        }
+        if matches!(self.mode, crate::modes::Mode::Rebind(_)) {
+            return self.capture_bind(event, &key);
         }
         if self.mode_key(&key, text) {
             return;
@@ -305,14 +308,23 @@ impl View {
             Action::SshHosts => self.open_ssh(),
             Action::Snippets => self.open_snippets(),
             Action::Docker => self.open_docker(),
-            Action::Containers => crate::desktop::screen("docker"),
-            Action::Processes => crate::desktop::screen("top"),
             Action::Skins => self.open_skins(),
             Action::SudoFix => self.sudo_fix(),
             Action::Presentation => self.toggle_presentation(),
             Action::Minimap => self.open_minimap(),
             Action::ToggleMonitor => self.toggle_widget(false),
             Action::ToggleStatusBar => self.toggle_widget(true),
+            other => self.perform_screens(other),
+        }
+    }
+
+    // отдельные окна и меню настроек
+    fn perform_screens(&mut self, action: Action) {
+        match action {
+            Action::Containers => crate::desktop::screen("docker"),
+            Action::Processes => crate::desktop::screen("top"),
+            Action::EditConfig => self.open_config_files(),
+            Action::RebindKeys => self.open_binds(),
             other => log::debug!(
                 "{}",
                 t!(

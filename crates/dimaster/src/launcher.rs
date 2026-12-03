@@ -10,7 +10,7 @@ use crate::view::View;
 
 impl View {
     // в полноэкранной программе список напечатал бы команду не туда
-    fn open_list(&mut self, kind: Kind, items: Vec<String>, values: Vec<String>) {
+    pub(crate) fn open_list(&mut self, kind: Kind, items: Vec<String>, values: Vec<String>) {
         if self.term.is_alternate() {
             return;
         }

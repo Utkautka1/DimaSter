@@ -10,7 +10,7 @@ use crate::import::ghostty_theme;
 use crate::theme::builtin_source;
 use crate::{Config, CopyOnSelect, Decorations, Effects, Theme, WindowConfig, parse_color};
 use crate::{
-    context, cursor, files, help, limits, load_keys, load_smart, load_ui, monitor, native,
+    context, cursor, editing, files, help, limits, load_keys, load_smart, load_ui, monitor, native,
     programs, project, snippets, tools, tuning, vim, widgets,
 };
 
@@ -340,6 +340,26 @@ fn apply_interface(table: &Table, config: &mut Config) -> Result<(), ConfigError
     Ok(())
 }
 
+// команды, монитор, правка настроек и файлы
+fn apply_tools(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
+    if let Some(found) = table.get::<Option<Table>>("project")? {
+        project::apply(&found, &mut config.project)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("tools")? {
+        tools::apply(&found, &mut config.tools)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("editing")? {
+        editing::apply(&found, &mut config.editing)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("monitor")? {
+        monitor::apply(&found, &mut config.monitor)?;
+    }
+    if let Some(found) = table.get::<Option<Table>>("files")? {
+        files::apply(&found, &mut config.files)?;
+    }
+    Ok(())
+}
+
 // вложенные таблицы window и effects, управление и сессии
 // приветствие с советами и тонкая настройка
 fn apply_extras(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
@@ -355,18 +375,7 @@ fn apply_extras(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     if let Some(vim_table) = table.get::<Option<Table>>("vim")? {
         vim::apply(&vim_table, &mut config.vim)?;
     }
-    if let Some(found) = table.get::<Option<Table>>("project")? {
-        project::apply(&found, &mut config.project)?;
-    }
-    if let Some(found) = table.get::<Option<Table>>("tools")? {
-        tools::apply(&found, &mut config.tools)?;
-    }
-    if let Some(found) = table.get::<Option<Table>>("monitor")? {
-        monitor::apply(&found, &mut config.monitor)?;
-    }
-    if let Some(found) = table.get::<Option<Table>>("files")? {
-        files::apply(&found, &mut config.files)?;
-    }
+    apply_tools(table, config)?;
     Ok(())
 }
 

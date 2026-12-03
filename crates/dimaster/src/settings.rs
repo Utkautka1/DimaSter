@@ -6,13 +6,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use dimaster_config::{Config, CursorStyle, Decorations, config_dir, load_with, translations};
+use dimaster_config::{
+    Config, CursorStyle, Decorations, Editing, config_dir, load_with, translations,
+};
 use dimaster_font::{FontError, FontSystem};
 use dimaster_grid::{CursorShape, DefaultColors, Picture};
 use dimaster_i18n::tr;
 use dimaster_image::{Animation, decode};
 use dimaster_render::{Appearance, CursorLook};
-use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 pub(crate) fn config_path() -> Option<PathBuf> {
     Some(config_dir()?.join("init.lua"))
@@ -36,10 +37,19 @@ pub(crate) fn read() -> Result<Config, String> {
 
 /// То же с таблицами, установленными плагинами через `dimaster.set`.
 pub(crate) fn read_with(overrides: &[String]) -> Result<Config, String> {
-    // скин — первый слой: то, что ставят плагины, важнее его
+    let first = read_plain(&layers(overrides, &Editing::default()))?;
+    // файл клавиш назван в самих настройках: при своём имени читаем заново
+    match first.editing.binds_file == Editing::default().binds_file {
+        true => Ok(first),
+        false => read_plain(&layers(overrides, &first.editing)),
+    }
+}
+
+// скин — первый слой, затем свои клавиши: то, что ставят плагины, важнее всех
+fn layers(overrides: &[String], editing: &Editing) -> Vec<String> {
     let chosen = crate::skins::chosen_layers().into_iter();
-    let layers: Vec<String> = chosen.chain(overrides.iter().cloned()).collect();
-    read_plain(&layers)
+    let own = crate::binds::path(editing).and_then(|p| crate::binds::literal(&p));
+    chosen.chain(own).chain(overrides.iter().cloned()).collect()
 }
 
 /// Настройки без выбранного скина.
@@ -66,43 +76,6 @@ pub(crate) fn read_or_default() -> Config {
         );
         Config::default()
     })
-}
-
-/// Следит за каталогом конфига (редакторы заменяют файл целиком).
-pub(crate) fn watch(changed: impl Fn() + Send + 'static) -> Option<RecommendedWatcher> {
-    let directory = config_dir()?;
-    start_watcher(&directory, changed)
-        .inspect_err(|e| {
-            log::warn!(
-                "{}",
-                t!(
-                    "Перезагрузка конфига на лету недоступна: {error}",
-                    error = e
-                )
-            )
-        })
-        .ok()
-}
-
-fn start_watcher(
-    directory: &Path,
-    changed: impl Fn() + Send + 'static,
-) -> notify::Result<RecommendedWatcher> {
-    std::fs::create_dir_all(directory)?;
-    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-        // события чтения вызвали бы бесконечную перезагрузку
-        let relevant = event.is_ok_and(|e| {
-            matches!(
-                e.kind,
-                EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-            )
-        });
-        if relevant {
-            changed();
-        }
-    })?;
-    watcher.watch(directory, RecursiveMode::Recursive)?;
-    Ok(watcher)
 }
 
 /// Кегль в физических пикселях: пункты → CSS-пиксели → масштаб монитора.

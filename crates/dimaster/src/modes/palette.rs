@@ -40,12 +40,19 @@ const COMMANDS: [(&str, Action); 32] = [
     ("Вставить выделенное (primary)", Action::PastePrimary),
 ];
 
+/// Встроенные команды с названиями на языке программы.
+pub(crate) fn builtin() -> Vec<(String, Action)> {
+    COMMANDS.map(|(name, action)| (tr(name), action)).to_vec()
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Palette {
     // команды плагинов: имя и название
     pub(crate) plugins: Vec<(String, String)>,
     // список из `ui.palette.items`; пустой — встроенный
     pub(crate) custom: Vec<(String, Action)>,
+    // пункты меню настроек с названиями из Lua
+    pub(crate) extra: Vec<(String, Action)>,
     pub(crate) query: String,
     pub(crate) selected: usize,
 }
@@ -64,11 +71,13 @@ impl Palette {
             true => COMMANDS.map(|(name, action)| (tr(name), action)).to_vec(),
             false => self.custom.clone(),
         };
+        let menu = self.extra.iter().cloned();
         let extra = self
             .plugins
             .iter()
             .map(|(name, title)| (title.clone(), Action::Plugin(name.clone())));
         own.into_iter()
+            .chain(menu)
             .chain(extra)
             .filter(|c| c.0.to_lowercase().contains(&query))
             .collect()

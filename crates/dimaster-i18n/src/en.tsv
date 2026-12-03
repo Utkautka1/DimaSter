@@ -569,3 +569,18 @@ shell внутри контейнера	shell inside a container
 Enter отправить   Esc отмена	Enter send   Esc cancel
 ? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход	? help  / search  Enter details  m tag  K signals  q quit
 Монитор процессов	Process monitor
+ Клавиши: {q}_  (Enter изменить)	 Keys: {q}_  (Enter to change)
+{key} → {action}	{key} → {action}
+Отменено	Cancelled
+«{action}»: нажмите новое сочетание  (Esc отмена · Backspace снять)	{action}: press the new shortcut  (Esc cancel · Backspace clear)
+Сочетание снято: {action}	Shortcut cleared: {action}
+Настройки: изменить конфиг	Settings: edit config
+ Конфиги: {q}_  (Enter открыть в редакторе)	 Configs: {q}_  (Enter to open in the editor)
+Настройки: изменение биндов	Settings: change keybindings
+Ошибка в настройках: {error}	Settings error: {error}
+Настройки применены	Settings applied
+Свои клавиши сброшены	Your keybindings were reset
+Сбросить все свои клавиши	Reset all your keybindings
+не назначено	not assigned
+КЛАВИШИ	KEYS
+    labels = { binds_header = " Клавиши: {q}_  (Enter изменить)", bound = "{key} → {action}", cancelled = "Отменено", capture = "«{action}»: нажмите новое сочетание  (Esc отмена · Backspace снять)", cleared = "Сочетание снято: {action}", edit_config = "Настройки: изменить конфиг", files_header = " Конфиги: {q}_  (Enter открыть в редакторе)", rebind_keys = "Настройки: изменение биндов", reload_error = "Ошибка в настройках: {error}", reloaded = "Настройки применены", reset = "Свои клавиши сброшены", reset_item = "Сбросить все свои клавиши", unbound = "не назначено" },	    labels = { binds_header = " Keys: {q}_  (Enter to change)", bound = "{key} → {action}", cancelled = "Cancelled", capture = "{action}: press the new shortcut  (Esc cancel · Backspace clear)", cleared = "Shortcut cleared: {action}", edit_config = "Settings: edit config", files_header = " Configs: {q}_  (Enter to open in the editor)", rebind_keys = "Settings: change keybindings", reload_error = "Settings error: {error}", reloaded = "Settings applied", reset = "Your keybindings were reset", reset_item = "Reset all your keybindings", unbound = "not assigned" },

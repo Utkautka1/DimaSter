@@ -393,6 +393,7 @@ fn keyboard(config: &Config) -> String {
         + &project(&config.project)
         + &tools(&config.tools)
         + &monitor(&config.monitor)
+        + &editing(&config.editing)
         + &files(&config.files)
 }
 
@@ -456,6 +457,28 @@ fn listings(t: &crate::Tools) -> String {
         quote(&t.bar_full),
         quote(&t.bar_empty),
         quote(&t.trash_dir),
+    )
+}
+
+// правка настроек из палитры команд
+fn editing(e: &crate::Editing) -> String {
+    let words = |items: &[String]| list(items, |w| quote(w));
+    let labels = list(&e.labels, |l| format!("{} = {}", l.0, quote(&l.1)));
+    format!(
+        "  editing = {{\n    editor = {},\n    extensions = {},\n    extra_dirs = {},\n    skip = {},\n    depth = {},\n    binds_file = {},\n    cancel_key = {},\n    clear_key = {},\n    reset_item = {},\n    notice_ms = {},\n    reload_notice = {},\n    reload_delay_ms = {},\n    ignore = {},\n    labels = {labels},\n  }},\n",
+        quote(&e.editor),
+        words(&e.extensions),
+        words(&e.extra_dirs),
+        words(&e.skip),
+        e.depth,
+        quote(&e.binds_file),
+        quote(&e.cancel_key),
+        quote(&e.clear_key),
+        e.reset_item,
+        e.notice_ms,
+        e.reload_notice,
+        e.reload_delay_ms,
+        words(&e.ignore),
     )
 }
 
