@@ -20,6 +20,7 @@ dimaster-image = { path = "crates/dimaster-image" }
 dimaster-data = { path = "crates/dimaster-data" }
 dimaster-docker = { path = "crates/dimaster-docker" }
 dimaster-view = { path = "crates/dimaster-view" }
+dimaster-access = { path = "crates/dimaster-access" }
 rustybuzz = "0.20"
 regex = "1"
 parking_lot = { version = "0.12", features = ["arc_lock"] }

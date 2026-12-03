@@ -15,6 +15,8 @@ mod overlay;
 mod palette;
 mod pipeline;
 mod preedit;
+#[cfg(test)]
+mod scenes;
 mod text;
 mod textures;
 mod underline;

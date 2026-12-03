@@ -1,5 +1,6 @@
 //! DimaSter: без аргументов открывает окно с shell пользователя.
 
+mod access;
 mod actions;
 mod animate;
 mod app;

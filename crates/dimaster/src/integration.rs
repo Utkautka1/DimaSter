@@ -93,3 +93,6 @@ mod tests {
         assert_eq!(plan("nvim", dir, None), Injection::default());
     }
 }
+
+#[cfg(test)]
+mod shells;

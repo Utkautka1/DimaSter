@@ -251,6 +251,7 @@ impl View {
             rects: &rects,
         };
         self.renderer.prepare(&self.term, &mut self.fonts, view);
+        self.publish_access_if_scrolled();
         self.show();
     }
 

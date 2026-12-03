@@ -65,6 +65,8 @@ pub(crate) struct View {
     pub(crate) modifiers: ModifiersState,
     // на сколько строк отмотана история
     pub(crate) scroll: usize,
+    // мост к экранным дикторам; None, пока окно не создано с адаптером
+    pub(crate) access: Option<crate::access::Access>,
     pub(crate) pointer: Pointer,
     // когда программа включила синхронизированный вывод
     sync_since: Option<Instant>,
@@ -167,6 +169,7 @@ impl View {
             start_at: Instant::now() + dimaster_limits::START_SETTLE_MS.millis(),
             modifiers: ModifiersState::empty(),
             scroll: 0,
+            access: None,
             pointer: Pointer::default(),
             sync_since: None,
             animate_at: None,
@@ -263,6 +266,7 @@ impl View {
         self.check_bell();
         self.update_pointer_icon();
         self.refresh();
+        self.publish_access();
         true
     }
 

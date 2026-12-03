@@ -5,10 +5,13 @@ use std::error::Error;
 use std::sync::Arc;
 use std::sync::OnceLock;
 
+use accesskit_winit::Adapter;
 use dimaster_config::{Config, Decorations};
 use dimaster_font::FontSystem;
 use dimaster_render::{Renderer, wgpu};
 use winit::application::ApplicationHandler;
+
+use crate::access::Access;
 use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
@@ -32,6 +35,14 @@ pub(crate) enum Wake {
     Remote(Request),
     /// Свежие данные для виджетов.
     Facts(Facts),
+    /// Запрос экранного диктора.
+    Access(accesskit_winit::Event),
+}
+
+impl From<accesskit_winit::Event> for Wake {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Access(event)
+    }
 }
 
 /// Открывает окно и работает, пока оно или shell не закроются.
@@ -135,6 +146,8 @@ impl App {
     fn open(&self, event_loop: &ActiveEventLoop) -> Result<View, Box<dyn Error>> {
         let attributes = Window::default_attributes()
             .with_title("DimaSter")
+            // адаптер доступности нужно создать до первого показа окна
+            .with_visible(false)
             .with_window_icon(window_icon())
             .with_decorations(self.config.window.frame() == Decorations::System)
             .with_transparent(true)
@@ -142,6 +155,8 @@ impl App {
             // app_id нужен правилам окон композитора
             .with_name(class(), "dimaster");
         let window = Arc::new(event_loop.create_window(attributes)?);
+        let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
+        window.set_visible(true);
         window.set_ime_allowed(true);
         let renderer = renderer(event_loop, &window)?;
         let config = self.config.clone();
@@ -152,7 +167,9 @@ impl App {
         if CLASS.get().is_none() {
             request_size(&window, &config, &fonts);
         }
-        Ok(View::new(window, renderer, fonts, config, &self.args, wake))
+        let mut view = View::new(window, renderer, fonts, config, &self.args, wake);
+        view.access = Some(Access::new(adapter));
+        Ok(view)
     }
 }
 
@@ -234,6 +251,7 @@ impl ApplicationHandler<Wake> for App {
             }
             Wake::Remote(request) => view.remote(request),
             Wake::Facts(facts) => view.receive_facts(facts),
+            Wake::Access(event) => view.access_event(&event),
             // shell завершился сам — восстанавливать нечего
             Wake::Output if !view.on_output() => {
                 view.close_session(false);
@@ -247,6 +265,7 @@ impl ApplicationHandler<Wake> for App {
         let Some(view) = locked(&mut self.view) else {
             return;
         };
+        view.access_window_event(&event);
         match event {
             WindowEvent::CloseRequested if view.request_close() => self.close(event_loop),
             WindowEvent::RedrawRequested => view.draw(),
