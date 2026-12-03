@@ -412,14 +412,14 @@ fn awkward_file_names_never_reach_the_shell() {
 }
 
 #[test]
-fn loose_files_show_up_only_without_a_project_and_stay_few() {
+fn loose_files_show_up_only_without_a_project() {
     let scripts: Vec<(String, &str)> = (0..8)
         .map(|i| (format!("tool{i}.sh"), "#!/bin/bash\n"))
         .collect();
     let files: Vec<(&str, &str)> = scripts.iter().map(|(n, t)| (n.as_str(), *t)).collect();
     let list = found("scripts", &files);
     let bash = list.iter().filter(|c| c.starts_with("bash ")).count();
-    assert_eq!(bash, 3, "{list:?}");
+    assert_eq!(bash, 8, "{list:?}");
     assert_eq!(
         list.iter().filter(|c| *c == "shellcheck *.sh").count(),
         1,

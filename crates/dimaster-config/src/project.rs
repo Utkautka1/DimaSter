@@ -57,7 +57,7 @@ impl Default for Project {
             max_kb: 1024,
             files: known_files(),
             loose: loose_files(),
-            loose_max: 3,
+            loose_max: 100,
             hide_missing: true,
         }
     }
