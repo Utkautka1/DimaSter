@@ -1,0 +1,17 @@
+name: Идея / Feature request
+description: Предложить улучшение / Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу решаем / What problem does it solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Как это должно работать / Proposed behavior
+      description: По возможности с примером настройки в Lua / With a Lua config example if possible
+    validations:
+      required: true

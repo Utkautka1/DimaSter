@@ -1,0 +1,32 @@
+name: Ошибка / Bug report
+description: Что-то работает не так / Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло / What happened
+      description: Ожидание и реальный результат / Expected vs actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести / Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия (dimaster --version) / Version
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: ОС, композитор, видеокарта / OS, compositor, GPU
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи или снимок экрана / Logs or screenshot
+      render: shell
