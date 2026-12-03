@@ -68,16 +68,26 @@ fn per_file(command: &str) -> bool {
     command.contains("{file}") || command.contains("{stem}")
 }
 
-pub(super) fn commands(source: &Source) -> Vec<String> {
+/// Команды по таблице `files`: имя или шаблон → шаблоны команд; `limit` — сколько
+/// файлов по шаблону получают свои команды.
+pub(super) fn expand(
+    source: &Source,
+    table: &[(String, Vec<String>)],
+    limit: usize,
+) -> Vec<String> {
     let name = project_name(source.directory);
     let mut found = Vec::new();
-    for (pattern, templates) in &source.project.files {
+    for (pattern, templates) in table {
         let files = matching(source.directory, pattern);
         for command in templates.iter().filter(|_| !files.is_empty()) {
-            let limit = if per_file(command) { PER_PATTERN } else { 1 };
-            let each = files.iter().take(limit);
+            let count = if per_file(command) { limit } else { 1 };
+            let each = files.iter().take(count);
             found.extend(each.filter_map(|f| fill(command, Some(f), &name)));
         }
     }
     found
+}
+
+pub(super) fn commands(source: &Source) -> Vec<String> {
+    expand(source, &source.project.files, PER_PATTERN)
 }

@@ -43,9 +43,6 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
     ),
     ("conanfile.txt", &["conan install . --build=missing"]),
     ("conanfile.py", &["conan install . --build=missing"]),
-    ("*.c", &["gcc -Wall -Wextra -o main *.c"]),
-    ("*.cpp", &["g++ -Wall -Wextra -std=c++20 -o main *.cpp"]),
-    ("*.cc", &["g++ -Wall -Wextra -std=c++20 -o main *.cc"]),
     // Java, Kotlin, Scala
     ("pom.xml", &["mvn compile", "mvn test", "mvn package"]),
     (
@@ -57,12 +54,9 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
         &["gradle build", "gradle test", "gradle run"],
     ),
     ("gradlew", &["./gradlew build", "./gradlew test"]),
-    ("*.java", &["javac *.java"]),
-    ("*.kt", &["kotlinc *.kt -include-runtime -d main.jar"]),
     ("build.sbt", &["sbt compile", "sbt test", "sbt run"]),
     ("build.sc", &["mill compile", "mill test"]),
     ("project.scala", &["scala-cli run .", "scala-cli test ."]),
-    ("*.scala", &["scala-cli run ."]),
     // C#
     ("*.sln", &["dotnet build {file}", "dotnet test {file}"]),
     (
@@ -76,7 +70,6 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
     // Swift и Objective-C
     ("Package.swift", &["swift build", "swift test", "swift run"]),
     ("*.xcodeproj", &["xcodebuild -project {file} -list"]),
-    ("*.swift", &["swiftc -o main *.swift"]),
     // PHP
     (
         "artisan",
@@ -88,23 +81,16 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
     ),
     ("phpunit.xml", &["vendor/bin/phpunit"]),
     ("phpunit.xml.dist", &["vendor/bin/phpunit"]),
-    ("*.php", &["php {file}"]),
     // Ruby
     ("Gemfile", &["bundle install", "bundle exec rake"]),
     ("*.gemspec", &["gem build {file}"]),
-    ("*.rb", &["ruby {file}"]),
     // R
     ("DESCRIPTION", &["R CMD build .", "R CMD check ."]),
     ("renv.lock", &["Rscript -e 'renv::restore()'"]),
-    ("*.R", &["Rscript {file}"]),
-    ("*.Rmd", &["Rscript -e 'rmarkdown::render(\"{file}\")'"]),
     // Lua
     ("*.rockspec", &["luarocks make {file}", "luarocks test"]),
     (".busted", &["busted"]),
-    ("*.lua", &["lua {file}"]),
     // Shell
-    ("*.sh", &["bash {file}", "shellcheck {file}"]),
-    ("*.bash", &["bash {file}"]),
     // Julia
     (
         "Project.toml",
@@ -113,7 +99,6 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
             "julia --project -e 'using Pkg; Pkg.test()'",
         ],
     ),
-    ("*.jl", &["julia {file}"]),
     // Dart и Flutter разбирает отдельный разборщик
     // Zig
     (
@@ -124,11 +109,9 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
     ("Makefile.PL", &["perl Makefile.PL", "make test"]),
     ("cpanfile", &["cpanm --installdeps ."]),
     ("dist.ini", &["dzil build", "dzil test"]),
-    ("*.pl", &["perl {file}"]),
     // Haskell
     ("*.cabal", &["cabal build", "cabal test", "cabal run"]),
     ("stack.yaml", &["stack build", "stack test", "stack run"]),
-    ("*.hs", &["runghc {file}"]),
     // Solidity
     ("foundry.toml", &["forge build", "forge test", "forge fmt"]),
     (
@@ -143,19 +126,8 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
         "truffle-config.js",
         &["npx truffle compile", "npx truffle test"],
     ),
-    ("*.sol", &["solc --bin --abi {file}"]),
-    // ассемблер
-    (
-        "*.asm",
-        &["nasm -f elf64 {file} -o {stem}.o && ld {stem}.o -o {stem}"],
-    ),
-    ("*.s", &["gcc -o {stem} {file}"]),
-    ("*.S", &["gcc -o {stem} {file}"]),
     // Fortran
     ("fpm.toml", &["fpm build", "fpm test", "fpm run"]),
-    ("*.f90", &["gfortran -O2 -o main *.f90"]),
-    ("*.f95", &["gfortran -O2 -o main *.f95"]),
-    ("*.f", &["gfortran -O2 -o main *.f"]),
     // SQL и миграции
     (
         "alembic.ini",
@@ -167,7 +139,6 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
         &["npx prisma migrate dev", "npx prisma studio"],
     ),
     ("sqlc.yaml", &["sqlc generate"]),
-    ("*.sql", &["psql -f {file}"]),
     // Docker
     (
         "Dockerfile",
@@ -178,4 +149,40 @@ pub(crate) const TABLE: &[(&str, &[&str])] = &[
     // Go: go.mod разбирает свой разборщик
     ("go.work", &["go work sync"]),
     (".goreleaser.yaml", &["goreleaser build --snapshot --clean"]),
+];
+
+/// Отдельные файлы без проекта: показываются, только если в папке не нашлось
+/// ни одной команды проекта, и не больше `project.loose_max` на шаблон.
+pub(crate) const LOOSE: &[(&str, &[&str])] = &[
+    ("*.py", &["python {file}"]),
+    ("*.js", &["node {file}"]),
+    ("*.c", &["gcc -Wall -Wextra -o main *.c"]),
+    ("*.cpp", &["g++ -Wall -Wextra -std=c++20 -o main *.cpp"]),
+    ("*.cc", &["g++ -Wall -Wextra -std=c++20 -o main *.cc"]),
+    ("*.java", &["javac *.java"]),
+    ("*.kt", &["kotlinc *.kt -include-runtime -d main.jar"]),
+    ("*.scala", &["scala-cli run ."]),
+    ("*.swift", &["swiftc -o main *.swift"]),
+    ("*.php", &["php {file}"]),
+    ("*.rb", &["ruby {file}"]),
+    ("*.R", &["Rscript {file}"]),
+    ("*.Rmd", &["Rscript -e 'rmarkdown::render(\"{file}\")'"]),
+    ("*.lua", &["lua {file}"]),
+    ("*.sh", &["bash {file}", "shellcheck *.sh"]),
+    ("*.bash", &["bash {file}"]),
+    ("*.jl", &["julia {file}"]),
+    ("*.pl", &["perl {file}"]),
+    ("*.hs", &["runghc {file}"]),
+    ("*.sol", &["solc --bin --abi {file}"]),
+    // ассемблер
+    (
+        "*.asm",
+        &["nasm -f elf64 {file} -o {stem}.o && ld {stem}.o -o {stem}"],
+    ),
+    ("*.s", &["gcc -o {stem} {file}"]),
+    ("*.S", &["gcc -o {stem} {file}"]),
+    ("*.f90", &["gfortran -O2 -o main *.f90"]),
+    ("*.f95", &["gfortran -O2 -o main *.f95"]),
+    ("*.f", &["gfortran -O2 -o main *.f"]),
+    ("*.sql", &["psql -f {file}"]),
 ];

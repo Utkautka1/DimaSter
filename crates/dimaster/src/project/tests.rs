@@ -243,7 +243,7 @@ const LANGUAGES: &[Case] = &[
     (
         "java",
         &[("pom.xml", ""), ("gradlew", ""), ("A.java", "")],
-        &["mvn package", "./gradlew build", "javac *.java"],
+        &["mvn package", "./gradlew build"],
     ),
     (
         "csharp",
@@ -253,17 +253,17 @@ const LANGUAGES: &[Case] = &[
     (
         "kotlin",
         &[("build.gradle.kts", ""), ("Main.kt", "")],
-        &["gradle build", "kotlinc *.kt -include-runtime -d main.jar"],
+        &["gradle build"],
     ),
     (
         "swift",
         &[("Package.swift", ""), ("a.swift", "")],
-        &["swift test", "swiftc -o main *.swift"],
+        &["swift test"],
     ),
     (
         "php",
         &[("artisan", ""), ("phpunit.xml", ""), ("index.php", "")],
-        &["php artisan serve", "vendor/bin/phpunit", "php index.php"],
+        &["php artisan serve", "vendor/bin/phpunit"],
     ),
     (
         "ruby",
@@ -273,12 +273,7 @@ const LANGUAGES: &[Case] = &[
             ("bin/rails", ""),
             ("app.rb", ""),
         ],
-        &[
-            "bundle install",
-            "rake spec",
-            "bin/rails server",
-            "ruby app.rb",
-        ],
+        &["bundle install", "rake spec", "bin/rails server"],
     ),
     (
         "dart",
@@ -300,22 +295,18 @@ const LANGUAGES: &[Case] = &[
             ("analysis.R", ""),
             ("report.Rmd", ""),
         ],
-        &[
-            "R CMD check .",
-            "Rscript analysis.R",
-            "Rscript -e 'rmarkdown::render(\"report.Rmd\")'",
-        ],
+        &["R CMD check ."],
     ),
     ("scala", &[("build.sbt", "")], &["sbt test"]),
     (
         "lua",
         &[("x-1.0-1.rockspec", ""), ("main.lua", "")],
-        &["luarocks make x-1.0-1.rockspec", "lua main.lua"],
+        &["luarocks make x-1.0-1.rockspec"],
     ),
     (
         "shell",
         &[("deploy.sh", "#!/bin/bash\n")],
-        &["bash deploy.sh", "shellcheck deploy.sh"],
+        &["bash deploy.sh", "shellcheck *.sh"],
     ),
     (
         "matlab",
@@ -330,18 +321,18 @@ const LANGUAGES: &[Case] = &[
     (
         "julia",
         &[("Project.toml", "name = \"X\"\n"), ("run.jl", "")],
-        &["julia --project -e 'using Pkg; Pkg.test()'", "julia run.jl"],
+        &["julia --project -e 'using Pkg; Pkg.test()'"],
     ),
     ("zig", &[("build.zig", "")], &["zig build run"]),
     (
         "perl",
         &[("Makefile.PL", ""), ("cpanfile", ""), ("tool.pl", "")],
-        &["perl Makefile.PL", "cpanm --installdeps .", "perl tool.pl"],
+        &["perl Makefile.PL", "cpanm --installdeps ."],
     ),
     (
         "haskell",
         &[("app.cabal", ""), ("stack.yaml", ""), ("Main.hs", "")],
-        &["cabal build", "stack test", "runghc Main.hs"],
+        &["cabal build", "stack test"],
     ),
     (
         "solidity",
@@ -350,11 +341,7 @@ const LANGUAGES: &[Case] = &[
             ("hardhat.config.ts", ""),
             ("Token.sol", ""),
         ],
-        &[
-            "forge test",
-            "npx hardhat compile",
-            "solc --bin --abi Token.sol",
-        ],
+        &["forge test", "npx hardhat compile"],
     ),
     (
         "assembly",
@@ -367,7 +354,7 @@ const LANGUAGES: &[Case] = &[
     (
         "fortran",
         &[("fpm.toml", ""), ("main.f90", "")],
-        &["fpm test", "gfortran -O2 -o main *.f90"],
+        &["fpm test"],
     ),
     (
         "sql",
@@ -376,11 +363,7 @@ const LANGUAGES: &[Case] = &[
             ("alembic.ini", ""),
             ("prisma/schema.prisma", ""),
         ],
-        &[
-            "psql -f schema.sql",
-            "alembic upgrade head",
-            "npx prisma studio",
-        ],
+        &["alembic upgrade head", "npx prisma studio"],
     ),
     (
         "docker",
@@ -426,4 +409,30 @@ fn awkward_file_names_never_reach_the_shell() {
         list.iter().all(|c| !c.contains(';') && !c.contains("a b")),
         "{list:?}"
     );
+}
+
+#[test]
+fn loose_files_show_up_only_without_a_project_and_stay_few() {
+    let scripts: Vec<(String, &str)> = (0..8)
+        .map(|i| (format!("tool{i}.sh"), "#!/bin/bash\n"))
+        .collect();
+    let files: Vec<(&str, &str)> = scripts.iter().map(|(n, t)| (n.as_str(), *t)).collect();
+    let list = found("scripts", &files);
+    let bash = list.iter().filter(|c| c.starts_with("bash ")).count();
+    assert_eq!(bash, 3, "{list:?}");
+    assert_eq!(
+        list.iter().filter(|c| *c == "shellcheck *.sh").count(),
+        1,
+        "{list:?}"
+    );
+    let mut with_make = files.clone();
+    with_make.push(("Makefile", "all:\n\ttrue\n"));
+    let list = found("scripts-make", &with_make);
+    assert_eq!(list, ["make all"], "{list:?}");
+}
+
+#[test]
+fn loose_python_and_js_files_are_listed_for_a_bare_folder() {
+    let list = found("bare", &[("tool.py", ""), ("run.js", "")]);
+    has(&list, &["python tool.py", "node run.js"]);
 }

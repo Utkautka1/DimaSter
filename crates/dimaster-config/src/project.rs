@@ -16,10 +16,14 @@ pub struct Project {
     /// Чем запускать задачи `Taskfile.yml`.
     pub task_run: String,
     /// Какие разборщики работают и в каком порядке: `just`, `make`, `node`, `cargo`,
-    /// `go`, `task`, `python`, `compose`, `markers`.
+    /// `go`, `task`, `python`, `compose`, `ruby`, `dart`, `matlab`, `markers`, `loose`.
     pub parsers: Vec<String>,
     /// Файл-признак в папке и команды, которые он добавляет.
     pub files: Vec<(String, Vec<String>)>,
+    /// Отдельные файлы без проекта (`*.sh`): команды только в папке без проекта.
+    pub loose: Vec<(String, Vec<String>)>,
+    /// Сколько файлов по шаблону из `loose` получают команды.
+    pub loose_max: usize,
     /// Имена файлов рецептов и целей и чем их запускать.
     pub just_files: Vec<String>,
     pub just_run: String,
@@ -42,7 +46,7 @@ impl Default for Project {
             task_run: "task".to_owned(),
             parsers: names(&[
                 "just", "make", "node", "cargo", "go", "task", "python", "compose", "ruby", "dart",
-                "matlab", "markers",
+                "matlab", "markers", "loose",
             ]),
             just_files: names(&["justfile", "Justfile", ".justfile"]),
             just_run: "just".to_owned(),
@@ -50,12 +54,25 @@ impl Default for Project {
             make_run: "make".to_owned(),
             max_kb: 1024,
             files: known_files(),
+            loose: loose_files(),
+            loose_max: 3,
         }
     }
 }
 
 fn entry(file: &str, commands: &[&str]) -> (String, Vec<String>) {
     (file.to_owned(), names(commands))
+}
+
+// отдельные файлы без проекта
+fn loose_files() -> Vec<(String, Vec<String>)> {
+    let table = crate::project_defaults::LOOSE;
+    let mut found: Vec<_> = table
+        .iter()
+        .map(|(file, commands)| entry(file, commands))
+        .collect();
+    found.sort();
+    found
 }
 
 // файлы-признаки по языкам; свои из `project.files` их дополняют и заменяют
@@ -70,17 +87,18 @@ fn known_files() -> Vec<(String, Vec<String>)> {
     found
 }
 
-fn files(table: &Table, project: &mut Project) -> mlua::Result<()> {
-    let Some(found) = table.get::<Option<Table>>("files")? else {
+// своё из `files` и `loose` дополняет и заменяет встроенное по ключу
+fn merge(table: &Table, key: &str, target: &mut Vec<(String, Vec<String>)>) -> mlua::Result<()> {
+    let Some(found) = table.get::<Option<Table>>(key)? else {
         return Ok(());
     };
     for pair in found.pairs::<String, Vec<String>>() {
         let (file, commands) = pair?;
-        project.files.retain(|f| f.0 != file);
-        project.files.push((file, commands));
+        target.retain(|f| f.0 != file);
+        target.push((file, commands));
     }
     // порядок таблицы Lua случаен
-    project.files.sort();
+    target.sort();
     Ok(())
 }
 
@@ -108,5 +126,7 @@ pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigEr
     sources(table, project)?;
     set(table, "task_run", &mut project.task_run)?;
     set(table, "parsers", &mut project.parsers)?;
-    Ok(files(table, project)?)
+    set(table, "loose_max", &mut project.loose_max)?;
+    merge(table, "loose", &mut project.loose)?;
+    Ok(merge(table, "files", &mut project.files)?)
 }

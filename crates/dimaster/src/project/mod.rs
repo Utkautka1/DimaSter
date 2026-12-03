@@ -1,12 +1,13 @@
 //! Команды проекта в текущей папке. Каждый формат читает свой разборщик
-//! (`just`, `make`, `node`, `cargo`, `go`, `task`, `python`, `compose`,
-//! `markers`); какие работают и в каком порядке, задаёт `project.parsers`.
+//! (`just`, `make`, `node`, `cargo`, `go`, `task`, `python`, `compose`, `ruby`,
+//! `dart`, `matlab`, `markers`, `loose`); какие работают и в каком порядке, задаёт `project.parsers`.
 //! Файлы только читаются, ничего не запускается.
 
 mod cargo;
 mod compose;
 mod dart;
 mod golang;
+mod loose;
 mod makefile;
 mod markers;
 mod matlab;
@@ -28,7 +29,7 @@ use source::Source;
 
 type Parser = fn(&Source) -> Vec<String>;
 
-const PARSERS: [(&str, Parser); 12] = [
+const PARSERS: [(&str, Parser); 13] = [
     ("just", makefile::just),
     ("make", makefile::make),
     ("node", node::commands),
@@ -41,6 +42,7 @@ const PARSERS: [(&str, Parser); 12] = [
     ("dart", dart::commands),
     ("matlab", matlab::commands),
     ("markers", markers::commands),
+    ("loose", loose::commands),
 ];
 
 /// Команды для папки без повторов, в порядке `project.parsers`.
@@ -48,6 +50,10 @@ pub(crate) fn commands(directory: &Path, project: &Project) -> Vec<String> {
     let source = Source { directory, project };
     let mut found = Vec::new();
     for wanted in &project.parsers {
+        // отдельные файлы показываются, только если проекта в папке нет
+        if wanted == "loose" && !found.is_empty() {
+            continue;
+        }
         let parser = PARSERS.iter().find(|p| p.0 == wanted);
         found.extend(parser.map(|p| (p.1)(&source)).unwrap_or_default());
     }

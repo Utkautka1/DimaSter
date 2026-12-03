@@ -5,7 +5,7 @@
 - **Палитра команд** (`Ctrl+Shift+P`): разделы с заголовками, пояснения, значки и клавиши справа; разделы, названия, пояснения и значки меняются в Lua (`ui.palette`). Docker в палитре — один пункт.
 - **Резервные копии:** перед открытием конфига в редакторе и перед записью `binds.lua` копия кладётся в `backups/edits/` (хранится 20 последних, настраивается в `editing`).
 - **Меню настроек в палитре:** «Изменить конфиг» (список файлов с пояснениями, открытие в редакторе этой же сессии) и «Изменение биндов» (перепривязка клавиш без выхода в конфиг); сохранённый `.lua` применяется сразу, с плашкой о результате. Всё в таблице `editing`.
-- **Команды проекта** (`Ctrl+Shift+R`): отдельные разборщики JSON, YAML, TOML, Makefile и justfile; Cargo (рабочее пространство, бинарники, примеры, алиасы), Go (`cmd/*`), Taskfile, poe/pdm/poetry/hatch, Compose по сервисам, менеджер npm по lock-файлу; признаки для C, C++, Java, C#, Kotlin, Swift, PHP, Ruby, Dart, R, Scala, Lua, Shell, MATLAB, Julia, Zig, Objective-C, Perl, Haskell, Solidity, Assembly, Fortran, SQL и Docker.
+- **Команды проекта** (`Ctrl+Shift+R`): отдельные файлы без проекта (скрипты, исходники) показываются, только если в папке нет проекта, не больше трёх на шаблон (`loose`, `loose_max`). Разборщики по форматам: отдельные разборщики JSON, YAML, TOML, Makefile и justfile; Cargo (рабочее пространство, бинарники, примеры, алиасы), Go (`cmd/*`), Taskfile, poe/pdm/poetry/hatch, Compose по сервисам, менеджер npm по lock-файлу; признаки для C, C++, Java, C#, Kotlin, Swift, PHP, Ruby, Dart, R, Scala, Lua, Shell, MATLAB, Julia, Zig, Objective-C, Perl, Haskell, Solidity, Assembly, Fortran, SQL и Docker.
 
 ## 1.0.1 — 2 декабря 2026
 
