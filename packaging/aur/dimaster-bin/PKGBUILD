@@ -1,6 +1,6 @@
 # Maintainer: Utkautka1 <https://github.com/Utkautka1>
 pkgname=dimaster-bin
-pkgver=1.0.1
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="GPU-accelerated Linux terminal emulator with Lua configuration and graphics protocols (prebuilt binary)"
 arch=('x86_64')
@@ -20,7 +20,7 @@ optdepends=(
   'ffmpeg: video and extra image formats in icat / Kitty protocol'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/dimaster-linux-x86_64.tar.gz")
-sha256sums=('e98d07b8667cc576c2a57d295573753e3d54c3d611fa94a8953b7ec4f0fb9cb6')
+sha256sums=('4534faca9ba6c6bff954271581ac6bc04ff38b300d5b1323ef628769cf5c39be')
 
 package() {
   cd "dimaster-linux-x86_64"

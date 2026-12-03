@@ -1,6 +1,6 @@
 # Maintainer: Utkautka1 <https://github.com/Utkautka1>
 pkgname=dimaster
-pkgver=1.0.1
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="GPU-accelerated Linux terminal emulator with Lua configuration and graphics protocols"
 arch=('x86_64')
