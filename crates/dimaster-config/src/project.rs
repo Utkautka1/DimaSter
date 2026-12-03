@@ -24,6 +24,8 @@ pub struct Project {
     pub loose: Vec<(String, Vec<String>)>,
     /// Сколько файлов по шаблону из `loose` получают команды.
     pub loose_max: usize,
+    /// Не показывать команды программ, которых нет в системе.
+    pub hide_missing: bool,
     /// Имена файлов рецептов и целей и чем их запускать.
     pub just_files: Vec<String>,
     pub just_run: String,
@@ -56,6 +58,7 @@ impl Default for Project {
             files: known_files(),
             loose: loose_files(),
             loose_max: 3,
+            hide_missing: true,
         }
     }
 }
@@ -127,6 +130,7 @@ pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigEr
     set(table, "task_run", &mut project.task_run)?;
     set(table, "parsers", &mut project.parsers)?;
     set(table, "loose_max", &mut project.loose_max)?;
+    set(table, "hide_missing", &mut project.hide_missing)?;
     merge(table, "loose", &mut project.loose)?;
     Ok(merge(table, "files", &mut project.files)?)
 }

@@ -3,6 +3,7 @@
 //! `dart`, `matlab`, `markers`, `loose`); какие работают и в каком порядке, задаёт `project.parsers`.
 //! Файлы только читаются, ничего не запускается.
 
+mod available;
 mod cargo;
 mod compose;
 mod dart;
@@ -44,6 +45,16 @@ const PARSERS: [(&str, Parser); 13] = [
     ("markers", markers::commands),
     ("loose", loose::commands),
 ];
+
+/// Только запускаемые команды и имена недостающих программ: что скрыто и почему.
+pub(crate) fn installed(found: Vec<String>, directory: &Path) -> (Vec<String>, Vec<String>) {
+    let dirs = available::search_dirs();
+    let missing = available::missing(&found, directory, &dirs);
+    let ready = found
+        .into_iter()
+        .filter(|c| available::runnable(c, directory, &dirs));
+    (ready.collect(), missing)
+}
 
 /// Команды для папки без повторов, в порядке `project.parsers`.
 pub(crate) fn commands(directory: &Path, project: &Project) -> Vec<String> {

@@ -623,3 +623,4 @@ Enter отправить   Esc отмена	Enter send   Esc cancel
 Загрузка системы в углу окна	System load in the window corner
 Показать или скрыть строку статуса	Show or hide the status bar
 Управление курсором как в Vim	Cursor control like in Vim
+команды есть, но не установлены: {names}	commands exist but are not installed: {names}

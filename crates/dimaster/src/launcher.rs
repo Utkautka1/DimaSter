@@ -1,6 +1,6 @@
 //! Списки SSH, сниппетов и Docker поверх общего пикера.
 
-use dimaster_i18n::tr;
+use dimaster_i18n::{t, tr};
 
 use crate::modes::Mode;
 use crate::modes::launch::Command;
@@ -54,11 +54,25 @@ impl View {
     pub(crate) fn open_project(&mut self) {
         let directory = self.term.cwd().map(std::path::PathBuf::from);
         let directory = directory.or_else(|| self.shell_directory());
-        let found = directory.map_or_else(Vec::new, |d| {
-            crate::project::commands(&d, &self.config.project)
-        });
-        let items = Self::items_or(found.clone(), "в этой папке команд проекта нет");
+        let (found, missing) =
+            directory.map_or_else(Default::default, |d| self.project_commands(&d));
+        let items = match (found.is_empty(), missing.is_empty()) {
+            (true, false) => vec![t!(
+                "команды есть, но не установлены: {names}",
+                names = missing.join(", ")
+            )],
+            _ => Self::items_or(found.clone(), "в этой папке команд проекта нет"),
+        };
         self.open_list(Kind::Project, items, found);
+    }
+
+    // команды проекта; недостающие программы скрыты, если не выключено `hide_missing`
+    fn project_commands(&self, directory: &std::path::Path) -> (Vec<String>, Vec<String>) {
+        let found = crate::project::commands(directory, &self.config.project);
+        match self.config.project.hide_missing {
+            true => crate::project::installed(found, directory),
+            false => (found, Vec::new()),
+        }
     }
 
     pub(crate) fn open_docker(&mut self) {
