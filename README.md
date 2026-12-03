@@ -187,6 +187,41 @@ Details (in Russian): [window](docs/lua/settings/window.md), [window buttons](do
 
 Details (in Russian): [palette](docs/lua/settings/palette.md).
 
+## Settings from the Palette
+
+The palette (`Ctrl+Shift+P`) has a Settings section: **Edit config** lists every `.lua` file with a description and opens the chosen one in an editor in the same session (`nano` by default); **Change keybindings** rebinds keys without leaving the terminal. A saved `.lua`, plugins included, is applied at once and a notice reports the result or the error. A file is copied to `backups/edits/` before it is edited.
+
+| Edit config | Change keybindings |
+|---|---|
+| ![Settings files with descriptions](assets/screenshots/settings-configs.png) | ![Waiting for the new shortcut](assets/screenshots/settings-rebind.png) |
+
+Details (in Russian): [editing](docs/lua/settings/editing.md).
+
+## Safety and Order
+
+- **Dangerous paste.** `rm -r`, `dd` to a device, `mkfs`, `curl | sh`, a fork bomb, `DROP TABLE`, `git push --force` and similar are not pasted without a `y` confirmation. Rules and texts are in Lua: [paste_guard](docs/lua/settings/guard.md).
+- **Errors are visible.** A failed command and its output get a red bar on the left; `Ctrl+Shift+L` explains the exit code.
+- **State reset.** `Ctrl+Shift+Backspace` restores colors, cursor, mouse and the keyboard protocol after a program that did not clean up; at every prompt this happens on its own.
+- **Output in the viewer.** `Ctrl+Shift+Y` opens JSON, CSV, TSV and space-aligned tables (`docker ps`, `df -h`) in `dimaster view`.
+
+| Dangerous paste confirmation | Error bar and exit code explanation |
+|---|---|
+| ![rm -rf paste confirmation](assets/screenshots/paste-guard.png) | ![Red bar next to a failed command](assets/screenshots/error-block.png) |
+
+| State reset | Output in the viewer |
+|---|---|
+| ![Before and after a state reset](assets/screenshots/reset-state.png) | ![A table from the output in dimaster view](assets/screenshots/view-output.png) |
+
+Details (in Russian): [reset and errors](docs/lua/settings/behavior.md), [output in the viewer](docs/lua/settings/view_output.md).
+
+## Project Commands
+
+`Ctrl+Shift+R` builds the list from project files: Makefile, justfile, Taskfile, `package.json` (manager by lock file), Cargo (workspace, binaries, examples), Go (`cmd/*`), `pyproject.toml`, Compose per service and markers for 28 languages: Python, JS/TS, C, C++, Java, C#, Go, SQL, Docker, Rust, Kotlin, Swift, PHP, Ruby, Dart, R, Scala, Lua, Shell, MATLAB, Julia, Zig, Objective-C, Perl, Haskell, Solidity, Assembly and Fortran. Commands of programs that are not installed are hidden.
+
+![Project commands: a Cargo workspace](assets/screenshots/project-commands.png)
+
+Details (in Russian): [project](docs/lua/settings/project.md).
+
 ## Process Monitor
 
 `Ctrl+Alt+M`, the `mon` command or `dimaster top`: CPU cores, memory, network, disks and a process table with tree, search, signals, priority and details (ports, open files). Keys, columns, labels, sizes and colors are configurable in Lua. Linux only.
@@ -254,6 +289,8 @@ All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/
 | `Ctrl+Shift+I` | Snippets |
 | `Ctrl+Shift+D` | Docker containers (`Ctrl+L` logs, `Ctrl+S` start/stop, `Ctrl+R` restart) |
 | `Ctrl+Alt+D` / `M` | Docker screen / process monitor in a new window |
+| `Ctrl+Shift+Y` / `L` | Output in the viewer / explain the last error code |
+| `Ctrl+Shift+Backspace` | Reset the terminal state (colors, cursor, mouse) |
 | `Ctrl+Shift+T` | Fuzzy file picker |
 | `Ctrl+Shift+G` | Jump to a frequent directory |
 | `Ctrl+Shift+H` | Searchable command history (`Ctrl+Y` copies output) |
