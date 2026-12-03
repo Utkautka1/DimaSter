@@ -55,7 +55,8 @@ impl Default for PaletteLayout {
     fn default() -> Self {
         Self {
             sections: crate::palette_defaults::sections(),
-            hide: Vec::new(),
+            // быстрый вход в контейнер есть по клавише; в палитре один пункт «Docker»
+            hide: vec!["docker".to_owned()],
             titles: Vec::new(),
             descriptions: Vec::new(),
             icons: Vec::new(),

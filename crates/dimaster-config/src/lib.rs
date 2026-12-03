@@ -31,6 +31,7 @@ mod photo;
 mod plugins;
 mod programs;
 mod project;
+mod project_defaults;
 mod scaffold;
 mod skins;
 mod smart;

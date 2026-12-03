@@ -10,8 +10,14 @@ pub struct Project {
     pub just: bool,
     /// Цели `Makefile`.
     pub make: bool,
-    /// Чем запускать сценарии `package.json`; пустая строка — не читать.
+    /// Чем запускать сценарии `package.json`: `"auto"` — по lock-файлу (npm, yarn,
+    /// pnpm, bun), пустая строка — не читать.
     pub npm: String,
+    /// Чем запускать задачи `Taskfile.yml`.
+    pub task_run: String,
+    /// Какие разборщики работают и в каком порядке: `just`, `make`, `node`, `cargo`,
+    /// `go`, `task`, `python`, `compose`, `markers`.
+    pub parsers: Vec<String>,
     /// Файл-признак в папке и команды, которые он добавляет.
     pub files: Vec<(String, Vec<String>)>,
     /// Имена файлов рецептов и целей и чем их запускать.
@@ -32,7 +38,12 @@ impl Default for Project {
         Self {
             just: true,
             make: true,
-            npm: "npm run".to_owned(),
+            npm: "auto".to_owned(),
+            task_run: "task".to_owned(),
+            parsers: names(&[
+                "just", "make", "node", "cargo", "go", "task", "python", "compose", "ruby", "dart",
+                "matlab", "markers",
+            ]),
             just_files: names(&["justfile", "Justfile", ".justfile"]),
             just_run: "just".to_owned(),
             make_files: names(&["GNUmakefile", "makefile", "Makefile"]),
@@ -47,26 +58,16 @@ fn entry(file: &str, commands: &[&str]) -> (String, Vec<String>) {
     (file.to_owned(), names(commands))
 }
 
-// файл-признак и его команды
+// файлы-признаки по языкам; свои из `project.files` их дополняют и заменяют
 fn known_files() -> Vec<(String, Vec<String>)> {
-    vec![
-        entry("Cargo.toml", &["cargo build", "cargo test", "cargo run"]),
-        entry(
-            "docker-compose.yml",
-            &["docker compose up -d", "docker compose down"],
-        ),
-        entry(
-            "go.mod",
-            &[
-                "go build ./...",
-                "go test ./...",
-                "go run .",
-                "go vet ./...",
-                "go fmt ./...",
-                "go mod tidy",
-            ],
-        ),
-    ]
+    let table = crate::project_defaults::TABLE;
+    let mut found: Vec<_> = table
+        .iter()
+        .map(|(file, commands)| entry(file, commands))
+        .collect();
+    // порядок как после чтения настроек: таблица Lua не хранит порядок
+    found.sort();
+    found
 }
 
 fn files(table: &Table, project: &mut Project) -> mlua::Result<()> {
@@ -105,5 +106,7 @@ pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigEr
         project.npm = npm;
     }
     sources(table, project)?;
+    set(table, "task_run", &mut project.task_run)?;
+    set(table, "parsers", &mut project.parsers)?;
     Ok(files(table, project)?)
 }

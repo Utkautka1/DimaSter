@@ -12,12 +12,12 @@ const SECTIONS: [(&str, &str, &str); 5] = [
     (
         "Окна",
         "\u{f2d0}",
-        "new_window toggle_fullscreen presentation containers processes",
+        "new_window toggle_fullscreen presentation processes",
     ),
     (
         "Shell",
         "\u{f120}",
-        "project_commands command_history ssh_hosts snippets docker pick_file jump_dir sudo_fix",
+        "project_commands command_history containers ssh_hosts snippets pick_file jump_dir sudo_fix",
     ),
     (
         "Вид",

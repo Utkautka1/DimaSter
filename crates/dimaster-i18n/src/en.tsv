@@ -1,7 +1,7 @@
 Копировать	Copy
 Вставить	Paste
 Миникарта	Minimap
-Монитор ресурсов	Resource monitor
+Плашка загрузки системы	System load badge
 Строка статуса	Status bar
 Метки на ссылках	Link hints
 История команд	Command history
@@ -308,7 +308,7 @@ Docker не отвечает	Docker is not responding
  {field}: {q}_	 {field}: {q}_
 SSH: подключиться к серверу	SSH: connect to a server
 Сниппеты	Snippets
-Docker: контейнеры	Docker: containers
+Docker: быстрый вход в контейнер	Docker: quick container login
 Скин не сохранён: {error}	Skin not saved: {error}
 Как в настройках	As configured
  Скины: {q}_	 Skins: {q}_
@@ -368,7 +368,7 @@ j/k — прокрутка · q — назад	j/k — scroll · q — back
 s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход	s start/stop · r restart · l logs · Enter shell · d remove · h server · q quit
 ← → вкладки · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · / filter · d remove · D prune · h server · q quit
 экран контейнеров выключен в docker.lua	the container screen is disabled in docker.lua
-Docker: управление	Docker: manage
+Docker	Docker
 -- Контейнеры: dimaster docker (в терминале Ctrl+Alt+D)	-- Containers: dimaster docker (Ctrl+Alt+D in the terminal)
 -- Все ключи описаны в документации, раздел «Контейнеры».	-- Every key is described in the docs, section "Containers".
  система  CPU {cpu}%  {memory} 	 system  CPU {cpu}%  {memory} 
@@ -594,8 +594,8 @@ Enter отправить   Esc отмена	Enter send   Esc cancel
 Копировать выделенное	Copy the selection
 Вывод последней команды в буфер	Last command output to the clipboard
 История команд с их выводом	Command history with output
-Экран управления Docker в новом окне	Docker control screen in a new window
-Войти в контейнер	Enter a container
+Контейнеры, образы, тома и сети в новом окне	Containers, images, volumes and networks in a new window
+Выбрать контейнер и войти в него	Pick a container and enter it
 Открыть файл настроек в редакторе	Open a settings file in the editor
 Мельче шрифт	Smaller font
 Крупнее шрифт	Larger font
