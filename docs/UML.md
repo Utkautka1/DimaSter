@@ -167,6 +167,9 @@ classDiagram
     class BuiltInBackgrounds { +seed(directory) }
     class Icons { +rects(path, center, color, look) }
     class Migrate { +migrate(directory) }
+    class PaletteLayout { sections; hide; titles; descriptions; icons; rest; show_keys }
+    class PaletteMenu { +build(config, plugins) +render(entries, selected, layout) }
+    PaletteMenu --> PaletteLayout
     class Editing { editor; extensions; extra_dirs; skip; binds_file; reload_delay_ms; labels }
     class ConfigWatch { +start(changed) +tune(editing) }
     class ConfigFiles { +list(root, editing) }

@@ -4,6 +4,7 @@ use dimaster_config::Action;
 use dimaster_i18n::tr;
 
 use super::Press;
+use crate::palette_menu::Entry;
 
 const COMMANDS: [(&str, Action); 32] = [
     ("Скины: витрина цветов", Action::Skins),
@@ -47,12 +48,8 @@ pub(crate) fn builtin() -> Vec<(String, Action)> {
 
 #[derive(Debug, Default)]
 pub(crate) struct Palette {
-    // команды плагинов: имя и название
-    pub(crate) plugins: Vec<(String, String)>,
-    // список из `ui.palette.items`; пустой — встроенный
-    pub(crate) custom: Vec<(String, Action)>,
-    // пункты меню настроек с названиями из Lua
-    pub(crate) extra: Vec<(String, Action)>,
+    // записи собираются при открытии: `palette_menu::build`
+    pub(crate) entries: Vec<Entry>,
     pub(crate) query: String,
     pub(crate) selected: usize,
 }
@@ -65,30 +62,20 @@ pub(crate) enum Outcome {
 }
 
 impl Palette {
-    pub(crate) fn items(&self) -> Vec<(String, Action)> {
-        let query = self.query.to_lowercase();
-        let own = match self.custom.is_empty() {
-            true => COMMANDS.map(|(name, action)| (tr(name), action)).to_vec(),
-            false => self.custom.clone(),
-        };
-        let menu = self.extra.iter().cloned();
-        let extra = self
-            .plugins
+    /// Записи под набранный запрос.
+    pub(crate) fn matches(&self) -> Vec<&Entry> {
+        self.entries
             .iter()
-            .map(|(name, title)| (title.clone(), Action::Plugin(name.clone())));
-        own.into_iter()
-            .chain(menu)
-            .chain(extra)
-            .filter(|c| c.0.to_lowercase().contains(&query))
+            .filter(|e| e.matches(&self.query))
             .collect()
     }
 
     pub(crate) fn press(&mut self, press: Press) -> Outcome {
-        let count = self.items().len();
+        let count = self.matches().len();
         match press {
             Press::Escape => return Outcome::Close,
             Press::Enter { .. } => {
-                let chosen = self.items().get(self.selected).map(|c| c.1.clone());
+                let chosen = self.matches().get(self.selected).map(|c| c.action.clone());
                 return chosen.map_or(Outcome::Close, Outcome::Run);
             }
             Press::Up => self.selected = (self.selected + count.max(1) - 1) % count.max(1),
@@ -109,16 +96,20 @@ impl Palette {
 
 #[cfg(test)]
 mod tests {
+    use dimaster_config::Config;
+
     use super::*;
+    use crate::palette_menu::build;
 
     #[test]
     fn filters_and_runs() {
-        let mut palette = Palette::default();
-        for ch in "шрифт".chars() {
+        let mut palette = Palette {
+            entries: build(&Config::default(), &[]),
+            ..Palette::default()
+        };
+        for ch in "мельче".chars() {
             palette.press(Press::Char(ch));
         }
-        assert_eq!(palette.items().len(), 3);
-        palette.press(Press::Down);
         let outcome = palette.press(Press::Enter { shift: false });
         assert_eq!(outcome, Outcome::Run(Action::FontDecrease));
     }

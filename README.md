@@ -179,6 +179,14 @@ return {
 
 Details (in Russian): [window](docs/lua/settings/window.md), [window buttons](docs/lua/interface/ui.md).
 
+## Command Palette
+
+`Ctrl+Shift+P`: commands are grouped in sections with descriptions, icons and keys. Sections, titles, descriptions and icons are configurable in Lua; anything can be hidden.
+
+![Command palette with sections](assets/screenshots/palette-sections.png)
+
+Details (in Russian): [palette](docs/lua/settings/palette.md).
+
 ## Process Monitor
 
 `Ctrl+Alt+M`, the `mon` command or `dimaster top`: CPU cores, memory, network, disks and a process table with tree, search, signals, priority and details (ports, open files). Keys, columns, labels, sizes and colors are configurable in Lua. Linux only.

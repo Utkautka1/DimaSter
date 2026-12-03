@@ -9,6 +9,7 @@
 Режим презентации	Presentation mode
 Новое окно	New window
 Полный экран	Fullscreen
+Во весь экран и обратно	Fullscreen on and off
 Предыдущее приглашение	Previous prompt
 Следующее приглашение	Next prompt
 Поиск по истории	Search scrollback
@@ -585,3 +586,40 @@ Enter отправить   Esc отмена	Enter send   Esc cancel
 Сейчас: {keys}	Now: {keys}
  Конфиги: {q}_  — Enter откроет файл в «{editor}»	 Configs: {q}_  — Enter opens the file in {editor}
     labels = { binds_header = " Клавиши: {q}_  — выберите действие, затем нажмите новое сочетание", bound = "{key} → {action}", cancelled = "Отменено", capture = "Нажмите новое сочетание  (Esc — отмена · Backspace — снять)", capture_now = "Сейчас: {keys}", cleared = "Сочетание снято: {action}", edit_config = "Настройки: изменить конфиг", files_header = " Конфиги: {q}_  — Enter откроет файл в «{editor}»", rebind_keys = "Настройки: изменение биндов", reload_error = "Ошибка в настройках: {error}", reloaded = "Настройки применены", reset = "Свои клавиши сброшены", reset_item = "Сбросить все свои клавиши", unbound = "не назначено" },	    labels = { binds_header = " Keys: {q}_  — pick an action, then press the new shortcut", bound = "{key} → {action}", cancelled = "Cancelled", capture = "Press the new shortcut  (Esc — cancel · Backspace — clear)", capture_now = "Now: {keys}", cleared = "Shortcut cleared: {action}", edit_config = "Settings: edit config", files_header = " Configs: {q}_  — Enter opens the file in {editor}", rebind_keys = "Settings: change keybindings", reload_error = "Settings error: {error}", reloaded = "Settings applied", reset = "Your keybindings were reset", reset_item = "Reset all your keybindings", unbound = "not assigned" },
+Настройки	Settings
+Окна	Windows
+Вид	Look
+Правка и поиск	Edit and search
+Прочее	Other
+Копировать выделенное	Copy the selection
+Вывод последней команды в буфер	Last command output to the clipboard
+История команд с их выводом	Command history with output
+Экран управления Docker в новом окне	Docker control screen in a new window
+Войти в контейнер	Enter a container
+Открыть файл настроек в редакторе	Open a settings file in the editor
+Мельче шрифт	Smaller font
+Крупнее шрифт	Larger font
+Шрифт из настроек	Font from the settings
+Метки на ссылках и путях	Labels on links and paths
+Переход в частую папку	Jump to a frequent folder
+Карта истории прокрутки	Scrollback minimap
+Новое окно в этой же папке	New window in the same folder
+Вставить из буфера	Paste from the clipboard
+Вставить выделенное мышью	Paste the mouse selection
+Нечёткий выбор файла	Fuzzy file picker
+Крупный шрифт для показа	Large font for presenting
+Монитор процессов в новом окне	Process monitor in a new window
+Сборка и тесты проекта в этой папке	Build and test commands of this project
+К следующему приглашению	To the next prompt
+К предыдущему приглашению	To the previous prompt
+Назначить свои клавиши	Assign your own keys
+Перечитать настройки	Reload the settings
+Применить конфиг без ожидания	Apply the config right now
+Поиск по истории прокрутки	Search the scrollback
+Цветовые схемы и стили окна	Color schemes and window looks
+Свои готовые команды	Your saved commands
+Подключиться к серверу из ~/.ssh/config	Connect to a server from ~/.ssh/config
+Добавить sudo к набранной команде	Add sudo to the typed command
+Загрузка системы в углу окна	System load in the window corner
+Показать или скрыть строку статуса	Show or hide the status bar
+Управление курсором как в Vim	Cursor control like in Vim

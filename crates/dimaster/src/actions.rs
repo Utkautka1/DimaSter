@@ -37,9 +37,7 @@ impl View {
             .map(|p| p.commands())
             .unwrap_or_default();
         let state = palette::Palette {
-            plugins,
-            custom: self.config.ui.palette.items.clone(),
-            extra: crate::settings_menu::palette_items(&self.config.editing),
+            entries: crate::palette_menu::build(&self.config, &plugins),
             ..Default::default()
         };
         self.mode = Mode::Palette(state);

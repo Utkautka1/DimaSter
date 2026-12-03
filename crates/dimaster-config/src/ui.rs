@@ -153,6 +153,8 @@ pub struct PaletteStyle {
     pub prompt: String,
     /// Свой список команд вместо встроенного; пустой — встроенный.
     pub items: Vec<(String, Action)>,
+    /// Разделы, названия, пояснения и значки пунктов.
+    pub layout: crate::PaletteLayout,
 }
 
 impl Default for PaletteStyle {
@@ -163,6 +165,7 @@ impl Default for PaletteStyle {
             position: Anchor::Top,
             prompt: " > ".to_owned(),
             items: Vec::new(),
+            layout: crate::PaletteLayout::default(),
         }
     }
 }

@@ -130,15 +130,11 @@ impl View {
         let style = &self.config.ui.palette;
         let columns = self.columns().min(style.width);
         let mut lines = vec![(format!("{}{}_", style.prompt, palette.query), false)];
+        let found = palette.matches();
+        let shown = crate::palette_menu::render(&found, palette.selected, &style.layout, columns);
         // список листается, чтобы выбранная команда оставалась видна
-        let start = palette.selected.saturating_sub(style.rows - 1);
-        let items = palette
-            .items()
-            .into_iter()
-            .enumerate()
-            .skip(start)
-            .take(style.rows);
-        lines.extend(items.map(|(i, (name, _))| (format!("   {name}"), i == palette.selected)));
+        let start = shown.selected_line.saturating_sub(style.rows - 1);
+        lines.extend(shown.lines.into_iter().skip(start).take(style.rows));
         self.panel(self.palette_corner(columns, lines.len()), columns, &lines)
     }
 

@@ -41,6 +41,7 @@ mod mouse;
 mod native;
 mod notice;
 mod overlay;
+mod palette_menu;
 mod panels;
 mod photos;
 mod plugin_runtime;

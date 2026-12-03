@@ -170,7 +170,7 @@ fn palette(table: &Table, ui: &mut Ui) -> Done {
     if let Some(list) = table.get::<Option<Vec<Table>>>("items")? {
         style.items = list.iter().map(palette_item).collect::<Result<_, _>>()?;
     }
-    Ok(())
+    crate::palette_layout::apply(table, &mut style.layout)
 }
 
 fn history(table: &Table, ui: &mut Ui) -> Done {

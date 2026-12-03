@@ -8,7 +8,7 @@
 |---|---|
 | `panel` | `background`, `color`, `selected_background`, `selected_color`, `radius`, `padding`, `opacity` |
 | `title` | `padding`, `format` (`{title}`), `align`, `background`, `color`, `buttons`, `buttons_side`, [`icons`](#кнопки-окна) |
-| `palette` | `width`, `rows`, `position`, `prompt`, `items` |
+| `palette` | `width`, `rows`, `position`, `prompt`, `items`, [разделы, пояснения и значки](../settings/palette.md) |
 | `history` | `width` (доля окна), `rows`, `side` |
 | `marks` | `hint_color`, `hint_background`, `found`, `current`, `link` |
 | `scrollbar`, `minimap` | `width`, `color`, `command`, `error`, `found`, `side` |
