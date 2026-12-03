@@ -48,7 +48,7 @@ arrow-cast = "60"
 arrow-ipc = { version = "60", features = ["lz4", "zstd"] }
 arrow-schema = "60"
 bytes = "1"
-calamine = { version = "0.38", features = ["chrono"] }
+calamine = { version = "0.39", features = ["chrono"] }
 parquet = "60"
 rust_xlsxwriter = "0.104"
 rusty-leveldb = "4"
