@@ -160,10 +160,18 @@ pub(super) fn effects(config: &Config) -> String {
 }
 
 // умная оболочка: подсказки под командами и реакция на долгие
+fn smart_reset(s: &Smart) -> String {
+    format!(
+        "    reset_on_prompt = {},\n    reset_leave_alternate = {},\n",
+        s.reset_on_prompt, s.reset_leave_alternate
+    )
+}
+
 fn smart(s: &Smart, scrollbar: bool) -> String {
+    let reset = smart_reset(s);
     format!(
         "  scrollbar = {},\n  smart = {{\n    integration = {},\n    startup_fetch = {},\n    fetch_early = {},\n    syntax_highlight = {},\n    color_ls = {},\n    color_nano = {},\n    autosuggest = {},\n    autopair = {},\n    not_found = {},\n    ok = {},\n    empty = {},\n    \
-         errors = {},\n    search_tools = {},\n    long_command = {},\n    glow = {},\n    \
+         errors = {},\n{reset}    search_tools = {},\n    long_command = {},\n    glow = {},\n    \
          glow_color = {},\n    notify = {},\n    double_alt_sudo = {},\n  }},\n",
         scrollbar,
         s.integration,

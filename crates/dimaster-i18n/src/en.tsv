@@ -636,3 +636,6 @@ git reset --hard стирает правки	git reset --hard discards changes
 запись прямо на диск	writing straight to a disk
 рекурсивное удаление	recursive delete
 необратимое стирание	irreversible wipe
+Сбросить состояние терминала	Reset the terminal state
+Состояние терминала сброшено	Terminal state reset
+Цвета, мышь и курсор по умолчанию	Colors, mouse and cursor back to defaults

@@ -25,6 +25,12 @@ pub struct Smart {
     pub ok: String,
     pub empty: String,
     pub errors: bool,
+    /// Сбрасывать цвета, мышь и клавиатурный протокол на каждом приглашении.
+    pub reset_on_prompt: bool,
+    /// Ручной сброс (`reset_terminal`) возвращает и с альтернативного экрана.
+    pub reset_leave_alternate: bool,
+    /// Плашка после ручного сброса; пустая — без плашки.
+    pub reset_notice: String,
     pub search_tools: Vec<String>,
     // секунды; 0 — не реагировать на долгие команды
     pub long_command: f32,
@@ -50,6 +56,9 @@ impl Default for Smart {
             ok: "➜ OK".to_owned(),
             empty: "∅ Ничего не найдено".to_owned(),
             errors: true,
+            reset_on_prompt: true,
+            reset_leave_alternate: true,
+            reset_notice: "Состояние терминала сброшено".to_owned(),
             search_tools: ["grep", "rg", "find", "fd", "ls", "locate"]
                 .map(str::to_owned)
                 .to_vec(),

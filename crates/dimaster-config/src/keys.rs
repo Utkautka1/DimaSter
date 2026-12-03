@@ -60,6 +60,8 @@ pub enum Action {
     Containers,
     /// Монитор процессов в новом окне.
     Processes,
+    /// Сбросить состояние терминала после упавшей программы.
+    ResetTerminal,
     /// Список файлов настроек с открытием в редакторе.
     EditConfig,
     /// Список действий для перепривязки клавиш.
@@ -96,13 +98,14 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 43] = [
+const ACTIONS: [(&str, Action); 44] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
     ("docker", Action::Docker),
     ("containers", Action::Containers),
     ("processes", Action::Processes),
+    ("reset_terminal", Action::ResetTerminal),
     ("edit_config", Action::EditConfig),
     ("rebind_keys", Action::RebindKeys),
     ("copy_last_output", Action::CopyLastOutput),
@@ -282,13 +285,14 @@ impl Binding {
 }
 
 // сочетания по умолчанию совпадают с привычными по Ghostty и kitty
-const DEFAULTS: [(&str, &str, Action); 36] = [
+const DEFAULTS: [(&str, &str, Action); 37] = [
     ("k", "ctrl+shift", Action::Skins),
     ("e", "ctrl+shift", Action::SshHosts),
     ("i", "ctrl+shift", Action::Snippets),
     ("d", "ctrl+shift", Action::Docker),
     ("d", "ctrl+alt", Action::Containers),
     ("m", "ctrl+alt", Action::Processes),
+    ("backspace", "ctrl+shift", Action::ResetTerminal),
     ("x", "ctrl+shift", Action::CopyLastOutput),
     ("m", "ctrl+shift", Action::Minimap),
     ("o", "ctrl+shift", Action::ToggleMonitor),

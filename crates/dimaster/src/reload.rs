@@ -116,6 +116,7 @@ impl View {
             empty: smart.empty.clone(),
             errors: smart.errors,
             search_tools: smart.search_tools.clone(),
+            reset_on_prompt: smart.reset_on_prompt,
         });
     }
 
@@ -168,6 +169,17 @@ impl View {
             "" => "DimaSter".to_owned(),
             title => title.to_owned(),
         }
+    }
+
+    /// Сброс состояния после программы, которая не прибралась за собой.
+    pub(crate) fn reset_terminal(&mut self) {
+        let smart = &self.config.smart;
+        self.term.reset_state(smart.reset_leave_alternate);
+        let notice = tr(&smart.reset_notice);
+        if !notice.is_empty() {
+            self.notify(notice);
+        }
+        self.window.request_redraw();
     }
 
     pub(crate) fn update_title(&self) {

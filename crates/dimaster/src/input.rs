@@ -323,6 +323,7 @@ impl View {
         match action {
             Action::Containers => crate::desktop::screen("docker"),
             Action::Processes => crate::desktop::screen("top"),
+            Action::ResetTerminal => self.reset_terminal(),
             Action::EditConfig => self.open_config_files(),
             Action::RebindKeys => self.open_binds(),
             other => log::debug!(

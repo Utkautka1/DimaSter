@@ -9,6 +9,7 @@ fn terminal() -> Terminal {
         empty: "ничего".into(),
         errors: true,
         search_tools: vec!["grep".into()],
+        reset_on_prompt: false,
     });
     term
 }

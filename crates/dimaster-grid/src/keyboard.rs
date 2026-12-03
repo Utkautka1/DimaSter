@@ -13,6 +13,11 @@ pub(crate) struct KeyboardStack {
 }
 
 impl KeyboardStack {
+    /// Оба стека пустеют: программа ушла, её флаги не нужны.
+    pub(crate) fn clear(&mut self) {
+        self.stacks = Default::default();
+    }
+
     pub(crate) fn current(&self, alternate: bool) -> u16 {
         self.stacks[usize::from(alternate)]
             .last()

@@ -88,9 +88,17 @@ impl State {
         }
     }
 
+    // начало приглашения: ввод не начат, а режимы программы по желанию сброшены
+    fn prompt_started(&mut self) {
+        self.commands.input_start = None;
+        if self.commands.options.reset_on_prompt {
+            self.reset_program_modes();
+        }
+    }
+
     fn mark_prompt(&mut self, value: &str) {
         match value.chars().next() {
-            Some('A') => self.commands.input_start = None,
+            Some('A') => self.prompt_started(),
             Some('B') => {
                 if !self.alternate {
                     self.commands.input_start = Some((

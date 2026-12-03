@@ -12,7 +12,7 @@ const SECTIONS: [(&str, &str, &str); 5] = [
     (
         "Окна",
         "\u{f2d0}",
-        "new_window toggle_fullscreen presentation processes",
+        "new_window toggle_fullscreen presentation processes reset_terminal",
     ),
     (
         "Shell",

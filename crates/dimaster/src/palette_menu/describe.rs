@@ -2,7 +2,7 @@
 
 use dimaster_i18n::tr;
 
-const TEXTS: [(&str, &str); 34] = [
+const TEXTS: [(&str, &str); 35] = [
     ("copy", "Копировать выделенное"),
     ("copy_last_output", "Вывод последней команды в буфер"),
     ("command_history", "История команд с их выводом"),
@@ -26,6 +26,7 @@ const TEXTS: [(&str, &str); 34] = [
     ("prompt_previous", "К предыдущему приглашению"),
     ("rebind_keys", "Назначить свои клавиши"),
     ("reload_config", "Применить конфиг без ожидания"),
+    ("reset_terminal", "Цвета, мышь и курсор по умолчанию"),
     ("scroll_bottom", "В конец истории"),
     ("scroll_top", "В начало истории"),
     ("search", "Поиск по истории прокрутки"),

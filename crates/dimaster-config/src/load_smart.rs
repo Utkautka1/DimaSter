@@ -15,6 +15,13 @@ fn texts(table: &Table, smart: &mut Smart) -> mlua::Result<()> {
     set(table, "ok", &mut smart.ok)?;
     set(table, "empty", &mut smart.empty)?;
     set(table, "errors", &mut smart.errors)?;
+    set(table, "reset_on_prompt", &mut smart.reset_on_prompt)?;
+    set(
+        table,
+        "reset_leave_alternate",
+        &mut smart.reset_leave_alternate,
+    )?;
+    set(table, "reset_notice", &mut smart.reset_notice)?;
     set(table, "search_tools", &mut smart.search_tools)
 }
 

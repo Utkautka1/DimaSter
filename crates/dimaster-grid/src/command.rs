@@ -21,6 +21,8 @@ pub struct SmartOptions {
     pub errors: bool,
     /// Программы поиска: «пусто» для них значит «ничего не найдено».
     pub search_tools: Vec<String>,
+    /// На каждом приглашении (OSC 133;A) сбрасывать режимы, оставленные программой.
+    pub reset_on_prompt: bool,
 }
 
 /// Завершившаяся команда.

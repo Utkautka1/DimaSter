@@ -22,6 +22,7 @@ mod osc;
 mod query;
 mod reflow;
 mod report;
+mod reset;
 mod row;
 mod screen;
 mod search;
