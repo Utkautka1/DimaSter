@@ -97,9 +97,9 @@ curl -fsSL https://raw.githubusercontent.com/Utkautka1/DimaSter/main/install.sh 
 
 | Система | Команды |
 |---|---|
-| Arch, CachyOS | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.0-1-x86_64.pkg.tar.zst` и `sudo pacman -U dimaster-1.2.0-1-x86_64.pkg.tar.zst` |
-| Debian, Ubuntu, Mint | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.0_amd64.deb` и `sudo apt install ./dimaster_1.2.0_amd64.deb` |
-| Fedora, openSUSE | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.0-1.x86_64.rpm` и `sudo dnf install ./dimaster-1.2.0-1.x86_64.rpm` |
+| Arch, CachyOS | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.1-1-x86_64.pkg.tar.zst` и `sudo pacman -U dimaster-1.2.1-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu, Mint | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.1_amd64.deb` и `sudo apt install ./dimaster_1.2.1_amd64.deb` |
+| Fedora, openSUSE | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.1-1.x86_64.rpm` и `sudo dnf install ./dimaster-1.2.1-1.x86_64.rpm` |
 | Любая | `DimaSter-<версия>-<архитектура>.AppImage`: `chmod +x` и запустить |
 
 Для ARM публикуются `tar.gz`, `deb`, `rpm` и AppImage. Рецепты для Arch лежат в [packaging/aur](packaging/aur).
