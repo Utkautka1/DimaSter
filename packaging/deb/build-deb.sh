@@ -28,7 +28,7 @@ cat > "$PKG/usr/share/applications/dimaster.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=DimaSter
-Comment=GPU-accelerated terminal emulator with Lua configuration
+Comment=Linux terminal emulator with Lua configuration
 Exec=dimaster
 Icon=dimaster
 Categories=System;TerminalEmulator;
@@ -44,8 +44,8 @@ Architecture: $ARCH
 Depends: libc6, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libxcb1, libvulkan1
 Recommends: ffmpeg
 Maintainer: Utkautka1 <https://github.com/Utkautka1>
-Description: GPU-accelerated Linux terminal emulator with Lua configuration
- DimaSter is a Rust terminal emulator using wgpu with modular Lua
+Description: Linux terminal emulator with Lua configuration
+ DimaSter is a Rust terminal emulator with modular Lua
  configuration, Kitty/Sixel/iTerm2 graphics, ligatures, COLR/CBDT emoji,
  shell integration, vi-mode, and command palette.
 EOF

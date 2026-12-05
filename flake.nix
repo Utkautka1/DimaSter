@@ -1,5 +1,5 @@
 {
-  description = "DimaSter: GPU-accelerated terminal emulator with Lua configuration";
+  description = "DimaSter: Linux terminal emulator with Lua configuration";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

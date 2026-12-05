@@ -30,7 +30,7 @@ cat > "$APPDIR/dimaster.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=DimaSter
-Comment=GPU-accelerated terminal emulator with Lua configuration
+Comment=Linux terminal emulator with Lua configuration
 Exec=dimaster
 Icon=dimaster
 Categories=System;TerminalEmulator;

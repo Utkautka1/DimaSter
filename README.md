@@ -5,7 +5,7 @@
 <h1 align="center">DimaSter</h1>
 
 <p align="center">
-  Fast, native, GPU-accelerated terminal emulator for Linux, comfortable out of the box.<br>
+  Fast, native, low-memory terminal emulator for Linux, comfortable out of the box.<br>
   Everything is configurable in <code>Lua</code>.
 </p>
 
@@ -26,7 +26,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
-A fast, GPU-accelerated Linux terminal emulator written in Rust (`wgpu` + `winit`), featuring modular **Lua 5.4** configuration, full **Kitty keyboard & graphics protocols**, **COLR/CBDT color emoji**, **shell integration**, **vi mode**, **command palette**, and a built-in **Lua status bar**.
+A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kitty keyboard and graphics protocols**, **color emoji**, **shell integration**, **vi mode**, a **command palette** and a **status bar**. No shell plugins needed.
 
 ![DimaSter in 20 seconds: typo advice, history by prefix with Up, Tab completion menu, abbreviation, suggestion and command palette](assets/screenshots/demo.gif)
 
@@ -38,8 +38,7 @@ A fast, GPU-accelerated Linux terminal emulator written in Rust (`wgpu` + `winit
 
 ## Features
 
-- **Low-memory CPU rendering by default**; set `renderer = "gpu"` in Lua for window transparency and GPU speed.
-- **GPU Rendering (`wgpu`)**: Vulkan primary backend with automatic OpenGL fallback; works on Wayland and X11.
+- **Two renderers**, chosen in Lua: CPU (default, low memory) and GPU (`wgpu`: Vulkan with OpenGL fallback). Works on Wayland and X11. See [Renderers](#renderers).
 - **Custom Font Rasterizer & Shaping**: `rustybuzz` text shaping with ligatures, OpenType `features`, per-style font families (`bold`, `italic`, `bold_italic`), Nerd Font icon fitting, RTL (bidi), CJK, IME preedit, and **CBDT + COLR v0/v1 color emoji**.
 - **Full Keyboard & Input Support**:
   - Complete **Kitty Keyboard Protocol** (all 5 flags: disambiguate, event types, alternate keys, all keys, associated text).
@@ -49,7 +48,7 @@ A fast, GPU-accelerated Linux terminal emulator written in Rust (`wgpu` + `winit
   - **Kitty** (`t=d/f/t/s` including POSIX shared memory, `a=f`/`a=a` frame animations, `U=1` Unicode placeholders for `tmux` + `yazi`, `x/y/w/h` cropping).
   - **Sixel**, **iTerm2** (`OSC 1337`), and built-in `dimaster icat` (images and video via `ffmpeg`) + `dimaster fetch`.
 - **Memory-Efficient Scrollback**: RLE + style-run packed history compression with full reflow on resize.
-- **Layered Lua 5.4 Configuration**: hot-reloaded on save, with Catppuccin Mocha & blur/Starship defaults and built-in migration wizard from Ghostty, Kitty, and Alacritty (`dimaster --setup`) + Ghostty theme support.
+- **Layered Lua 5.4 Configuration**: hot-reloaded on save, with Catppuccin Mocha and Starship defaults and built-in migration wizard from Ghostty, Kitty, and Alacritty (`dimaster --setup`) + Ghostty theme support.
 - **Out-of-the-Box Smart Shell (No ZSH Plugins Needed)**: works across `zsh`, `bash`, `fish`, and `sh`:
   - **Command Syntax Highlighting**: validates commands live against `$PATH`, built-ins, and disk paths (green/red) plus flags, strings, variables, operators, and comments.
   - **Typo Correction & Ghost Autosuggestions**: suggests corrections (`cs` → `cd`, press `Ctrl+Right` / `Ctrl+End` to fix) and finishes commands from persistent history (`Right` / `End` for full line, `Ctrl+Right` word-by-word).
@@ -59,6 +58,22 @@ A fast, GPU-accelerated Linux terminal emulator written in Rust (`wgpu` + `winit
 - **Productivity Modes & Widgets**:
   - Command Palette (`Ctrl+Shift+P`), Scrollback Search (`Ctrl+Shift+F`), Vi Mode (`Ctrl+Shift+Space`), Link Hints (`Ctrl+Shift+U`), Command History (`Ctrl+Shift+H`, `Ctrl+Y` copies output), File Picker (`Ctrl+Shift+T`), Directory Jumper (`Ctrl+Shift+G`), Minimap (`Ctrl+Shift+M`), Resource Monitor (`Ctrl+Shift+O`), Status Bar (`Ctrl+Shift+B`), Sudo Fix (`Ctrl+Shift+S`), Presentation Mode (`Ctrl+Shift+Z`).
   - Lua plugin API (`~/.config/dimaster/plugins/*.lua`) and CLI remote control (`dimaster ctl`).
+
+## Renderers
+
+```lua
+-- ~/.config/dimaster/local.lua
+return { renderer = "gpu" }   -- default: "cpu"; restart the terminal
+```
+
+| | `"cpu"` (default) | `"gpu"` |
+|---|---|---|
+| Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 32 MB | about 80 MB |
+| Vulkan / OpenGL driver | not loaded | loaded |
+| `window.opacity` | ignored, the window is opaque | works |
+| Large screens and fast scrolling | more CPU time; only changed rows are redrawn | fastest |
+
+Details (in Russian): [renderer](docs/lua/settings/behavior.md#рендер).
 
 ## Installation
 
@@ -78,7 +93,7 @@ To uninstall:
 
 ### Build from Source
 
-Dependencies: Rust toolchain, `fontconfig`, `libxkbcommon`, `wayland` / `x11` / `xcb` development headers, Vulkan loader (or Mesa OpenGL), and optionally `ffmpeg` for video/WebP/JPEG in `icat`.
+Dependencies: Rust toolchain, `fontconfig`, `libxkbcommon`, `wayland` / `x11` / `xcb` development headers, a Vulkan loader or Mesa OpenGL (for `renderer = "gpu"`), and optionally `ffmpeg` for video/WebP/JPEG in `icat`.
 
 ```sh
 git clone https://github.com/Utkautka1/DimaSter.git
@@ -119,7 +134,7 @@ Prebuilt packages for every major Linux distribution are published on [GitHub Re
   ```
   Or build locally: `./packaging/rpm/build-rpm.sh`
 
-The following are available starting with version 0.2.0:
+Other ways:
 
 - **Any distribution (AppImage)**: download `DimaSter-<version>-<arch>.AppImage` from Releases, then
   ```sh
@@ -135,7 +150,7 @@ The following are available starting with version 0.2.0:
   flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/io.github.Utkautka1.DimaSter.yml
   ```
 
-- **Docker** (x86_64): the window uses the host display and GPU; the shell runs *inside the container*, so your host programs are not visible there.
+- **Docker** (x86_64): the window uses the host display; the shell runs *inside the container*, so your host programs are not visible there.
   ```sh
   docker pull ghcr.io/utkautka1/dimaster:latest
   ./packaging/docker/run.sh
@@ -363,10 +378,15 @@ cargo bench -p dimaster-grid
 | `dimaster-grid` | Terminal state, screen, compressed scrollback, reflow, graphics state |
 | `dimaster-pty` | PTY spawning and process management |
 | `dimaster-font` | Font discovery, `rustybuzz` shaping, outline & COLR/CBDT rasterizer |
-| `dimaster-render` | `wgpu` renderer, glyph atlas, bidi, shader pipeline |
+| `dimaster-render` | CPU and `wgpu` renderers, glyph atlas, bidi |
 | `dimaster-image` | PNG, GIF, and Sixel decoders (+ `ffmpeg` fallback) |
 | `dimaster-config` | Lua 5.4 config loader, Ghostty/Kitty/Alacritty importer, plugins |
 | `dimaster-limits` | Safety limits and internal values, adjustable from Lua (`limits`) |
+| `dimaster-data` | Tabular formats for `view` |
+| `dimaster-view` | The `dimaster view` screen |
+| `dimaster-docker` | The `dimaster docker` screen |
+| `dimaster-top` | Process monitor |
+| `dimaster-access` | Screen reader support (AT-SPI) |
 | `dimaster-i18n` | Built-in localization (`en`, `ru`, extensible via Lua) |
 | `dimaster` | Application window, input, modes, CLI, session restore |
 

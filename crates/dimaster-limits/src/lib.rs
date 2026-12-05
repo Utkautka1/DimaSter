@@ -146,6 +146,12 @@ pub static GLYPH_ATLAS_PX: Limit = Limit::new(
     "сторона атласа глифов в пикселях, меняется после перезапуска",
 );
 
+pub static CPU_FRAME_HISTORY: Limit = Limit::new(
+    "cpu_frame_history",
+    [4, 1, 16],
+    "сколько прошлых кадров помнит рендер процессором",
+);
+
 pub static IMAGE_ROWS: Limit = Limit::new(
     "image_rows",
     [500, 1, 100000],
@@ -794,6 +800,7 @@ pub static ALL: &[&Limit] = &[
     &IMAGE_DECODE_BYTES,
     &IMAGE_ROWS,
     &GLYPH_ATLAS_PX,
+    &CPU_FRAME_HISTORY,
     &TOOL_DEPTH_MAX,
     &BAR_WIDTH_MAX,
     &VIM_FIND_REPEAT_MAX,

@@ -18,14 +18,14 @@ cat > "$TOP/SPECS/dimaster.spec" <<EOF
 Name:           dimaster
 Version:        ${VERSION}
 Release:        1
-Summary:        GPU-accelerated Linux terminal emulator with Lua configuration
+Summary:        Linux terminal emulator with Lua configuration
 License:        MIT
 URL:            https://github.com/Utkautka1/DimaSter
 BuildArch:      $(uname -m)
 Requires:       fontconfig, libxkbcommon, wayland-libs-client, libX11, libxcb, vulkan-loader
 
 %description
-DimaSter is a Rust GPU-accelerated Linux terminal emulator with modular Lua 5.4
+DimaSter is a Rust Linux terminal emulator with modular Lua 5.4
 configuration, Kitty/Sixel/iTerm2 graphics protocols, out-of-the-box command
 syntax highlighting, ghost autosuggestions, auto-pairing, and fuzzy pickers.
 
@@ -40,7 +40,7 @@ cat > %{buildroot}/usr/share/applications/dimaster.desktop <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=DimaSter
-Comment=GPU-accelerated terminal emulator with Lua configuration
+Comment=Linux terminal emulator with Lua configuration
 Exec=dimaster
 Icon=dimaster
 Categories=System;TerminalEmulator;

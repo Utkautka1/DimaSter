@@ -12,9 +12,6 @@ use std::ops::Range;
 use crate::frame::Quad;
 use crate::scene::Scene;
 
-// старше буферов у оконной системы не бывает
-const HISTORY: usize = 4;
-
 /// Полоса пикселей и хэш всего, что в неё попадает.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Band {
@@ -96,7 +93,8 @@ impl Damage {
 
     pub(crate) fn remember(&mut self, bands: Vec<Band>) {
         self.0.push_front(bands);
-        self.0.truncate(HISTORY);
+        // буфер старше истории перерисовывается целиком
+        self.0.truncate(dimaster_limits::CPU_FRAME_HISTORY.size());
     }
 }
 

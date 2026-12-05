@@ -13,6 +13,7 @@
 | `settings/window.lua` | [Окно](settings/window.md) |
 | `settings/effects.lua` | [Анимации](settings/effects.md) |
 | `settings/behavior.lua` | [Поведение, умная оболочка, окружение](settings/behavior.md) |
+| ключ `renderer` | [Рендер процессором или видеокартой](settings/behavior.md#рендер) |
 | ключ `native` | [Меню по Tab, история стрелками, сокращения, алиасы](settings/native.md) |
 | ключ `vim` | [Клавиши Vi-режима и перемещение по меню](settings/vim.md) |
 | ключ `project` | [Команды проекта и переход по папкам](settings/project.md) |

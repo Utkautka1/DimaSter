@@ -6,7 +6,7 @@
 |---|---|---|
 | `decorations` | `"auto"`, `"own"`, `"system"`, `"none"` | `"auto"` |
 | `tiling` | композиторы, где `auto` обходится без полосы (по `XDG_CURRENT_DESKTOP` и переменным hyprland, niri, sway, i3); список заменяется целиком | `hyprland`, `niri`, `sway`, `i3`, `river`, `bspwm`, `dwm`, `qtile`, `awesome`, `xmonad` |
-| `opacity` | 0.0–1.0 | `0.65` |
+| `opacity` | 0.0–1.0; только при `renderer = "gpu"` | `0.65` |
 | `blur` | просить композитор размыть фон | `true` |
 | `background_image` | путь, понимает `~/` | нет |
 | `background_dir` | каталог: случайный фон из него | нет |
@@ -16,6 +16,8 @@
 Границы прозрачности и размера окна меняются в [`limits`](limits.md): `opacity_min_percent`, `opacity_max_percent`, `window_cells_max`. Ширина зоны захвата края — [`tuning.resize_edge`](tuning.md).
 
 `blur` зависит от композитора; в Hyprland размытие задаётся его правилами. Тайловые композиторы игнорируют `columns` и `rows`.
+
+С рендером по умолчанию (`renderer = "cpu"`) окно непрозрачно: `opacity` и `blur` не видны. Для стекла включите [`renderer = "gpu"`](behavior.md#рендер).
 
 ## Свой класс окна и выпадающий терминал
 
@@ -37,7 +39,7 @@ end)
 ## Стекло и фоновая картинка
 
 ```lua
-return { window = { opacity = 0.7, blur = true } }
+return { renderer = "gpu", window = { opacity = 0.7, blur = true } }
 ```
 
 ```lua
@@ -54,7 +56,8 @@ return {
 
 | `decorations` | Что видно |
 |---|---|
-| `"none"` | только содержимое (по умолчанию): удобно в тайловых композиторах |
+| `"auto"` | по сеансу (по умолчанию), см. ниже |
+| `"none"` | только содержимое: удобно в тайловых композиторах |
 | `"own"` | своя полоса заголовка с кнопками; вид — `ui.title` |
 | `"system"` | рамка композитора |
 

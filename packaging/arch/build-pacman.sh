@@ -20,7 +20,7 @@ cat > "$OUT/PKGBUILD" <<EOF
 pkgname=dimaster
 pkgver=${VERSION}
 pkgrel=1
-pkgdesc="GPU-accelerated Linux terminal emulator with Lua configuration and graphics protocols"
+pkgdesc="Linux terminal emulator with Lua configuration and graphics protocols"
 arch=('x86_64')
 url="https://github.com/Utkautka1/DimaSter"
 license=('MIT')
@@ -38,7 +38,7 @@ package() {
 [Desktop Entry]
 Type=Application
 Name=DimaSter
-Comment=GPU-accelerated terminal emulator with Lua configuration
+Comment=Linux terminal emulator with Lua configuration
 Exec=dimaster
 Icon=dimaster
 Categories=System;TerminalEmulator;

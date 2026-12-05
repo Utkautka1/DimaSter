@@ -5,7 +5,7 @@
 <h1 align="center">DimaSter</h1>
 
 <p align="center">
-  Быстрый нативный терминал для Linux с отрисовкой на видеокарте, удобный сразу после установки.<br>
+  Быстрый нативный терминал для Linux с малым расходом памяти, удобный сразу после установки.<br>
   Всё настраивается на <code>Lua</code>.
 </p>
 
@@ -26,7 +26,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
-Быстрый эмулятор терминала для Linux на Rust с отрисовкой на видеокарте (`wgpu` + `winit`). Настраивается на **Lua 5.4**, поддерживает **протоколы Kitty** (клавиатура и графика), **цветные эмодзи**, интеграцию с shell, vi-режим, палитру команд и свою строку статуса. Поставил — и удобно сразу, без плагинов shell.
+Быстрый эмулятор терминала для Linux на Rust. Настраивается на **Lua 5.4**, поддерживает **протоколы Kitty** (клавиатура и графика), **цветные эмодзи**, интеграцию с shell, vi-режим, палитру команд и свою строку статуса. Поставил — и удобно сразу, без плагинов shell.
 
 ![DimaSter за 20 секунд: совет при опечатке, история стрелкой, меню по Tab, сокращение, подсказка и палитра команд](assets/screenshots/demo.gif)
 
@@ -38,8 +38,7 @@
 
 ## Возможности
 
-- **По умолчанию рендер процессором** (мало памяти); `renderer = "gpu"` в Lua — прозрачность окна и скорость видеокарты.
-- **Отрисовка на видеокарте:** Vulkan, при отсутствии — OpenGL; Wayland и X11.
+- **Два рендера** на выбор в Lua: процессором (по умолчанию, мало памяти) и видеокартой (`wgpu`: Vulkan, при отсутствии OpenGL). Wayland и X11, см. [Рендер](#рендер).
 - **Текст:** лигатуры (`rustybuzz`), OpenType-признаки, отдельные шрифты для начертаний, значки Nerd Font, письмо справа налево, CJK, ввод через IME, цветные эмодзи (CBDT, COLR v0/v1).
 - **Ввод:** полный протокол клавиатуры Kitty; предупреждение перед опасной вставкой; выделение словами, строками и блоком (`Alt` + протяжка); ссылки OSC 8 (`Ctrl` + щелчок).
 - **Картинки:** Kitty (включая анимацию и `tmux` + `yazi`), Sixel, iTerm2; `dimaster icat` показывает картинки и видео (через `ffmpeg`).
@@ -53,6 +52,22 @@
 - **Помощь при ошибке:** нет прав — подскажет `sudo`; опечатка — похожую команду; программа не установлена — команду поиска пакета.
 - **Режимы и панели:** палитра команд, поиск по истории прокрутки, vi-режим, метки на ссылках, миникарта, монитор ресурсов, строка статуса, режим презентации.
 - **Расширение:** плагины на Lua (`~/.config/dimaster/plugins/*.lua`) и управление из консоли (`dimaster ctl`).
+
+## Рендер
+
+```lua
+-- ~/.config/dimaster/local.lua
+return { renderer = "gpu" }   -- по умолчанию "cpu"; перезапустите терминал
+```
+
+| | `"cpu"` (по умолчанию) | `"gpu"` |
+|---|---|---|
+| Память (RSS, одно окно 788×898 в простое, один ноутбук на AMD) | около 32 МБ | около 80 МБ |
+| Драйвер Vulkan / OpenGL | не загружается | загружается |
+| `window.opacity` | не действует, окно непрозрачное | действует |
+| Большой экран и быстрая прокрутка | больше нагрузка на процессор; перерисовываются только изменившиеся строки | быстрее всего |
+
+Подробнее: [рендер](docs/lua/settings/behavior.md#рендер).
 
 ## Установка
 
@@ -92,7 +107,7 @@ curl -fsSL https://raw.githubusercontent.com/Utkautka1/DimaSter/main/install.sh 
 - **Nix:** `nix run github:Utkautka1/DimaSter`
 - **Flatpak** (нет на Flathub; shell запускается на хосте, интеграция не подключается): `flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/io.github.Utkautka1.DimaSter.yml`
 
-**Docker** (x86_64): окно использует дисплей и видеокарту хоста, а shell работает *внутри контейнера* — программы хоста там не видны.
+**Docker** (x86_64): окно использует дисплей хоста, а shell работает *внутри контейнера* — программы хоста там не видны.
 
 ```sh
 docker pull ghcr.io/utkautka1/dimaster:latest
@@ -101,7 +116,7 @@ docker pull ghcr.io/utkautka1/dimaster:latest
 
 ### Из исходников
 
-Нужны Rust, `fontconfig`, `libxkbcommon`, заголовки `wayland`, `x11`, `xcb`, загрузчик Vulkan или Mesa; `ffmpeg` — по желанию.
+Нужны Rust, `fontconfig`, `libxkbcommon`, заголовки `wayland`, `x11`, `xcb`, загрузчик Vulkan или Mesa (для `renderer = "gpu"`); `ffmpeg` — по желанию.
 
 ```sh
 git clone https://github.com/Utkautka1/DimaSter.git
@@ -293,6 +308,7 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 -- ~/.config/dimaster/local.lua
 return {
   language = "ru",
+  renderer = "gpu",
   font = { size = 12 },
   window = { opacity = 0.85 },
 }
@@ -326,10 +342,12 @@ cargo bench -p dimaster-grid
 | `dimaster-grid` | состояние терминала, экран, история, графика |
 | `dimaster-pty` | псевдотерминал и процессы |
 | `dimaster-font` | шрифты, шейпинг, растеризация |
-| `dimaster-render` | отрисовка на `wgpu` |
+| `dimaster-render` | отрисовка процессором и на `wgpu` |
 | `dimaster-image` | PNG, GIF, Sixel |
 | `dimaster-config` | конфиг на Lua, импорт, плагины |
 | `dimaster-limits` | защитные пределы, изменяемые из Lua |
+| `dimaster-top` | монитор процессов |
+| `dimaster-access` | экранные дикторы (AT-SPI) |
 | `dimaster-i18n` | переводы (`en`, `ru`, свои на Lua) |
 | `dimaster-data` | чтение табличных форматов для `view` |
 | `dimaster-view` | экран `dimaster view` |
