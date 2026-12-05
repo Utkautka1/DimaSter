@@ -63,7 +63,7 @@ return {
 | `send:<текст>` | отправить текст программе; работают `\r`, `\27` | |
 | `plugin:<имя>` | команда плагина | |
 
-`prompt_previous` и `prompt_next` работают, только если shell помечает приглашения (OSC 133). Для zsh:
+`prompt_previous` и `prompt_next` работают, только если shell помечает приглашения (OSC 133). С включённой `smart.integration` метки ставятся сами; вручную, например для `ssh`, в zsh:
 
 ```bash
 autoload -Uz add-zsh-hook
