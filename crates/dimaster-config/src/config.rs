@@ -173,7 +173,7 @@ impl Default for Config {
             padding: (25, 20),
             cursor: CursorStyle::Bar,
             cursor_look: CursorLook::default(),
-            cpu_render: false,
+            cpu_render: true,
             scrollback: 10_000,
             shell: Vec::new(),
             images_scroll: true,

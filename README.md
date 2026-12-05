@@ -38,6 +38,7 @@ A fast, GPU-accelerated Linux terminal emulator written in Rust (`wgpu` + `winit
 
 ## Features
 
+- **Low-memory CPU rendering by default**; set `renderer = "gpu"` in Lua for window transparency and GPU speed.
 - **GPU Rendering (`wgpu`)**: Vulkan primary backend with automatic OpenGL fallback; works on Wayland and X11.
 - **Custom Font Rasterizer & Shaping**: `rustybuzz` text shaping with ligatures, OpenType `features`, per-style font families (`bold`, `italic`, `bold_italic`), Nerd Font icon fitting, RTL (bidi), CJK, IME preedit, and **CBDT + COLR v0/v1 color emoji**.
 - **Full Keyboard & Input Support**:
