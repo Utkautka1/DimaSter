@@ -20,6 +20,8 @@ pub(crate) struct Scene {
     pub(crate) overlay: Vec<Quad>,
     // фон кадра: нулевая или одна картинка
     pub(crate) wallpaper: usize,
+    /// Где начинаются строки текста и их высота, в пикселях.
+    pub(crate) rows: (usize, usize),
 }
 
 impl Default for Scene {
@@ -33,6 +35,7 @@ impl Default for Scene {
             images: Images::default(),
             overlay: Vec::new(),
             wallpaper: 0,
+            rows: (0, 32),
         }
     }
 }
@@ -63,6 +66,8 @@ impl Scene {
     ) {
         let look = self.look.with_overrides(term.color_overrides());
         self.background = look.background;
+        let top = (look.padding.1 + look.top) as usize;
+        self.rows = (top, fonts.metrics().cell_height as usize);
         let mut builder = Builder {
             fonts,
             atlas: &mut self.atlas,

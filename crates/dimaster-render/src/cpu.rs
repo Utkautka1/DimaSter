@@ -94,7 +94,9 @@ impl Cpu {
         let next = damage::bands(scene, height);
         let history = &self.damage;
         let shown = self.target.draw(self.size, &mut |mut canvas, age| {
-            for lines in history.stale(&next, age, height) {
+            let plan = history.plan(&next, age);
+            shift(&mut canvas, &plan.copies);
+            for lines in plan.paint {
                 canvas.clip = lines;
                 paint(&mut canvas, scene, atlas);
             }
@@ -105,6 +107,15 @@ impl Cpu {
             self.damage.forget();
         }
         shown
+    }
+}
+
+// уехавшие при прокрутке строки уже нарисованы — переносим пиксели
+fn shift(canvas: &mut Canvas<'_>, copies: &[(usize, std::ops::Range<usize>)]) {
+    let width = canvas.width;
+    for (from, to) in copies {
+        let source = from * width..(from + to.len()) * width;
+        canvas.pixels.copy_within(source, to.start * width);
     }
 }
 

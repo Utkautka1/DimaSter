@@ -1,7 +1,9 @@
-//! Какие горизонтальные полосы кадра изменились.
+//! Что в кадре изменилось и что можно просто сдвинуть.
 //!
-//! Каждая полоса описывается хэшем всего, что в неё попадает. Буфер окна может
-//! отставать на несколько кадров, поэтому хранится короткая история хэшей.
+//! Кадр делится на полосы по строкам текста. Хэш полосы считается по
+//! координатам относительно её верха, поэтому уехавшая при прокрутке строка
+//! узнаётся на новом месте и копируется, а не рисуется заново. Буфер окна может
+//! отставать на несколько кадров — хранится короткая история.
 
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -10,96 +12,220 @@ use std::ops::Range;
 use crate::frame::Quad;
 use crate::scene::Scene;
 
-/// Высота полосы в пикселях: около строки текста.
-pub(crate) const BAND: usize = 32;
 // старше буферов у оконной системы не бывает
 const HISTORY: usize = 4;
 
-/// Хэши полос последних показанных кадров, новые впереди.
+/// Полоса пикселей и хэш всего, что в неё попадает.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Band {
+    pub(crate) lines: Range<usize>,
+    hash: u64,
+}
+
+/// Сначала копии по порядку, затем рисование.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Plan {
+    /// Откуда (первая строка) и куда.
+    pub(crate) copies: Vec<(usize, Range<usize>)>,
+    pub(crate) paint: Vec<Range<usize>>,
+}
+
+/// Полосы последних показанных кадров, новые впереди.
 #[derive(Default)]
-pub(crate) struct Damage(VecDeque<Vec<u64>>);
+pub(crate) struct Damage(VecDeque<Vec<Band>>);
+
+fn same(a: &Band, b: &Band) -> bool {
+    a.hash == b.hash && a.lines.len() == b.lines.len()
+}
+
+// на сколько полос уехало содержимое: сдвиг с наибольшим числом совпадений
+fn shift(old: &[Band], next: &[Band]) -> isize {
+    let matches = |by: &isize| {
+        let moved = |(i, band): (usize, &Band)| {
+            let from = i.checked_add_signed(*by).and_then(|j| old.get(j));
+            from.is_some_and(|from| same(from, band)) && !same(&old[i], band)
+        };
+        next.iter()
+            .enumerate()
+            .take(old.len())
+            .filter(|&b| moved(b))
+            .count()
+    };
+    let limit = next.len() as isize;
+    (1..limit)
+        .flat_map(|n| [n, -n])
+        .max_by_key(matches)
+        .unwrap_or(0)
+}
+
+fn plan(old: &[Band], next: &[Band]) -> Plan {
+    let by = shift(old, next);
+    let mut plan = Plan::default();
+    for (i, band) in next.iter().enumerate() {
+        if old.get(i).is_some_and(|old| old == band) {
+            continue;
+        }
+        let from = i.checked_add_signed(by).and_then(|j| old.get(j));
+        match from.filter(|from| same(from, band)) {
+            Some(from) => plan.copies.push((from.lines.start, band.lines.clone())),
+            None => plan.paint.push(band.lines.clone()),
+        }
+    }
+    // при сдвиге вниз идём с конца, чтобы не затереть ещё не прочитанное
+    if by < 0 {
+        plan.copies.reverse();
+    }
+    plan
+}
 
 impl Damage {
     pub(crate) fn forget(&mut self) {
         self.0.clear();
     }
 
-    /// Строки пикселей, которые надо перерисовать в буфере возрастом `age`.
-    pub(crate) fn stale(&self, next: &[u64], age: usize, height: usize) -> Vec<Range<usize>> {
-        let old = age.checked_sub(1).and_then(|back| self.0.get(back));
-        let changed = |band: &usize| old.is_none_or(|old| old.get(*band) != next.get(*band));
-        (0..next.len())
-            .filter(changed)
-            .map(|band| band * BAND..((band + 1) * BAND).min(height))
-            .collect()
+    /// Как получить кадр `next` в буфере возрастом `age`.
+    pub(crate) fn plan(&self, next: &[Band], age: usize) -> Plan {
+        match age.checked_sub(1).and_then(|back| self.0.get(back)) {
+            Some(old) if old.len() == next.len() => plan(old, next),
+            _ => Plan {
+                copies: Vec::new(),
+                paint: next.iter().map(|band| band.lines.clone()).collect(),
+            },
+        }
     }
 
-    pub(crate) fn remember(&mut self, bands: Vec<u64>) {
+    pub(crate) fn remember(&mut self, bands: Vec<Band>) {
         self.0.push_front(bands);
         self.0.truncate(HISTORY);
     }
 }
 
-fn add(bands: &mut [DefaultHasher], quad: &Quad, extra: impl Hash) {
-    let top = quad.position[1];
-    let first = (top.max(0.0) as usize) / BAND;
-    let last = ((top + quad.size[1]).max(0.0).ceil() as usize).div_ceil(BAND);
-    for hasher in bands.iter_mut().take(last).skip(first) {
-        bytemuck::bytes_of(quad).hash(hasher);
+// отступ сверху — отдельная полоса, дальше по строке текста
+fn split((origin, step): (usize, usize), height: usize) -> Vec<Range<usize>> {
+    let origin = origin.min(height);
+    let rows = (origin..height).step_by(step.max(1));
+    let head = (origin > 0).then_some(0..origin);
+    head.into_iter()
+        .chain(rows.map(|top| top..(top + step.max(1)).min(height)))
+        .collect()
+}
+
+fn add(lines: &[Range<usize>], hashers: &mut [DefaultHasher], quad: &Quad, extra: impl Hash) {
+    let (top, bottom) = (quad.position[1], quad.position[1] + quad.size[1]);
+    let first = lines.partition_point(|band| band.end as f32 <= top);
+    for (band, hasher) in lines.iter().zip(hashers).skip(first) {
+        if band.start as f32 >= bottom {
+            break;
+        }
+        let mut local = *quad;
+        local.position[1] -= band.start as f32;
+        bytemuck::bytes_of(&local).hash(hasher);
         extra.hash(hasher);
     }
 }
 
-/// Хэш каждой полосы собранного кадра.
-pub(crate) fn bands(scene: &Scene, height: usize) -> Vec<u64> {
-    let mut bands = vec![DefaultHasher::new(); height.div_ceil(BAND)];
+/// Полосы собранного кадра.
+pub(crate) fn bands(scene: &Scene, height: usize) -> Vec<Band> {
+    let lines = split(scene.rows, height);
+    let mut hashers = vec![DefaultHasher::new(); lines.len()];
     // после очистки атласа те же координаты означают другой глиф
-    for hasher in &mut bands {
+    for hasher in &mut hashers {
         (scene.background, scene.atlas.generation).hash(hasher);
     }
     for quad in &scene.quads {
-        add(&mut bands, quad, 0u8);
+        add(&lines, &mut hashers, quad, 0u8);
     }
     for (index, image) in scene.images.quads.iter().enumerate() {
         let picture = &image.picture;
         let layer = index < scene.wallpaper;
         let key = (picture.serial, picture.generation(), image.frame, layer);
-        add(&mut bands, &image.quad, key);
+        add(&lines, &mut hashers, &image.quad, key);
     }
     for quad in &scene.overlay {
-        add(&mut bands, quad, 1u8);
+        add(&lines, &mut hashers, quad, 1u8);
     }
-    bands.iter().map(Hasher::finish).collect()
+    let finished = hashers.iter().map(Hasher::finish);
+    lines
+        .into_iter()
+        .zip(finished)
+        .map(|(lines, hash)| Band { lines, hash })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::raster::{Canvas, Texture};
 
-    fn scene(second_line: u32) -> Scene {
-        let quads = vec![
-            Quad::solid([0.0, 0.0], [8.0, 8.0], 1),
-            Quad::solid([0.0, 40.0], [8.0, 8.0], second_line),
-        ];
+    // строки по 10 пикселей с отступом 4; цвет строки — её номер в «истории»
+    fn scene(colors: &[u32]) -> Scene {
+        let row = |(i, &color): (usize, &u32)| {
+            // выше своей строки на 2 пикселя, как хвосты букв
+            Quad::solid(
+                [0.0, 2.0 + 10.0 * i as f32],
+                [1.0, 8.0 + (color % 3) as f32],
+                color,
+            )
+        };
         Scene {
-            quads,
+            quads: colors.iter().enumerate().map(row).collect(),
+            rows: (4, 10),
             ..Scene::default()
         }
     }
 
-    #[test]
-    fn only_changed_band_is_stale() {
+    fn draw(pixels: &mut [u32], scene: &Scene, lines: Range<usize>) {
+        let atlas = Texture {
+            data: &[0; 4],
+            width: 1,
+            height: 1,
+        };
+        let mut canvas = Canvas {
+            width: 1,
+            height: pixels.len(),
+            pixels,
+            clip: lines,
+        };
+        canvas.clear(0);
+        scene.quads.iter().for_each(|quad| canvas.quad(quad, atlas));
+    }
+
+    // обновление старого буфера по плану даёт то же, что полная отрисовка
+    fn check(before: &[u32], after: &[u32]) -> Plan {
+        let (old, new) = (scene(before), scene(after));
+        let (mut pixels, mut full) = (vec![0; 67], vec![0; 67]);
+        draw(&mut pixels, &old, 0..67);
+        draw(&mut full, &new, 0..67);
         let mut damage = Damage::default();
-        damage.remember(bands(&scene(2), 96));
-        let next = bands(&scene(3), 96);
-        assert_eq!(damage.stale(&next, 1, 96), vec![32..64]);
+        damage.remember(bands(&old, 67));
+        let plan = damage.plan(&bands(&new, 67), 1);
+        for (from, to) in &plan.copies {
+            pixels.copy_within(*from..*from + to.len(), to.start);
+        }
+        for lines in &plan.paint {
+            draw(&mut pixels, &new, lines.clone());
+        }
+        assert_eq!(pixels, full);
+        plan
     }
 
     #[test]
-    fn unknown_buffer_is_redrawn_whole() {
-        let damage = Damage::default();
-        let next = bands(&scene(2), 70);
-        assert_eq!(damage.stale(&next, 0, 70), vec![0..32, 32..64, 64..70]);
-        assert_eq!(damage.stale(&next, 2, 70).len(), 3);
+    fn scrolling_up_and_down_copies_rows() {
+        let up = check(&[1, 2, 3, 4, 5, 6], &[2, 3, 4, 5, 6, 7]);
+        let down = check(&[2, 3, 4, 5, 6, 7], &[1, 2, 3, 4, 5, 6]);
+        assert!(up.copies.len() >= 3, "{up:?}");
+        assert!(down.copies.len() >= 3, "{down:?}");
+    }
+
+    #[test]
+    fn single_change_repaints_little() {
+        let plan = check(&[1, 2, 3, 4, 5, 6], &[1, 2, 9, 4, 5, 6]);
+        assert!(plan.copies.is_empty() && plan.paint.len() <= 2, "{plan:?}");
+    }
+
+    #[test]
+    fn unknown_buffer_is_painted_whole() {
+        let next = bands(&scene(&[1]), 67);
+        assert_eq!(Damage::default().plan(&next, 0).paint.len(), next.len());
     }
 }
