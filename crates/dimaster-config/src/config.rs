@@ -86,6 +86,8 @@ pub struct Config {
     pub padding: (u32, u32),
     pub cursor: CursorStyle,
     pub cursor_look: CursorLook,
+    /// Рисовать процессором вместо видеокарты; действует после перезапуска.
+    pub cpu_render: bool,
     // строк истории
     pub scrollback: usize,
     /// Команда вместо `$SHELL`.
@@ -171,6 +173,7 @@ impl Default for Config {
             padding: (25, 20),
             cursor: CursorStyle::Bar,
             cursor_look: CursorLook::default(),
+            cpu_render: false,
             scrollback: 10_000,
             shell: Vec::new(),
             images_scroll: true,

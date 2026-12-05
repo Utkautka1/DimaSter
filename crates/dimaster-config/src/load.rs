@@ -257,16 +257,33 @@ fn padding(value: Value) -> Result<(u32, u32), ConfigError> {
     pair.ok_or_else(|| invalid("padding", value))
 }
 
+fn cpu_render(table: &Table, target: &mut bool) -> Result<(), ConfigError> {
+    if let Some(name) = table.get::<Option<String>>("renderer")? {
+        *target = match name.as_str() {
+            "gpu" => false,
+            "cpu" => true,
+            _ => return Err(invalid("renderer", &name)),
+        };
+    }
+    Ok(())
+}
+
+// верхняя граница защищает память от опечатки
+fn scrollback(table: &Table, target: &mut usize) -> Result<(), ConfigError> {
+    if let Some(lines) = table.get::<Option<usize>>("scrollback")? {
+        *target = lines.min(dimaster_limits::SCROLLBACK_MAX.size());
+    }
+    Ok(())
+}
+
 fn apply_general(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     let value: Value = table.get("padding")?;
     if !value.is_nil() {
         config.padding = padding(value)?;
     }
     cursor::apply(&table.get("cursor")?, config)?;
-    if let Some(lines) = table.get::<Option<usize>>("scrollback")? {
-        // верхняя граница защищает память от опечатки
-        config.scrollback = lines.min(dimaster_limits::SCROLLBACK_MAX.size());
-    }
+    cpu_render(table, &mut config.cpu_render)?;
+    scrollback(table, &mut config.scrollback)?;
     config.shell = table
         .get::<Option<Vec<String>>>("shell")?
         .unwrap_or_default();

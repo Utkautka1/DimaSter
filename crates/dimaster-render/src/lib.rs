@@ -1,4 +1,4 @@
-//! Отрисовка терминала на GPU.
+//! Отрисовка терминала на GPU или процессором.
 //!
 //! Кадр — это список прямоугольников одного вида (фон, глиф из атласа, линия),
 //! который рисуется одним instanced-вызовом. Сборка списка отделена от wgpu,
@@ -7,6 +7,7 @@
 mod appearance;
 mod atlas;
 mod bidi;
+mod cpu;
 mod cursor;
 mod frame;
 mod gpu;
@@ -15,6 +16,8 @@ mod overlay;
 mod palette;
 mod pipeline;
 mod preedit;
+mod raster;
+mod scene;
 #[cfg(test)]
 mod scenes;
 mod text;

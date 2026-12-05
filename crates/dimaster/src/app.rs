@@ -96,6 +96,29 @@ pub(crate) fn run(
     app.error.map_or(Ok(()), Err)
 }
 
+fn chosen_renderer(
+    config: &Config,
+    event_loop: &ActiveEventLoop,
+    window: &Arc<Window>,
+) -> Result<Renderer, Box<dyn Error>> {
+    if config.cpu_render {
+        cpu_renderer(event_loop, window)
+    } else {
+        renderer(event_loop, window)
+    }
+}
+
+// wgpu не создаётся вовсе: драйвер и libLLVM не попадают в процесс
+fn cpu_renderer(
+    event_loop: &ActiveEventLoop,
+    window: &Arc<Window>,
+) -> Result<Renderer, Box<dyn Error>> {
+    let size = window.inner_size();
+    let display = event_loop.owned_display_handle();
+    let size = (size.width, size.height);
+    Ok(Renderer::cpu(display, window.clone(), size)?)
+}
+
 // OpenGL подгружается, только если Vulkan не нашёлся: оба сразу — это лишние
 // ~20 МБ памяти на каждое окно
 fn renderer(
@@ -158,8 +181,8 @@ impl App {
         let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
         window.set_visible(true);
         window.set_ime_allowed(true);
-        let renderer = renderer(event_loop, &window)?;
         let config = self.config.clone();
+        let renderer = chosen_renderer(&config, event_loop, &window)?;
         let fonts = settings::fonts(&config, window.scale_factor())?;
         let proxy = self.proxy.clone();
         let wake = move || drop(proxy.send_event(Wake::Output));

@@ -32,6 +32,7 @@ unicode-bidi = "0.3"
 libc = "0.2"
 winit = "0.30"
 wgpu = "30"
+softbuffer = "0.4"
 fontdb = "0.24"
 pollster = "0.4"
 bytemuck = { version = "1", features = ["derive"] }

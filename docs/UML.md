@@ -90,7 +90,7 @@ classDiagram
     View *-- Held
     Held o-- Terminal
     Session ..> Signals
-    class Renderer { +new() +resize() +draw(term, fonts, scroll) }
+    class Renderer { +new() +cpu() +resize() +prepare(term, fonts, view) +present() }
     class Builder { +build(term, scroll) }
     class Atlas { +get(fonts, key) +clear() }
     class Pipeline { +upload(queue, upload) }
@@ -115,7 +115,7 @@ classDiagram
     Placement --> Picture
     VirtualPlacement --> Picture
     Picture *-- Animation
-    Renderer *-- Textures
+    Gpu *-- Textures
     FontSystem ..> ColrPainter : COLR v0/v1
     class Config { font; theme; padding; cursor; scrollback; shell; keys }
     class Theme { foreground; background; cursor; selection; ansi }
@@ -300,9 +300,13 @@ classDiagram
     View *-- Renderer
     View *-- FontSystem
     Session *-- Pty
-    Renderer *-- Atlas
-    Renderer *-- Pipeline
-    Renderer ..> Builder
+    Renderer *-- Scene
+    Renderer *-- Gpu
+    Renderer *-- Cpu
+    Scene *-- Atlas
+    Cpu ..> Canvas
+    Gpu *-- Pipeline
+    Scene ..> Builder
     Builder --> Atlas
     Builder --> FontSystem
     FontSystem ..> Outline

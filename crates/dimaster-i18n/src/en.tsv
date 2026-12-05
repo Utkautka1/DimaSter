@@ -649,3 +649,4 @@ git reset --hard стирает правки	git reset --hard discards changes
  Рискованная команда ({reason}): Enter — выполнить · Esc — отмена 	 Risky command ({reason}): Enter — run · Esc — cancel 
  Опасная команда ({reason}): y — выполнить · Esc — отмена 	 Dangerous command ({reason}): y — run · Esc — cancel 
 рекурсивное удаление корня, дома или всего здесь	recursive delete of the root, the home folder or everything here
+-- cpu экономит память, но без прозрачности; нужен перезапуск	-- cpu saves memory but has no transparency; restart required

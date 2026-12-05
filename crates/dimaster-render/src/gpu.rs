@@ -8,11 +8,12 @@ use dimaster_font::FontSystem;
 use dimaster_grid::Terminal;
 
 use crate::appearance::Appearance;
-use crate::atlas::Atlas;
-use crate::frame::{Builder, Quad, Viewport};
-use crate::images::Images;
+use crate::cpu::Cpu;
+use crate::frame::{Quad, Viewport};
 use crate::pipeline::Pipeline;
+use crate::scene::Scene;
 use crate::textures::Textures;
+use wgpu::rwh::{HasDisplayHandle, HasWindowHandle};
 
 /// Ошибка инициализации графики.
 #[derive(Debug)]
@@ -30,33 +31,24 @@ impl fmt::Display for RenderError {
 
 impl std::error::Error for RenderError {}
 
-fn fail(error: impl fmt::Display) -> RenderError {
+pub(crate) fn fail(error: impl fmt::Display) -> RenderError {
     RenderError(error.to_string())
 }
 
-/// Рисует терминал в окне.
-pub struct Renderer {
+/// Устройство и поверхность видеокарты.
+struct Gpu {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: Pipeline,
-    atlas: Atlas,
-    look: Appearance,
-    // фон текущего кадра с учётом изменений программы
-    background: u32,
-    quads: Vec<Quad>,
-    images: Images,
-    overlay: Vec<Quad>,
-    // фон кадра: нулевая или одна картинка
-    wallpaper: usize,
     textures: Textures,
     instances: wgpu::Buffer,
 }
 
-impl Renderer {
+impl Gpu {
     /// `target` — окно; wgpu сам выберет Vulkan или запасной OpenGL.
-    pub fn new(
+    fn new(
         instance: wgpu::Instance,
         surface: wgpu::Surface<'static>,
         size: (u32, u32),
@@ -96,58 +88,18 @@ impl Renderer {
     ) -> Self {
         let pipeline = Pipeline::new(&device, config.format);
         let instances = instance_buffer(&device, 4096);
-        let (atlas, quads) = Default::default();
         Self {
             surface,
             device,
             queue,
             config,
             pipeline,
-            atlas,
-            look: Appearance::default(),
-            background: Appearance::default().background,
-            quads,
-            images: Images::default(),
-            overlay: Vec::new(),
-            wallpaper: 0,
             textures: Textures::default(),
             instances,
         }
     }
 
-    pub fn resize(&mut self, width: u32, height: u32) {
-        if width > 0 && height > 0 {
-            self.config.width = width;
-            self.config.height = height;
-            self.surface.configure(&self.device, &self.config);
-        }
-    }
-
-    pub fn set_appearance(&mut self, look: Appearance) {
-        self.look = look;
-    }
-
-    /// Сбрасывает глифы после смены кегля.
-    pub fn reset_glyphs(&mut self) {
-        self.atlas.clear();
-    }
-
-    /// Через сколько перерисовать из-за анимации; `None` — анимаций не видно.
-    pub fn next_frame(&self) -> Option<std::time::Duration> {
-        self.images.next_frame
-    }
-
-    /// Собирает кадр из состояния терминала; после этого он больше не нужен.
-    pub fn prepare(&mut self, term: &Terminal, fonts: &mut FontSystem, view: Viewport<'_>) {
-        self.build(term, fonts, view);
-        if self.atlas.full {
-            log::warn!("{}", t!("Атлас глифов переполнен — очищаем"));
-            self.atlas.clear();
-            self.build(term, fonts, view);
-        }
-        for upload in self.atlas.uploads.drain(..) {
-            self.pipeline.upload(&self.queue, &upload);
-        }
+    fn upload(&mut self, scene: &Scene) {
         let screen = [
             self.config.width as f32,
             self.config.height as f32,
@@ -156,19 +108,19 @@ impl Renderer {
         ];
         self.queue
             .write_buffer(&self.pipeline.screen, 0, bytemuck::cast_slice(&screen));
-        self.write_instances();
+        self.write_instances(scene);
         let (device, queue) = (&self.device, &self.queue);
         self.textures
-            .prepare(device, queue, &self.pipeline, &self.images.quads);
+            .prepare(device, queue, &self.pipeline, &scene.images.quads);
     }
 
     // порядок в буфере: текст, картинки (обои первыми), панели
-    fn write_instances(&mut self) {
-        let images = self.images.quads.iter().map(|i| i.quad);
-        let text = self.quads.iter().copied();
+    fn write_instances(&mut self, scene: &Scene) {
+        let images = scene.images.quads.iter().map(|i| i.quad);
+        let text = scene.quads.iter().copied();
         let all: Vec<Quad> = text
             .chain(images)
-            .chain(self.overlay.iter().copied())
+            .chain(scene.overlay.iter().copied())
             .collect();
         if self.instances.size() < size_of_val(all.as_slice()) as u64 {
             self.instances = instance_buffer(&self.device, all.len().next_power_of_two());
@@ -177,10 +129,15 @@ impl Renderer {
             .write_buffer(&self.instances, 0, bytemuck::cast_slice(&all));
     }
 
-    fn draw_images(&self, pass: &mut wgpu::RenderPass<'_>, which: std::ops::Range<usize>) {
-        let first = self.quads.len();
+    fn draw_images(
+        &self,
+        scene: &Scene,
+        pass: &mut wgpu::RenderPass<'_>,
+        which: std::ops::Range<usize>,
+    ) {
+        let first = scene.quads.len();
         for index in which {
-            if let Some(bindings) = self.textures.get(&self.images.quads[index]) {
+            if let Some(bindings) = self.textures.get(&scene.images.quads[index]) {
                 let at = (first + index) as u32;
                 pass.set_bind_group(0, bindings, &[]);
                 pass.draw(0..4, at..at + 1);
@@ -189,21 +146,19 @@ impl Renderer {
     }
 
     // обои, текст, картинки программ, панели
-    fn draw_layers(&self, pass: &mut wgpu::RenderPass<'_>) {
+    fn draw_layers(&self, scene: &Scene, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_pipeline(&self.pipeline.pipeline);
         pass.set_vertex_buffer(0, self.instances.slice(..));
-        self.draw_images(pass, 0..self.wallpaper);
+        self.draw_images(scene, pass, 0..scene.wallpaper);
         pass.set_bind_group(0, &self.pipeline.bindings, &[]);
-        pass.draw(0..4, 0..self.quads.len() as u32);
-        self.draw_images(pass, self.wallpaper..self.images.quads.len());
-        let start = (self.quads.len() + self.images.quads.len()) as u32;
+        pass.draw(0..4, 0..scene.quads.len() as u32);
+        self.draw_images(scene, pass, scene.wallpaper..scene.images.quads.len());
+        let start = (scene.quads.len() + scene.images.quads.len()) as u32;
         pass.set_bind_group(0, &self.pipeline.bindings, &[]);
-        pass.draw(0..4, start..start + self.overlay.len() as u32);
+        pass.draw(0..4, start..start + scene.overlay.len() as u32);
     }
 
-    /// Показывает собранный кадр; может ждать монитор, поэтому терминал уже
-    /// должен быть отпущен. `false` — кадр пропущен, нужно запросить снова.
-    pub fn present(&mut self) -> bool {
+    fn present(&mut self, scene: &Scene) -> bool {
         use wgpu::CurrentSurfaceTexture as Current;
         let frame = match self.surface.get_current_texture() {
             Current::Success(frame) | Current::Suboptimal(frame) => frame,
@@ -214,40 +169,114 @@ impl Renderer {
             // свёрнутое окно придёт в себя по событию от оконной системы
             _ => return true,
         };
-        self.submit(&frame.texture.create_view(&Default::default()));
+        self.submit(scene, &frame.texture.create_view(&Default::default()));
         self.queue.present(frame);
         true
     }
 
-    fn build(&mut self, term: &Terminal, fonts: &mut FontSystem, view: Viewport<'_>) {
-        let window = [self.config.width as f32, self.config.height as f32];
-        let look = self.look.with_overrides(term.color_overrides());
-        self.background = look.background;
-        let mut builder = Builder {
-            fonts,
-            atlas: &mut self.atlas,
-            quads: &mut self.quads,
-            look: &look,
-            pictures: &mut self.images,
-        };
-        builder.build(term, view);
-        let wallpaper = builder.wallpaper(window);
-        builder.quads = &mut self.overlay;
-        builder.overlay(view.rects, view.labels);
-        self.wallpaper = usize::from(wallpaper.is_some());
-        if let Some(wallpaper) = wallpaper {
-            self.images.quads.insert(0, wallpaper);
+    fn submit(&self, scene: &Scene, view: &wgpu::TextureView) {
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        {
+            let (color, opacity) = (scene.background, scene.look.opacity);
+            let mut pass = begin_pass(&mut encoder, view, color, opacity);
+            self.draw_layers(scene, &mut pass);
+        }
+        self.queue.submit([encoder.finish()]);
+    }
+}
+
+enum Backend {
+    Gpu(Box<Gpu>),
+    Cpu(Cpu),
+}
+
+/// Рисует терминал в окне.
+pub struct Renderer {
+    scene: Scene,
+    backend: Backend,
+}
+
+impl Renderer {
+    /// `target` — окно; wgpu сам выберет Vulkan или запасной OpenGL.
+    pub fn new(
+        instance: wgpu::Instance,
+        surface: wgpu::Surface<'static>,
+        size: (u32, u32),
+    ) -> Result<Self, RenderError> {
+        let gpu = Gpu::new(instance, surface, size)?;
+        Ok(Self::with(Backend::Gpu(Box::new(gpu))))
+    }
+
+    /// Рендер процессором: меньше памяти, но без прозрачности окна.
+    pub fn cpu<D, W>(display: D, window: W, size: (u32, u32)) -> Result<Self, RenderError>
+    where
+        D: HasDisplayHandle + 'static,
+        W: HasWindowHandle + 'static,
+    {
+        Ok(Self::with(Backend::Cpu(Cpu::new(display, window, size)?)))
+    }
+
+    fn with(backend: Backend) -> Self {
+        Self {
+            scene: Scene::default(),
+            backend,
         }
     }
 
-    fn submit(&self, view: &wgpu::TextureView) {
-        let mut encoder = self.device.create_command_encoder(&Default::default());
-        {
-            let (color, opacity) = (self.background, self.look.opacity);
-            let mut pass = begin_pass(&mut encoder, view, color, opacity);
-            self.draw_layers(&mut pass);
+    pub fn resize(&mut self, width: u32, height: u32) {
+        if width == 0 || height == 0 {
+            return;
         }
-        self.queue.submit([encoder.finish()]);
+        match &mut self.backend {
+            Backend::Gpu(gpu) => {
+                gpu.config.width = width;
+                gpu.config.height = height;
+                gpu.surface.configure(&gpu.device, &gpu.config);
+            }
+            Backend::Cpu(cpu) => cpu.size = (width, height),
+        }
+    }
+
+    pub fn set_appearance(&mut self, look: Appearance) {
+        self.scene.look = look;
+    }
+
+    /// Сбрасывает глифы после смены кегля.
+    pub fn reset_glyphs(&mut self) {
+        self.scene.atlas.clear();
+    }
+
+    /// Через сколько перерисовать из-за анимации; `None` — анимаций не видно.
+    pub fn next_frame(&self) -> Option<std::time::Duration> {
+        self.scene.images.next_frame
+    }
+
+    /// Собирает кадр из состояния терминала; после этого он больше не нужен.
+    pub fn prepare(&mut self, term: &Terminal, fonts: &mut FontSystem, view: Viewport<'_>) {
+        let (width, height) = match &self.backend {
+            Backend::Gpu(gpu) => (gpu.config.width, gpu.config.height),
+            Backend::Cpu(cpu) => cpu.size,
+        };
+        let window = [width as f32, height as f32];
+        self.scene.compose(term, fonts, view, window);
+        for upload in self.scene.atlas.uploads.drain(..) {
+            match &mut self.backend {
+                Backend::Gpu(gpu) => gpu.pipeline.upload(&gpu.queue, &upload),
+                Backend::Cpu(cpu) => cpu.upload(&upload),
+            }
+        }
+        if let Backend::Gpu(gpu) = &mut self.backend {
+            gpu.upload(&self.scene);
+        }
+    }
+
+    /// Показывает собранный кадр; может ждать монитор, поэтому терминал уже
+    /// должен быть отпущен. `false` — кадр пропущен, нужно запросить снова.
+    pub fn present(&mut self) -> bool {
+        match &mut self.backend {
+            Backend::Gpu(gpu) => gpu.present(&self.scene),
+            Backend::Cpu(cpu) => cpu.present(&self.scene),
+        }
     }
 }
 

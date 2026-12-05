@@ -589,16 +589,24 @@ fn wrapping(config: &Config) -> String {
     )
 }
 
+fn renderer_line(config: &Config) -> String {
+    let name = if config.cpu_render { "cpu" } else { "gpu" };
+    let note = tr("-- cpu экономит память, но без прозрачности; нужен перезапуск");
+    format!("{note}\n  renderer = \"{name}\",")
+}
+
+#[rustfmt::skip]
 pub(super) fn behavior(config: &Config) -> String {
     let shell = match config.shell.is_empty() {
         true => "-- shell = { \"/usr/bin/fish\" }, -- по умолчанию $SHELL".to_owned(),
         false => format!("shell = {},", list(&config.shell, |w| quote(w))),
     };
     format!(
-        "-- Поведение терминала.\nreturn {{\n  scrollback = {},\n  {shell}\n  {}\n  \
+        "-- Поведение терминала.\nreturn {{\n  {}\n  scrollback = {},\n  {shell}\n  {}\n  \
          rtl = {},\n  term = {},\n{}  -- dimaster ctl: управление окнами из командной строки\n  \
          remote_control = {},\n  -- восстановление пишет вывод терминала на диск, поэтому включается явно\n  \
          session = {{ restore = {}, history_lines = {} }},\n}}\n",
+        renderer_line(config),
         config.scrollback,
         wrapping(config),
         config.rtl,
@@ -612,7 +620,6 @@ pub(super) fn behavior(config: &Config) -> String {
             + &widgets(config)
             + &environment(config),
         config.remote_control,
-        config.restore_session,
-        config.session_history,
+        config.restore_session, config.session_history,
     )
 }
