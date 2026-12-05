@@ -7,18 +7,19 @@ use std::num::NonZeroU32;
 use wgpu::rwh::{HasDisplayHandle, HasWindowHandle};
 
 use crate::atlas::{Upload, atlas_size};
+use crate::damage::{self, Damage};
 use crate::gpu::{RenderError, fail};
 use crate::raster::{Canvas, Texture};
 use crate::scene::Scene;
 
 // softbuffer параметризован типами окна — прячем их за трейтом
 trait Target {
-    fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>)) -> bool;
+    fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool;
 }
 
 impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, W> {
-    fn draw(&mut self, (width, height): (u32, u32), paint: &mut dyn FnMut(Canvas<'_>)) -> bool {
-        let (Some(w), Some(h)) = (NonZeroU32::new(width), NonZeroU32::new(height)) else {
+    fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
+        let (Some(w), Some(h)) = (NonZeroU32::new(size.0), NonZeroU32::new(size.1)) else {
             return true;
         };
         if self.resize(w, h).is_err() {
@@ -27,11 +28,15 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, 
         let Ok(mut buffer) = self.buffer_mut() else {
             return false;
         };
-        paint(Canvas {
+        let age = usize::from(buffer.age());
+        let (width, height) = (size.0 as usize, size.1 as usize);
+        let canvas = Canvas {
             pixels: &mut buffer,
-            width: width as usize,
-            height: height as usize,
-        });
+            width,
+            height,
+            clip: 0..height,
+        };
+        paint(canvas, age);
         buffer.present().is_ok()
     }
 }
@@ -40,6 +45,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, 
 pub(crate) struct Cpu {
     target: Box<dyn Target>,
     atlas: Vec<u8>,
+    damage: Damage,
     pub(crate) size: (u32, u32),
 }
 
@@ -55,6 +61,7 @@ impl Cpu {
         Ok(Self {
             target: Box::new(surface),
             atlas: vec![0; side * side * 4],
+            damage: Damage::default(),
             size,
         })
     }
@@ -68,6 +75,14 @@ impl Cpu {
         }
     }
 
+    // старые буферы другого размера не годятся
+    pub(crate) fn resize(&mut self, size: (u32, u32)) {
+        if self.size != size {
+            self.size = size;
+            self.damage.forget();
+        }
+    }
+
     pub(crate) fn present(&mut self, scene: &Scene) -> bool {
         let side = atlas_size() as usize;
         let atlas = Texture {
@@ -75,17 +90,30 @@ impl Cpu {
             width: side,
             height: side,
         };
-        self.target.draw(self.size, &mut |mut canvas| {
-            paint(&mut canvas, scene, atlas)
-        })
+        let height = self.size.1 as usize;
+        let next = damage::bands(scene, height);
+        let history = &self.damage;
+        let shown = self.target.draw(self.size, &mut |mut canvas, age| {
+            for lines in history.stale(&next, age, height) {
+                canvas.clip = lines;
+                paint(&mut canvas, scene, atlas);
+            }
+        });
+        if shown {
+            self.damage.remember(next);
+        } else {
+            self.damage.forget();
+        }
+        shown
     }
 }
 
 // порядок слоёв как в GPU: обои, текст, картинки программ, панели
 fn paint(canvas: &mut Canvas<'_>, scene: &Scene, atlas: Texture<'_>) {
-    canvas.pixels.fill(scene.background & 0x00ff_ffff);
+    canvas.clear(scene.background);
     images(canvas, scene, 0..scene.wallpaper);
-    scene.quads.iter().for_each(|quad| canvas.quad(quad, atlas));
+    let quads = scene.quads.iter();
+    quads.for_each(|quad| canvas.quad(quad, atlas));
     images(canvas, scene, scene.wallpaper..scene.images.quads.len());
     scene
         .overlay

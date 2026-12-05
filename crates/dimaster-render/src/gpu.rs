@@ -233,7 +233,7 @@ impl Renderer {
                 gpu.config.height = height;
                 gpu.surface.configure(&gpu.device, &gpu.config);
             }
-            Backend::Cpu(cpu) => cpu.size = (width, height),
+            Backend::Cpu(cpu) => cpu.resize((width, height)),
         }
     }
 

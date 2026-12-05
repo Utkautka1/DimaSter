@@ -12,6 +12,8 @@ pub(crate) struct Canvas<'a> {
     pub(crate) pixels: &'a mut [u32],
     pub(crate) width: usize,
     pub(crate) height: usize,
+    /// Строки, в которые разрешено рисовать.
+    pub(crate) clip: std::ops::Range<usize>,
 }
 
 /// Пиксели RGBA: атлас глифов или кадр картинки.
@@ -74,11 +76,22 @@ fn covered(from: f32, len: f32, limit: usize) -> std::ops::Range<usize> {
 }
 
 impl Canvas<'_> {
+    fn lines(&self, quad: &Quad) -> std::ops::Range<usize> {
+        let rows = covered(quad.position[1], quad.size[1], self.height);
+        rows.start.max(self.clip.start)..rows.end.min(self.clip.end)
+    }
+
+    /// Заливает разрешённые строки фоном.
+    pub(crate) fn clear(&mut self, color: u32) {
+        let range = self.clip.start * self.width..self.clip.end * self.width;
+        self.pixels[range].fill(color & 0x00ff_ffff);
+    }
+
     // вызывает `shade` для каждого видимого пикселя с позицией внутри прямоугольника
     fn each(&mut self, quad: &Quad, shade: impl Fn(u32, [f32; 2]) -> u32) {
         let [left, top] = quad.position;
         let columns = covered(left, quad.size[0], self.width);
-        for y in covered(top, quad.size[1], self.height) {
+        for y in self.lines(quad) {
             let local_y = y as f32 + 0.5 - top;
             for x in columns.clone() {
                 let pixel = &mut self.pixels[y * self.width + x];
@@ -121,7 +134,7 @@ impl Canvas<'_> {
     // непрозрачный фон ячеек — самый частый случай, заливаем строками
     fn fill(&mut self, quad: &Quad) {
         let columns = covered(quad.position[0], quad.size[0], self.width);
-        for y in covered(quad.position[1], quad.size[1], self.height) {
+        for y in self.lines(quad) {
             let start = y * self.width;
             self.pixels[start + columns.start..start + columns.end].fill(quad.color & 0x00ff_ffff);
         }
@@ -169,12 +182,26 @@ mod tests {
             pixels: &mut pixels,
             width: 4,
             height: 4,
+            clip: 0..4,
         };
         let mut quad = Quad::solid([2.0, -1.0], [10.0, 2.0], 0x00ff_0000);
         quad.uv = [-1.0, 0.0];
         canvas.quad(&quad, EMPTY);
         assert_eq!(&pixels[..4], &[0, 0, 0x00ff_0000, 0x00ff_0000]);
         assert!(pixels[4..].iter().all(|&p| p == 0));
+    }
+
+    #[test]
+    fn clip_limits_drawn_lines() {
+        let mut pixels = vec![0; 4];
+        let mut canvas = Canvas {
+            pixels: &mut pixels,
+            width: 1,
+            height: 4,
+            clip: 1..3,
+        };
+        canvas.quad(&Quad::solid([0.0, 0.0], [1.0, 4.0], 7), EMPTY);
+        assert_eq!(pixels, [0, 7, 7, 0]);
     }
 
     #[test]

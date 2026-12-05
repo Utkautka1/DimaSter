@@ -9,6 +9,7 @@ mod atlas;
 mod bidi;
 mod cpu;
 mod cursor;
+mod damage;
 mod frame;
 mod gpu;
 mod images;

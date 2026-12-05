@@ -305,6 +305,7 @@ classDiagram
     Renderer *-- Cpu
     Scene *-- Atlas
     Cpu ..> Canvas
+    Cpu *-- Damage
     Gpu *-- Pipeline
     Scene ..> Builder
     Builder --> Atlas

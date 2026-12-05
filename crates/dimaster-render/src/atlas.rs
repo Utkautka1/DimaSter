@@ -42,11 +42,17 @@ pub(crate) struct Atlas {
     pub(crate) uploads: Vec<Upload>,
     /// Место кончилось: кадр нужно собрать заново после очистки.
     pub(crate) full: bool,
+    /// Растёт при каждой очистке: старые координаты больше не действуют.
+    pub(crate) generation: u64,
 }
 
 impl Atlas {
     pub(crate) fn clear(&mut self) {
-        *self = Self::default();
+        let generation = self.generation + 1;
+        *self = Self {
+            generation,
+            ..Self::default()
+        };
     }
 
     pub(crate) fn get(&mut self, fonts: &mut FontSystem, id: GlyphId, cells: u32) -> Option<Slot> {
