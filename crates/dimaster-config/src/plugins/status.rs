@@ -18,6 +18,8 @@ pub struct Segment {
     // скругление подложки в пикселях
     pub radius: u32,
     pub opacity: f32,
+    /// Действие или Lua-callback (`__cb:<id>`, `action:...`, `plugin:...`) по клику.
+    pub click: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -80,6 +82,7 @@ fn plain(text: String) -> Segment {
         right_cap: String::new(),
         radius: 0,
         opacity: 1.0,
+        click: None,
     }
 }
 
@@ -124,6 +127,11 @@ fn caps(table: &Table) -> (String, String) {
 
 fn styled(table: &Table) -> Option<Segment> {
     let (left_cap, right_cap) = caps(table);
+    let click = table
+        .get::<Option<String>>("click")
+        .ok()
+        .flatten()
+        .filter(|s| !s.is_empty());
     Some(Segment {
         color: color(table, "color"),
         background: color(table, "background"),
@@ -131,6 +139,7 @@ fn styled(table: &Table) -> Option<Segment> {
         right_cap,
         radius: pixels(table, "radius", 0),
         opacity: opacity(table),
+        click,
         ..plain(table.get("text").ok()?)
     })
 }

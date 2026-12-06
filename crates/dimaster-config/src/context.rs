@@ -57,7 +57,9 @@ pub(crate) fn guard_lua(lua: &Lua, ms: u64) -> mlua::Result<()> {
     };
     lua.set_global_hook(triggers, move |_, _| {
         if std::time::Instant::now() > deadline {
-            return Err(mlua::Error::runtime(tr("сценарий выполняется слишком долго")));
+            return Err(mlua::Error::runtime(tr(
+                "сценарий выполняется слишком долго",
+            )));
         }
         Ok(mlua::VmState::Continue)
     })

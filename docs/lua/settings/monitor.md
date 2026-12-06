@@ -84,3 +84,44 @@ return {
   },
 }
 ```
+
+## Расширение через `top.lua`
+
+Если создать `~/.config/dimaster/top.lua`, монитор `dimaster top` загружает из него пользовательские хуки:
+
+| Хук | Сигнатура и возврат | Назначение |
+|---|---|---|
+| `columns` | список или `fun(defaults) -> string[]` | переопределить или дополнить колонки таблицы |
+| `filter` | `fun(proc) -> boolean` | вернуть `false`, чтобы скрыть процесс |
+| `format` | `fun(proc, column, value) -> string?` | переопределить текст любой ячейки |
+| `row_style` | `fun(proc) -> string?` | вернуть SGR-код строки (`"1;31"` — жирный красный) |
+| `on_key` | `fun(key, proc) -> string?` | своя клавиша: вернуть действие (`"kill"`, `"pause"`, …) или `"message:текст"` |
+
+Поля `proc`: `pid`, `parent`, `user`, `nice`, `threads`, `memory`, `cpu`, `mem`, `state`, `command`.
+
+```lua
+-- ~/.config/dimaster/top.lua
+local top = {}
+
+function top.filter(proc)
+  return proc.user ~= "nobody"
+end
+
+function top.row_style(proc)
+  if proc.cpu > 80 then return "1;31" end
+end
+
+function top.format(proc, col, val)
+  if col == "command" and proc.threads > 10 then
+    return val .. " (" .. proc.threads .. " thr)"
+  end
+end
+
+function top.on_key(key, proc)
+  if key == "c" and proc then
+    return "message:PID=" .. proc.pid .. " CPU=" .. string.format("%.1f%%", proc.cpu)
+  end
+end
+
+return top
+```

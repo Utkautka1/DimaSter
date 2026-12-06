@@ -114,20 +114,24 @@ impl Canvas {
                     self.paint(sixel, repeat);
                 }
             }
-            // растровые атрибуты задают минимальный размер картинки
-            b'"' => {
-                if let [_, _, width, height] = numbers(data)[..] {
-                    let clamp = |v: u32| (v as usize).min(dimaster_limits::SIXEL_SIDE.size());
-                    let (w, h) = (self.size.0.max(clamp(width)), self.size.1.max(clamp(height)));
-                    if within_sixel_budget(w, h) {
-                        self.size = (w, h);
-                    }
-                }
-            }
+            b'"' => self.raster_size(data),
             b'$' => self.x = 0,
             b'-' => (self.x, self.band) = (0, self.band + 1),
             b'?'..=b'~' => self.paint(byte, 1),
             _ => {}
+        }
+    }
+
+    fn raster_size(&mut self, data: &mut &[u8]) {
+        if let [_, _, width, height] = numbers(data)[..] {
+            let clamp = |v: u32| (v as usize).min(dimaster_limits::SIXEL_SIDE.size());
+            let (w, h) = (
+                self.size.0.max(clamp(width)),
+                self.size.1.max(clamp(height)),
+            );
+            if within_sixel_budget(w, h) {
+                self.size = (w, h);
+            }
         }
     }
 

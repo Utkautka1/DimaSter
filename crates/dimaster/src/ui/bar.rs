@@ -7,8 +7,8 @@ use dimaster_config::{Segment, StatusBar, StatusLine};
 use dimaster_render::{Label, Rect};
 use unicode_width::UnicodeWidthStr;
 
-use crate::ui::overlay::Drawn;
 use crate::app::view::View;
+use crate::ui::overlay::Drawn;
 
 fn cells(segment: &Segment) -> usize {
     let caps = match segment.background {
@@ -155,6 +155,50 @@ impl View {
         }
         out
     }
+
+    /// Проверяет попадание клика по сегменту статусбара с привязанным `on_click`.
+    pub(crate) fn bar_click(&self, x: f64, y: f64) -> Option<String> {
+        if self.status_height() == 0 {
+            return None;
+        }
+        let style = self.status.bar.style;
+        let metrics = self.fonts.metrics();
+        let area = self.bar_box();
+        let inner = area.width.saturating_sub(style.padding.0 * 2);
+        let columns = (inner / metrics.cell_width) as usize;
+        for (index, line) in self.status.bar.rows.iter().enumerate() {
+            let top = area.y + style.padding.1 + index as u32 * (metrics.cell_height + style.gap);
+            if y < f64::from(top) || y >= f64::from(top + metrics.cell_height) {
+                continue;
+            }
+            if let Some(hit) = self.hit_bar_row(area.x + style.padding.0, columns, line, x) {
+                return Some(hit);
+            }
+        }
+        None
+    }
+
+    fn hit_bar_row(&self, start_x: u32, cols: usize, line: &StatusLine, x: f64) -> Option<String> {
+        let cell_w = f64::from(self.fonts.metrics().cell_width);
+        let (left, center, right) = columns(line, cols);
+        let groups = [
+            Some((&line.left, left)),
+            center.map(|c| (&line.center, c)),
+            Some((&line.right, right)),
+        ];
+        for (segments, mut col) in groups.into_iter().flatten() {
+            for seg in segments {
+                let width = cells(seg);
+                let px0 = f64::from(start_x) + col as f64 * cell_w;
+                let px1 = px0 + width as f64 * cell_w;
+                if seg.click.is_some() && x >= px0 && x < px1 {
+                    return seg.click.clone();
+                }
+                col += width;
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
@@ -170,6 +214,7 @@ mod tests {
             right_cap: cap.into(),
             radius: 0,
             opacity: 1.0,
+            click: None,
         }
     }
 

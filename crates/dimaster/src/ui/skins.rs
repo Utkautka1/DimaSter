@@ -6,18 +6,18 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use dimaster_config::{Scene, Style, Theme, skin_literal, skins, style_bar};
+use dimaster_config::{Scene, Theme, skin_literal, skins};
 use dimaster_grid::Picture;
 use dimaster_i18n::{t, tr};
 use unicode_width::UnicodeWidthStr;
 
-use crate::ui::choice::{Choice, choice, choices};
-use crate::storage::history_store::data_dir;
+use crate::app::view::View;
 use crate::modes::skins::{Outcome, Skins};
 use crate::modes::{Mode, Press};
-use crate::ui::overlay::Drawn;
-use crate::app::view::View;
+use crate::storage::history_store::data_dir;
 use crate::storage::settings;
+use crate::ui::choice::{Choice, choice, choices};
+use crate::ui::overlay::Drawn;
 use crate::ui::scenery;
 
 // строки над списком: поиск и стиль
@@ -96,7 +96,7 @@ fn store(name: &str, value: Option<&str>) {
 // имя скина и стиль по номерам витрины; нулевые — «как в настройках»
 fn picked(state: &Skins, skin: usize, look: usize) -> (Option<&str>, Option<Choice>) {
     let name = state.names.get(skin).filter(|_| skin > 0);
-    let look = look.checked_sub(1).and_then(|i| choices().get(i).copied());
+    let look = look.checked_sub(1).and_then(|i| choices().get(i).cloned());
     (name.map(String::as_str), look)
 }
 
@@ -132,22 +132,22 @@ impl View {
 
     /// Фон: свой, нарисованный стилем или картинка из настроек.
     pub(crate) fn wallpaper(&mut self) -> Option<(Arc<Picture>, f32)> {
-        let Some(look) = self.look.style else {
+        let Some(look) = self.look.style.clone() else {
             return settings::wallpaper(&self.config);
         };
         if let Some(photo) = look.photo {
             let loaded = photo.loaded()?;
             return Some((loaded.picture.clone(), loaded.shade));
         }
-        self.painted_scene(look.style)
+        self.painted_scene(look.style.scene(), look.style.shade())
     }
 
     // сцена рисуется из цветов палитры и кэшируется
-    fn painted_scene(&mut self, look: &Style) -> Option<(Arc<Picture>, f32)> {
-        if look.scene == Scene::None {
+    fn painted_scene(&mut self, scene: Scene, shade: u8) -> Option<(Arc<Picture>, f32)> {
+        if scene == Scene::None {
             return None;
         }
-        let (scene, theme) = (look.scene, self.config.theme);
+        let theme = self.config.theme;
         let cached = self.look.picture.as_ref();
         let picture = match cached.filter(|p| p.0 == scene && p.1 == theme) {
             Some(found) => found.2.clone(),
@@ -157,7 +157,7 @@ impl View {
                 picture
             }
         };
-        Some((picture, f32::from(look.shade) / 100.0))
+        Some((picture, f32::from(shade) / 100.0))
     }
 
     /// Строка статуса стиля вместо `statusbar.lua`.
@@ -166,21 +166,52 @@ impl View {
         let source = self
             .look
             .style
-            .map(|s| style_bar(s.style, &self.config.theme));
+            .as_ref()
+            .map(|s| s.style.statusbar_source(&self.config.theme));
         if let Err(e) = plugins.set_bar(source.as_deref()) {
             log::warn!("statusbar: {e}");
+        }
+    }
+
+    /// Переключает скин программно (например, из Lua `dimaster.set_skin`).
+    pub(crate) fn apply_skin(&mut self, skin: Option<&str>) {
+        store("skin", skin);
+        self.apply_look_layers(skin, self.look.style.clone());
+        self.emit("theme", skin.unwrap_or("default"));
+    }
+
+    /// Переключает стиль витрины программно (из Lua `dimaster.set_style`).
+    pub(crate) fn apply_style(&mut self, style_id: Option<&str>) {
+        let look = style_id.and_then(choice);
+        store("style", look.as_ref().map(Choice::id).as_deref());
+        let saved_skin = chosen("skin");
+        self.apply_look_layers(saved_skin.as_deref(), look);
+        self.emit("theme", style_id.unwrap_or("default"));
+    }
+
+    fn apply_look_layers(&mut self, name: Option<&str>, look: Option<Choice>) {
+        let mut stack = layers(name, look.clone());
+        stack.extend(self.hooks.overrides.iter().cloned());
+        if let Ok(config) = settings::read_plain(&stack) {
+            self.look.style = look;
+            self.look.painted = name.is_some() || self.look.style.is_some();
+            self.apply(config);
+            self.apply_style_bar();
+            self.renderer.reset_glyphs();
+            self.render_status();
+            self.window.request_redraw();
         }
     }
 
     // показывает сочетание палитры и стиля целиком
     fn show_look(&mut self, state: &Skins, skin: usize, look: usize) {
         let (name, look) = picked(state, skin, look);
-        let mut stack = layers(name, look);
+        let mut stack = layers(name, look.clone());
         stack.extend(self.hooks.overrides.iter().cloned());
         match settings::read_plain(&stack) {
             Ok(config) => {
                 self.look.style = look;
-                self.look.painted = name.is_some() || look.is_some();
+                self.look.painted = name.is_some() || self.look.style.is_some();
                 self.apply(config);
                 self.apply_style_bar();
                 self.renderer.reset_glyphs();

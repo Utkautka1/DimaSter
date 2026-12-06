@@ -1,8 +1,8 @@
 //! Серия сохранений сливается в одно перечитывание: редакторы пишут файл
 //! несколькими событиями подряд.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 static RUNNING: AtomicBool = AtomicBool::new(false);

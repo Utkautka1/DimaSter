@@ -16,7 +16,10 @@ use std::path::{Path, PathBuf};
 
 const FILES: [(&str, &str); 4] = [
     ("nanorc", include_str!("../../../../assets/shell/nanorc")),
-    ("zsh/.zshenv", include_str!("../../../../assets/shell/zshenv")),
+    (
+        "zsh/.zshenv",
+        include_str!("../../../../assets/shell/zshenv"),
+    ),
     ("bashrc", include_str!("../../../../assets/shell/bashrc")),
     (
         "dimaster.fish",

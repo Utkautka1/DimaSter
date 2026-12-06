@@ -191,7 +191,11 @@ fn home_bin(own: &str) -> io::Result<Bin> {
 }
 
 fn put_all(bin: &Bin, paths: &[String]) -> io::Result<()> {
+    let lua = dimaster_config::ToolsLua::load_default();
     for path in paths {
+        if let Some(tools) = &lua {
+            tools.trash_allow(path).map_err(io::Error::other)?;
+        }
         bin.put(Path::new(path))
             .map_err(|e| io::Error::other(format!("{path}: {e}")))?;
     }

@@ -52,7 +52,10 @@ fn walk_tree(
             stack.extend(below.into_iter().rev().map(|i| (i, depth + 1)));
         }
         // Если гонка в /proc дала цикл родителей, оставшиеся узлы выводим как корни.
-        let Some(&next) = sorted.iter().find(|&&i| children.contains_key(&all[i].parent)) else {
+        let Some(&next) = sorted
+            .iter()
+            .find(|&&i| children.contains_key(&all[i].parent))
+        else {
             break;
         };
         if let Some(group) = children.remove(&all[next].parent) {

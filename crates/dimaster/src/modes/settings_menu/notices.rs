@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 
 use dimaster_i18n::tr;
 
-use crate::ui::overlay::fill;
 use crate::app::view::View;
+use crate::ui::overlay::fill;
 
 impl View {
     /// Показывает текст на `editing.notice_ms`.

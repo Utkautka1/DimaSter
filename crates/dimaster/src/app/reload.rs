@@ -6,8 +6,8 @@ use dimaster_i18n::tr;
 
 use dimaster_grid::SmartOptions;
 
-use crate::storage::settings;
 use crate::app::view::View;
+use crate::storage::settings;
 
 // редактор мог только что обрезать файл и ещё не дописать его
 fn being_written() -> bool {
@@ -37,6 +37,7 @@ impl View {
                 }
                 self.apply_style_bar();
                 self.announce_reload(None);
+                self.emit("reload", "");
             }
             Err(e) => {
                 log::error!("{}", t!("Ошибка конфига: {error}", error = e));
@@ -126,7 +127,7 @@ impl View {
         self.window
             .set_decorations(window.frame() == Decorations::System);
         self.window.set_blur(window.blur);
-        let template = self.look.style.map(|s| s.style.prompt);
+        let template = self.look.style.as_ref().map(|s| s.style.prompt());
         crate::assist::prompt::sync(&self.config, self.look.painted, template);
     }
 

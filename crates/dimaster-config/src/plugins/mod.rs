@@ -6,7 +6,9 @@
 
 mod api;
 mod draw;
+mod effects;
 mod hooks;
+mod snapshot;
 mod status;
 
 use dimaster_i18n::t;
@@ -21,33 +23,11 @@ use mlua::{Function, HookTriggers, Lua, Table, VmState};
 use crate::context;
 
 pub use draw::{Paint, Shape};
+pub use effects::{
+    CellPatch, Effect, InputDecision, KeyDecision, KeyHookEvent, OutputRule, PickItem,
+};
+pub use snapshot::{CellSnapshot, CursorInfo, GridSize, RowSnapshot, Snapshot, ThemeSnapshot};
 pub use status::{BarStyle, Segment, StatusBar, StatusLine};
-
-/// Что плагин может узнать о терминале в момент вызова.
-#[derive(Debug, Default, Clone)]
-pub struct Snapshot {
-    pub title: String,
-    pub cwd: String,
-    pub selection: String,
-    pub screen: String,
-    /// Последние строки истории вместе с экраном; пусто для бара и рисования.
-    pub history: String,
-}
-
-/// Действие, запрошенное плагином.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Effect {
-    Send(String),
-    Notify {
-        title: String,
-        body: String,
-    },
-    Action(String),
-    /// Таблица настроек литералом Lua: накладывается поверх файлов.
-    Set(String),
-    /// Забыть всё, что установили плагины.
-    Reset,
-}
 
 #[derive(Default)]
 struct Shared {
@@ -60,6 +40,9 @@ pub struct Plugins {
     registry: Table,
     shared: Rc<Shared>,
     deadline: Rc<Cell<Instant>>,
+    pub(crate) hot_key_enabled: Cell<bool>,
+    pub(crate) hot_input_enabled: Cell<bool>,
+    pub(crate) hot_cells_enabled: Cell<bool>,
     // интерпретатор должен жить, пока жив реестр
     lua: Lua,
     directory: std::path::PathBuf,
@@ -143,6 +126,22 @@ impl Plugins {
         Ok(info)
     }
 
+    fn sync_hot_hooks(&self) {
+        let (k, i, c) = self.hot_hooks();
+        self.hot_key_enabled.set(k);
+        self.hot_input_enabled.set(i);
+        self.hot_cells_enabled.set(c);
+    }
+
+    fn load_scripts(lua: &Lua, directory: &Path, deadline: &Cell<Instant>) -> Vec<String> {
+        let mut errors = run_scripts(lua, directory, deadline);
+        deadline.set(allowance());
+        errors.extend(run_statusbar(lua, directory).err());
+        deadline.set(allowance());
+        errors.extend(run_draw(lua, directory).err());
+        errors
+    }
+
     /// Возвращает плагины и сообщения о тех, что не загрузились.
     pub fn load(directory: &Path) -> mlua::Result<(Self, Vec<String>)> {
         let lua = Lua::new();
@@ -150,15 +149,34 @@ impl Plugins {
         let (shared, deadline) = (Rc::new(Shared::default()), Rc::new(Cell::new(allowance())));
         limit_time(&lua, deadline.clone())?;
         api::install(&lua, &shared)?;
-        let registry: Table = lua.load(include_str!("prelude.lua")).set_name("prelude").eval()?;
-        let mut errors = run_scripts(&lua, directory, &deadline);
-        deadline.set(allowance());
-        errors.extend(run_statusbar(&lua, directory).err());
-        deadline.set(allowance());
-        errors.extend(run_draw(&lua, directory).err());
+        let registry: Table = lua
+            .load(include_str!("prelude.lua"))
+            .set_name("prelude")
+            .eval()?;
+        let errors = Self::load_scripts(&lua, directory, &deadline);
         let _ = shared.effects.take();
-        let directory = directory.to_path_buf();
-        Ok((Self { registry, shared, deadline, lua, directory }, errors))
+        let plugins = Self::from_parts(registry, shared, deadline, lua, directory);
+        plugins.sync_hot_hooks();
+        Ok((plugins, errors))
+    }
+
+    fn from_parts(
+        registry: Table,
+        shared: Rc<Shared>,
+        deadline: Rc<Cell<Instant>>,
+        lua: Lua,
+        directory: &Path,
+    ) -> Self {
+        Self {
+            registry,
+            shared,
+            deadline,
+            hot_key_enabled: Cell::new(true),
+            hot_input_enabled: Cell::new(true),
+            hot_cells_enabled: Cell::new(true),
+            lua,
+            directory: directory.to_path_buf(),
+        }
     }
 
     /// Заменяет строку статуса сценарием; `None` — вернуть `statusbar.lua`.
@@ -179,10 +197,20 @@ impl Plugins {
         self.deadline.set(allowance());
     }
 
+    pub(crate) fn refresh_hot_budget(&self) {
+        self.deadline
+            .set(Instant::now() + dimaster_limits::PLUGIN_HOT_BUDGET_MS.millis());
+    }
+
     // свежий снимок и новый запас времени перед вызовом Lua
     fn prepare_call(&self, snapshot: Snapshot) {
         *self.shared.snapshot.borrow_mut() = snapshot;
         self.refresh_budget();
+    }
+
+    pub(crate) fn prepare_hot_call(&self, snapshot: Snapshot) {
+        *self.shared.snapshot.borrow_mut() = snapshot;
+        self.refresh_hot_budget();
     }
 
     fn call(&self, method: &str, arguments: impl mlua::IntoLuaMulti, snapshot: Snapshot) {

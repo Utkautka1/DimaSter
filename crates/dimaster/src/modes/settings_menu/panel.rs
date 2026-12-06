@@ -3,10 +3,10 @@
 
 use dimaster_i18n::tr;
 
+use crate::app::view::View;
 use crate::input::binds;
 use crate::modes::Mode;
 use crate::ui::overlay::{Drawn, fill};
-use crate::app::view::View;
 use dimaster_config::Action;
 
 impl View {

@@ -316,6 +316,24 @@ pub static PLUGIN_BUDGET_MS: Limit = Limit::new(
     "больше — медленный плагин подвешивает окно",
 );
 
+pub static PLUGIN_HOT_BUDGET_MS: Limit = Limit::new(
+    "plugin_hot_budget_ms",
+    [5, 1, 100],
+    "больше — горячие хуки ввода/ячеек тормозят ввод и отрисовку",
+);
+
+pub static PLUGIN_CELL_PATCHES: Limit = Limit::new(
+    "plugin_cell_patches",
+    [4096, 64, 65536],
+    "больше — Lua-оверлей может перегрузить сборку кадра",
+);
+
+pub static PLUGIN_OUTPUT_RULES: Limit = Limit::new(
+    "plugin_output_rules",
+    [128, 1, 1024],
+    "больше — большое число правил подсветки вывода замедляет обработку",
+);
+
 pub static PLUGIN_SHAPES: Limit = Limit::new(
     "plugin_shapes",
     [2000, 0, 1000000],
@@ -831,6 +849,9 @@ pub static ALL: &[&Limit] = &[
     &SSH_INCLUDE_DEPTH,
     &PLUGIN_EFFECTS,
     &PLUGIN_BUDGET_MS,
+    &PLUGIN_HOT_BUDGET_MS,
+    &PLUGIN_CELL_PATCHES,
+    &PLUGIN_OUTPUT_RULES,
     &PLUGIN_SHAPES,
     &PLUGIN_POINTS,
     &BAR_ROWS,

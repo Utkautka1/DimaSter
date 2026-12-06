@@ -5,8 +5,8 @@ use dimaster_grid::describe_exit;
 use dimaster_i18n::tr;
 use dimaster_render::Rect;
 
-use crate::ui::overlay::fill;
 use crate::app::view::View;
+use crate::ui::overlay::fill;
 
 impl View {
     /// Полосы для видимых строк неудачных команд, подряд идущие строки склеены.

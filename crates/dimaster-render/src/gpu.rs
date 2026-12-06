@@ -120,7 +120,8 @@ impl Gpu {
     fn write_instances(&mut self, scene: &Scene) {
         self.scratch.clear();
         self.scratch.extend_from_slice(&scene.quads);
-        self.scratch.extend(scene.images.quads.iter().map(|i| i.quad));
+        self.scratch
+            .extend(scene.images.quads.iter().map(|i| i.quad));
         self.scratch.extend_from_slice(&scene.overlay);
         let needed = self.scratch.len().next_power_of_two().max(4096);
         let bytes = size_of_val(self.scratch.as_slice()) as u64;

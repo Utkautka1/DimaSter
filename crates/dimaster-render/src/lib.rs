@@ -27,7 +27,7 @@ mod underline;
 mod wayland;
 
 pub use appearance::{Appearance, CursorLook};
-pub use frame::Viewport;
+pub use frame::{CellOverride, Viewport};
 pub use gpu::{RenderError, Renderer};
 pub use overlay::{Label, Rect, Stroke};
 // приложению нужно создать поверхность окна той же версией wgpu

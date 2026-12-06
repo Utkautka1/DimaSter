@@ -8,8 +8,8 @@ use dimaster_i18n::t;
 use dimaster_render::Rect;
 use winit::window::{CursorIcon, UserAttentionType};
 
-use crate::integration::desktop;
 use crate::app::view::View;
+use crate::integration::desktop;
 
 /// Что окно помнит о звонках.
 #[derive(Debug, Default)]

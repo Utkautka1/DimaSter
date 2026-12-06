@@ -54,4 +54,31 @@ echo city > ~/.local/share/dimaster/backgrounds/rain.style
 
 Shell получает `STARSHIP_CONFIG`, указывающий на копию `~/.local/share/dimaster/starship.toml`. Терминал заменяет в ней все цвета `#rrggbb` на близкие по роли цвета палитры, а ваш файл не меняет. Править приглашение продолжайте в своём файле; изменения попадут в копию после `Ctrl+Shift+,`. Окна, открытые до обновления DimaSter, читают прежний файл.
 
+## Пользовательские стили (`styles/*.lua`)
+
+Создайте файл `~/.config/dimaster/styles/<имя>.lua`, чтобы добавить собственный стиль в витрину (`Ctrl+Shift+K`) и переключать его через `dimaster.set_style("<имя>")`:
+
+```lua
+-- ~/.config/dimaster/styles/amber.lua
+local style = {
+  title = "Янтарь",
+  scene = "waves",     -- blobs | grid | scanlines | waves | sunset | city | petals | none
+  shade = 40,          -- затемнение сцены 0..90
+  settings = {
+    padding = { 28, 22 },
+    cursor = "underline",
+    ui = { panel = { radius = 14 } },
+  },
+  -- необязательно: свой сценарий statusbar для этого стиля
+  statusbar = [[
+    dimaster.statusbar(function(info)
+      return { left = { " " .. info.mode .. " " }, right = { os.date("%H:%M") } }
+    end)
+  ]],
+}
+return style
+```
+
+Можно вернуть и просто таблицу настроек (`padding`, `cursor`, `ui`, `window`…): тогда название возьмётся из имени файла.
+
 Палитры взяты из набора [iTerm2 Color Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) (лицензия MIT).

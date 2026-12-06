@@ -65,11 +65,15 @@ pub fn style(id: &str) -> Option<&'static Style> {
 
 /// Сценарий строки статуса стиля с цветами `theme`.
 pub fn style_bar(style: &Style, theme: &Theme) -> String {
+    style_bar_for(style.id, theme)
+}
+
+pub(crate) fn style_bar_for(id: &str, theme: &Theme) -> String {
     let hex = |color: u32| format!("\"#{color:06x}\"");
     let ansi: Vec<String> = theme.ansi.iter().map(|&c| hex(c)).collect();
     format!(
         "local STYLE = \"{}\"\nlocal THEME = {{ bg = {}, fg = {}, ansi = {{ {} }} }}\n{}",
-        style.id,
+        id,
         hex(theme.background),
         hex(theme.foreground),
         ansi.join(", "),

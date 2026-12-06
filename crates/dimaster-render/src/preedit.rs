@@ -10,7 +10,10 @@ use crate::text::Run;
 fn layout(text: &str, cols: usize) -> (Row, usize) {
     // Запас ширины не даёт однострочному терминалу прокрутить начало длинного текста.
     let wide = cols.max(text.chars().count() * 2).clamp(2, 4096);
-    let mut grid = Terminal::new(Size { rows: 1, cols: wide });
+    let mut grid = Terminal::new(Size {
+        rows: 1,
+        cols: wide,
+    });
     grid.advance(text.replace(char::is_control, "").as_bytes());
     let width = grid.cursor().col.min(cols).max(1);
     (grid.screen().rows()[0].clone(), width)

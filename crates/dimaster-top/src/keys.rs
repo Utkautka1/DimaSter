@@ -143,9 +143,16 @@ fn typing(app: &mut App, key: KeyEvent) {
 
 fn table(app: &mut App, key: KeyEvent) {
     let pressed = key_name(key);
+    if let Some(res) = lua_table_key(app, &pressed) {
+        if let Some(msg) = res.strip_prefix("message:") {
+            app.message = msg.to_owned();
+        } else if !moved(app, &res) {
+            act(app, &res);
+        }
+        return;
+    }
     let found = app.config.keys.iter().find(|k| k.1.contains(&pressed));
     let Some(action) = found.map(|k| k.0.clone()) else {
-        // Esc снимает поиск
         if key.code == KeyCode::Esc {
             app.search.clear();
             app.arrange();
@@ -155,6 +162,12 @@ fn table(app: &mut App, key: KeyEvent) {
     if !moved(app, &action) {
         act(app, &action);
     }
+}
+
+fn lua_table_key(app: &App, pressed: &str) -> Option<String> {
+    let lua = app.lua.as_ref()?;
+    let info = app.current().map(|p| app.proc_info(p));
+    lua.on_key(pressed, info.as_ref())
 }
 
 impl App {

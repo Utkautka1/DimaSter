@@ -6,9 +6,10 @@
 
 Доступно в скрипте:
 
-- `info`: `user`, `host`, `os`, `kernel`, `uptime`, `packages`, `shell`, `desktop`, `session`, `terminal`, `cpu`, `gpu`, `memory`, `disk`. Неизвестное — `nil`.
+- `info`: `user`, `host`, `os`, `kernel`, `uptime`, `packages`, `shell`, `desktop`, `session`, `terminal`, `cpu`, `gpu`, `memory`, `disk`, `arch`, `term`, `lang`. Неизвестное — `nil`.
 - `tr(текст)`: перевод на язык терминала.
-- `color(имя, текст)`: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, `bold`.
+- `color(имя_или_hex, текст)`: ANSI (`black`..`white`, `bright_black`..`bright_white`, `bold`, `dim`, `italic`, `underline`) или truecolor `"#rrggbb"`.
+- `bar(проценты, ширина?)`: текстовый прогресс-бар `[####------]`.
 - `dimaster` — контекст; весь стандартный Lua, включая `io.popen` для своих сведений.
 
 Скрипт возвращает:

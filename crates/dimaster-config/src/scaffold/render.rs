@@ -23,8 +23,8 @@ fn quote(text: &str) -> String {
 }
 
 const LUA_KEYWORDS: [&str; 22] = [
-    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if",
-    "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while",
+    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in",
+    "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while",
 ];
 
 fn lua_key(key: &str) -> String {
@@ -488,7 +488,9 @@ fn listings(t: &crate::Tools) -> String {
 // правка настроек из палитры команд
 fn editing(e: &crate::Editing) -> String {
     let words = |items: &[String]| list(items, |w| quote(w));
-    let labels = list(&e.labels, |l| format!("{} = {}", lua_key(&l.0), quote(&l.1)));
+    let labels = list(&e.labels, |l| {
+        format!("{} = {}", lua_key(&l.0), quote(&l.1))
+    });
     let descriptions = list(&e.descriptions, |d| {
         format!("[{}] = {}", quote(&d.0), quote(&d.1))
     });
@@ -512,13 +514,24 @@ fn editing(e: &crate::Editing) -> String {
     )
 }
 
+fn monitor_tables(m: &crate::Monitor) -> [String; 4] {
+    let words = |items: &[String]| list(items, |w| quote(w));
+    [
+        list(&m.keys, |k| format!("{} = {}", lua_key(&k.0), words(&k.1))),
+        list(&m.colors, |c| {
+            format!("{} = {}", lua_key(&c.0), quote(&c.1))
+        }),
+        list(&m.labels, |l| {
+            format!("{} = {}", lua_key(&l.0), quote(&l.1))
+        }),
+        list(&m.sizes, |s| format!("{} = {}", lua_key(&s.0), s.1)),
+    ]
+}
+
 // монитор процессов
 fn monitor(m: &crate::Monitor) -> String {
     let words = |items: &[String]| list(items, |w| quote(w));
-    let keys = list(&m.keys, |k| format!("{} = {}", lua_key(&k.0), words(&k.1)));
-    let colors = list(&m.colors, |c| format!("{} = {}", lua_key(&c.0), quote(&c.1)));
-    let labels = list(&m.labels, |l| format!("{} = {}", lua_key(&l.0), quote(&l.1)));
-    let sizes = list(&m.sizes, |s| format!("{} = {}", lua_key(&s.0), s.1));
+    let [keys, colors, labels, sizes] = monitor_tables(m);
     let sorts = words(&m.sorts);
     format!(
         "  monitor = {{\n    command = {},\n    interval_ms = {},\n    panels = {},\n    columns = {},\n    sort = {},\n    tree = {},\n    threads = {},\n    signals = {},\n    confirm = {},\n    cpu_columns = {},\n    bar_full = {},\n    bar_empty = {},\n    branch = {},\n    keys = {keys},\n    colors = {colors},\n    labels = {labels},\n    sizes = {sizes},\n    sorts = {sorts},\n  }},\n",

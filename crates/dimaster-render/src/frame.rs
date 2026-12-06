@@ -54,6 +54,22 @@ impl Quad {
     }
 }
 
+/// Переопределение цвета, атрибутов или символа ячейки при сборке кадра.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CellOverride {
+    pub row: usize,
+    pub col: usize,
+    pub len: usize,
+    pub fg: Option<Rgb>,
+    pub bg: Option<Rgb>,
+    pub ch: Option<char>,
+    pub bold: Option<bool>,
+    pub italic: Option<bool>,
+    pub underline: Option<bool>,
+    pub dim: Option<bool>,
+    pub reverse: Option<bool>,
+}
+
 /// Что именно показать из состояния терминала.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Viewport<'a> {
@@ -83,6 +99,8 @@ pub struct Viewport<'a> {
     pub trail: &'a [(f32, f32)],
     /// Полоса прокрутки, свечение рамки.
     pub rects: &'a [Rect],
+    /// Кастомные оверлеи ячеек из Lua (`on_cells` / `output_rules`).
+    pub overrides: &'a [CellOverride],
 }
 
 /// Всё, что нужно для сборки кадра.
@@ -145,13 +163,8 @@ impl Builder<'_> {
             };
             let Some(row) = term.line(line) else { continue };
             let start = self.quads.len();
-            let selection = self.look.selection;
-            self.row(
-                index.max(0) as usize,
-                &row,
-                |col| mark_at(view, line, col, selection),
-                |col| syntax_at(view.syntax, line, col),
-            );
+            let screen_row = usize::try_from(index).ok();
+            self.row(index.max(0) as usize, &row, line, screen_row, view);
             self.move_down(start, index.min(0) as f32, view.offset);
         }
     }
@@ -195,28 +208,51 @@ impl Builder<'_> {
         &mut self,
         index: usize,
         row: &Row,
-        marked: impl Fn(usize) -> Option<Rgb>,
-        syntax: impl Fn(usize) -> Option<Rgb>,
+        line: u64,
+        screen_row: Option<usize>,
+        view: Viewport<'_>,
     ) {
         let order = self.visual_order(&row.cells);
         let mut run = Run::default();
-        for (col, cell) in row.cells.iter().enumerate() {
-            if cell.style.flags.contains(Flags::WIDE_TAIL) {
+        for (col, raw_cell) in row.cells.iter().enumerate() {
+            if raw_cell.style.flags.contains(Flags::WIDE_TAIL) {
                 continue;
             }
             let column = order.as_ref().map_or(col, |o| o[col]);
-            let origin = self.origin(index, column);
-            let (fg, bg) = self.cell_colors(cell, marked(col), syntax(col));
-            self.background(origin, cell, bg);
-            if !cell.style.flags.contains(Flags::HIDDEN) {
-                // значку Nerd Font перед пробелом можно занять и его
-                let icon = matches!(cell.ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}');
-                let roomy = icon && row.cells.get(col + 1).is_some_and(|next| next.ch == ' ');
-                self.text_cell(&mut run, cell, fg, (index, column), roomy);
-                self.lines(origin, cell, fg);
-            }
+            let patch = screen_row.and_then(|r| override_at(view.overrides, r, col));
+            let patched = patch.map(|p| apply_override(raw_cell, p));
+            let cell = patched.as_ref().unwrap_or(raw_cell);
+            let marked = mark_at(view, line, col, self.look.selection);
+            let syntax = syntax_at(view.syntax, line, col);
+            let (mut fg, mut bg) = self.cell_colors(cell, marked, syntax);
+            apply_override_colors(patch, &mut fg, &mut bg);
+            self.draw_cell(
+                &mut run,
+                cell,
+                (index, column),
+                (fg, bg),
+                row.cells.get(col + 1),
+            );
         }
         self.flush(&mut run, index);
+    }
+
+    fn draw_cell(
+        &mut self,
+        run: &mut Run,
+        cell: &Cell,
+        (index, column): (usize, usize),
+        (fg, bg): (Rgb, Rgb),
+        next: Option<&Cell>,
+    ) {
+        let origin = self.origin(index, column);
+        self.background(origin, cell, bg);
+        if !cell.style.flags.contains(Flags::HIDDEN) {
+            let icon = matches!(cell.ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}');
+            let roomy = icon && next.is_some_and(|n| n.ch == ' ');
+            self.text_cell(run, cell, fg, (index, column), roomy);
+            self.lines(origin, cell, fg);
+        }
     }
 
     pub(crate) fn visual_order(&self, cells: &[Cell]) -> Option<Vec<usize>> {
@@ -270,6 +306,46 @@ fn syntax_at(syntax: &[(Span, Rgb)], line: u64, col: usize) -> Option<Rgb> {
         .iter()
         .rfind(|h| h.0.contains(line, col))
         .map(|h| h.1)
+}
+
+fn override_at(overrides: &[CellOverride], row: usize, col: usize) -> Option<CellOverride> {
+    overrides
+        .iter()
+        .rfind(|o| o.row == row && col >= o.col && col < o.col.saturating_add(o.len.max(1)))
+        .copied()
+}
+
+fn set_flag(flags: &mut Flags, flag: Flags, state: Option<bool>) {
+    if let Some(on) = state {
+        flags.set(flag, on);
+    }
+}
+
+fn apply_override(raw: &Cell, patch: CellOverride) -> Cell {
+    let mut cell = raw.clone();
+    if let Some(ch) = patch.ch {
+        cell.ch = ch;
+    }
+    set_flag(&mut cell.style.flags, Flags::BOLD, patch.bold);
+    set_flag(&mut cell.style.flags, Flags::ITALIC, patch.italic);
+    set_flag(&mut cell.style.flags, Flags::DIM, patch.dim);
+    set_flag(&mut cell.style.flags, Flags::INVERSE, patch.reverse);
+    match patch.underline {
+        Some(true) => cell.style.underline = dimaster_grid::Underline::Single,
+        Some(false) => cell.style.underline = dimaster_grid::Underline::None,
+        None => {}
+    }
+    cell
+}
+
+fn apply_override_colors(patch: Option<CellOverride>, fg: &mut Rgb, bg: &mut Rgb) {
+    let Some(p) = patch else { return };
+    if let Some(color) = p.fg {
+        *fg = color;
+    }
+    if let Some(color) = p.bg {
+        *bg = color;
+    }
 }
 
 /// Итоговые цвета текста и фона с учётом INVERSE и DIM.
@@ -391,5 +467,27 @@ mod tests {
         let look = Appearance::default();
         assert_eq!(quads[0].color, look.selection);
         assert!(quads.iter().all(|q| q.color != look.cursor));
+    }
+
+    #[test]
+    fn cell_override_paints_custom_background() {
+        const PATCHES: [CellOverride; 1] = [CellOverride {
+            row: 0,
+            col: 1,
+            len: 2,
+            fg: None,
+            bg: Some(0x123456),
+            ch: None,
+            bold: None,
+            italic: None,
+            underline: None,
+            dim: None,
+            reverse: None,
+        }];
+        let quads = render("\x1b[?25labc", |_| Viewport {
+            overrides: &PATCHES,
+            ..Viewport::default()
+        });
+        assert_eq!(quads.iter().filter(|q| q.color == 0x123456).count(), 2);
     }
 }

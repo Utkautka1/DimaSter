@@ -161,10 +161,7 @@ fn raw_pixels(command: &Pending, data: Vec<u8>, depth: usize) -> Option<Animatio
         && (1..=dimaster_limits::KITTY_IMAGE_SIDE.size()).contains(&height);
     let needed = width.checked_mul(height)?.checked_mul(depth)?;
     let rgba_bytes = width.checked_mul(height)?.checked_mul(4)?;
-    if !sizes
-        || rgba_bytes > dimaster_limits::IMAGE_DECODE_BYTES.size()
-        || data.len() < needed
-    {
+    if !sizes || rgba_bytes > dimaster_limits::IMAGE_DECODE_BYTES.size() || data.len() < needed {
         return None;
     }
     let pixels = data[..needed]

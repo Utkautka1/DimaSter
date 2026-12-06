@@ -15,9 +15,9 @@ use std::thread;
 
 use dimaster_pty::{Pty, WindowSize};
 
+use crate::app::shared::{SharedTerminal, Signals};
 use crate::integration;
 use crate::storage::restore::RESTORE_ENV;
-use crate::app::shared::{SharedTerminal, Signals};
 
 /// Что и как запускать в PTY.
 #[derive(Debug)]

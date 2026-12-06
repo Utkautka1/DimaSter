@@ -4,7 +4,7 @@
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
-use dimaster_config::Files;
+use dimaster_config::{Files, ToolsLua};
 use dimaster_i18n::tr;
 use regex::Regex;
 
@@ -17,17 +17,35 @@ struct Item {
 }
 
 /// Вложенное в порядке дерева; `false` из `visit` останавливает обход.
-fn walk(files: &Files, root: &Path, depth: usize, visit: &mut impl FnMut(Item) -> bool) -> bool {
+fn should_skip(
+    files: &Files,
+    lua: Option<&ToolsLua>,
+    entry: &std::fs::DirEntry,
+    dir: bool,
+) -> bool {
+    let name = entry.file_name().to_string_lossy().into_owned();
+    let hidden = !files.hidden && name.starts_with('.');
+    let path = entry.path();
+    hidden
+        || (dir && files.skip.contains(&name))
+        || lua.is_some_and(|l| l.explore_skip(&path.to_string_lossy(), dir))
+}
+
+fn walk(
+    files: &Files,
+    lua: Option<&ToolsLua>,
+    root: &Path,
+    depth: usize,
+    visit: &mut impl FnMut(Item) -> bool,
+) -> bool {
     let Ok(entries) = std::fs::read_dir(root) else {
         return true;
     };
     let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {
-        let name = entry.file_name().to_string_lossy().into_owned();
         let directory = entry.file_type().is_ok_and(|t| t.is_dir());
-        let hidden = !files.hidden && name.starts_with('.');
-        if hidden || (directory && files.skip.contains(&name)) {
+        if should_skip(files, lua, &entry, directory) {
             continue;
         }
         let path = entry.path();
@@ -36,7 +54,8 @@ fn walk(files: &Files, root: &Path, depth: usize, visit: &mut impl FnMut(Item) -
             depth,
             directory,
         });
-        if !more || (directory && depth < files.depth && !walk(files, &path, depth + 1, visit)) {
+        if !more || (directory && depth < files.depth && !walk(files, lua, &path, depth + 1, visit))
+        {
             return false;
         }
     }
@@ -58,9 +77,9 @@ fn shown(path: &Path) -> String {
 }
 
 /// Пути, чьё имя подходит под шаблон.
-fn names(files: &Files, root: &Path, wanted: &Regex) -> Vec<String> {
+fn names(files: &Files, lua: Option<&ToolsLua>, root: &Path, wanted: &Regex) -> Vec<String> {
     let mut found = Vec::new();
-    walk(files, root, 1, &mut |item| {
+    walk(files, lua, root, 1, &mut |item| {
         let name = item.path.file_name().unwrap_or_default().to_string_lossy();
         if wanted.is_match(&name) {
             let slash = if item.directory { "/" } else { "" };
@@ -99,13 +118,13 @@ fn matches_in(paint: Paint<'_>, path: &Path, wanted: &Regex, found: &mut Vec<Str
     }
 }
 
-fn contents(paint: Paint<'_>, root: &Path, wanted: &Regex) -> Vec<String> {
+fn contents(paint: Paint<'_>, lua: Option<&ToolsLua>, root: &Path, wanted: &Regex) -> Vec<String> {
     let mut found = Vec::new();
     if root.is_file() {
         matches_in(paint, root, wanted, &mut found);
         return found;
     }
-    walk(paint.files, root, 1, &mut |item| {
+    walk(paint.files, lua, root, 1, &mut |item| {
         if !item.directory {
             matches_in(paint, &item.path, wanted, &mut found);
         }
@@ -114,9 +133,9 @@ fn contents(paint: Paint<'_>, root: &Path, wanted: &Regex) -> Vec<String> {
     found
 }
 
-fn tree_lines(paint: Paint<'_>, root: &Path) -> Vec<String> {
+fn tree_lines(paint: Paint<'_>, lua: Option<&ToolsLua>, root: &Path) -> Vec<String> {
     let mut found = vec![paint.apply("directory", &clean(&root.display().to_string()))];
-    walk(paint.files, root, 1, &mut |item| {
+    walk(paint.files, lua, root, 1, &mut |item| {
         let name = item.path.file_name().unwrap_or_default().to_string_lossy();
         let name = match item.directory {
             true => paint.apply("directory", &format!("{}/", clean(&name))),
@@ -145,12 +164,12 @@ fn print(lines: &[String], limit: usize) -> io::Result<()> {
 /// `find шаблон [папка]`, `search шаблон [где]`, `tree [папка]`.
 pub(crate) fn run(files: &Files, command: &str, args: &[String]) -> io::Result<()> {
     let colored = io::stdout().is_terminal();
-    let paint = Paint { files, colored };
+    let (paint, lua) = (Paint { files, colored }, ToolsLua::load_default());
     let place = |index: usize| Path::new(args.get(index).map_or(".", String::as_str));
     let lines = match (command, args.first()) {
-        ("tree", _) => tree_lines(paint, place(0)),
-        ("find", Some(text)) => names(files, place(1), &pattern(text)?),
-        ("search", Some(text)) => contents(paint, place(1), &pattern(text)?),
+        ("tree", _) => tree_lines(paint, lua.as_ref(), place(0)),
+        ("find", Some(text)) => names(files, lua.as_ref(), place(1), &pattern(text)?),
+        ("search", Some(text)) => contents(paint, lua.as_ref(), place(1), &pattern(text)?),
         _ => return Err(io::Error::other(tr("нужно указать, что искать"))),
     };
     print(&lines, files.results)
@@ -172,11 +191,11 @@ mod tests {
             files: &files,
             colored: false,
         };
-        let found = names(&files, &root, &pattern("main").unwrap());
+        let found = names(&files, None, &root, &pattern("main").unwrap());
         assert_eq!(found.len(), 1);
-        let hits = contents(paint, &root, &pattern("two").unwrap());
+        let hits = contents(paint, None, &root, &pattern("two").unwrap());
         assert!(hits.len() == 1 && hits[0].ends_with("Main.rs:2: Two words"));
-        assert_eq!(tree_lines(paint, &root).len(), 3);
+        assert_eq!(tree_lines(paint, None, &root).len(), 3);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

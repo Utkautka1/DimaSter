@@ -14,24 +14,24 @@ use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-use crate::ui::animate::Animator;
-use crate::input::clipboard::{Clipboard, Target};
-use crate::integration::desktop;
-use crate::storage::history_store::AssistStore;
-use crate::input::keymap::KeyState;
-use crate::modes::Mode;
-use crate::ui::notice::Notice;
-use crate::integration::plugin_runtime::Hooks;
-use crate::input::pointer::Pointer;
-use crate::input::select::Selecting;
 use crate::app::session::{Launch, Output, Session};
-use crate::storage::settings;
 use crate::app::shared::{Held, Signals};
 use crate::assist::signals::Ringer;
-use crate::ui::skins::Look;
 use crate::assist::smart::Assist;
 use crate::assist::status::Status;
 use crate::assist::syntax::CommandCache;
+use crate::input::clipboard::{Clipboard, Target};
+use crate::input::keymap::KeyState;
+use crate::input::pointer::Pointer;
+use crate::input::select::Selecting;
+use crate::integration::desktop;
+use crate::integration::plugin_runtime::Hooks;
+use crate::modes::Mode;
+use crate::storage::history_store::AssistStore;
+use crate::storage::settings;
+use crate::ui::animate::Animator;
+use crate::ui::notice::Notice;
+use crate::ui::skins::Look;
 
 // заголовок, каталог и активный экран на прошлом пробуждении
 #[derive(Debug, Default)]
@@ -39,6 +39,8 @@ struct Seen {
     title: String,
     cwd: Option<String>,
     alternate: bool,
+    mode: &'static str,
+    selection: String,
 }
 
 /// Окно, эмулятор и shell.
@@ -318,6 +320,24 @@ impl View {
             search.current = current.min(search.matches.len().saturating_sub(1));
         }
         self.hover_link = None;
+        self.eval_output_hooks();
+    }
+
+    pub(crate) fn sync_mode_selection_events(&mut self) {
+        let mode = self.mode.name();
+        if mode != self.seen.mode {
+            self.seen.mode = mode;
+            self.emit("mode", mode);
+        }
+        let sel = self
+            .selecting
+            .selection
+            .map(|s| self.term.selected_text(s))
+            .unwrap_or_default();
+        if sel != self.seen.selection {
+            self.seen.selection = sel.clone();
+            self.emit("selection", &sel);
+        }
     }
 
     /// Запрашивает кадр, если программа не просила подождать (режим 2026).
@@ -393,7 +413,8 @@ impl View {
             | Mode::Skins(_)
             | Mode::Paste(_)
             | Mode::Rebind(_)
-            | Mode::CloseConfirm => {}
+            | Mode::CloseConfirm
+            | Mode::LuaConfirm { .. } => {}
         }
     }
 
@@ -431,6 +452,7 @@ impl View {
             None => self.start_at = Instant::now() + dimaster_limits::START_SETTLE_MS.millis(),
         }
         self.redraw_canvas();
+        self.emit("resize", &format!("{}x{}", size.cols, size.rows));
         self.window.request_redraw();
     }
 

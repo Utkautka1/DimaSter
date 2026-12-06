@@ -3,11 +3,11 @@
 use dimaster_config::{Action, config_dir};
 use dimaster_i18n::tr;
 
+use crate::app::view::View;
+use crate::input::binds;
 use crate::modes::launch::Command;
 use crate::modes::palette;
 use crate::modes::picker::{Kind, shell_escape};
-use crate::app::view::View;
-use crate::input::binds;
 use crate::storage::config_files;
 
 use super::{columns, palette_items};

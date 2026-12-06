@@ -131,7 +131,14 @@ impl State {
         }
         // Картинки, начавшиеся в истории и свисающие на видимый экран.
         let hist_limit = dimaster_limits::IMAGE_ROWS.size().saturating_sub(row + 1);
-        for (dist, line) in self.screen.history.iter_mut().rev().take(hist_limit).enumerate() {
+        for (dist, line) in self
+            .screen
+            .history
+            .iter_mut()
+            .rev()
+            .take(hist_limit)
+            .enumerate()
+        {
             let below = row + 1 + dist;
             retain_non_overlapping(&mut line.images, below, &columns);
         }

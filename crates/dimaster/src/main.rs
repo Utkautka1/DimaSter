@@ -138,7 +138,9 @@ fn run(args: Vec<String>) -> Result<(), Box<dyn Error>> {
             print_headless(command, &config.term)
         }
         Some((flag, then)) if flag == "--setup" => Ok(app::setup::run(then)?),
-        Some((word, files)) if word == "icat" && !files.is_empty() => Ok(commands::icat::run(files)?),
+        Some((word, files)) if word == "icat" && !files.is_empty() => {
+            Ok(commands::icat::run(files)?)
+        }
         Some((word, host)) if word == "ssh-terminfo" && !host.is_empty() => {
             Ok(integration::terminfo::push_over_ssh(host)?)
         }

@@ -400,10 +400,10 @@ sequenceDiagram
     participant S as zsh / bash / fish
     participant T as Terminal
     participant V as View
-    S->>T: OSC 133;A (приглашение)
-    S->>T: OSC 633;E;команда, 133;C
+    S->>T: OSC 133 A (приглашение)
+    S->>T: OSC 633 E команда, 133 C
     S->>T: вывод
-    S->>T: OSC 133;D;код
+    S->>T: OSC 133 D код
     T->>T: подсказка, снимок вывода
     V->>T: completed_commands()
     V->>V: свечение, уведомление, событие плагинам
@@ -455,13 +455,14 @@ classDiagram
 
 ```mermaid
 flowchart TB
-    main["main.rs"] --> app["app/ (окно, сессия, view)"]
-    main --> commands["commands/ (CLI-утилиты)"]
-    main --> integration["integration/ (shell, host, remote, плагины)"]
-    main --> storage["storage/ (настройки, история, watch)"]
-    app --> ui["ui/ (сцена, виджеты, фото)"]
-    app --> input["input/ (клавиатура, мышь, буфер)"]
-    app --> modes["modes/ (vi, палитра, поиск, лаунчер)"]
-    app --> assist["assist/ (подсказки, датчики, статус)"]
-    assist --> project["project/ (детекторы проектов)"]
+    main["main.rs"] --> app["app — окно, сессия, view"]
+    main --> commands["commands — CLI-утилиты"]
+    main --> integration["integration — shell, host, remote, плагины"]
+    main --> storage["storage — настройки, история, watch"]
+    app --> ui["ui — сцена, виджеты, фото"]
+    app --> input["input — клавиатура, мышь, буфер"]
+    app --> modes["modes — vi, палитра, поиск, лаунчер"]
+    app --> assist["assist — подсказки, датчики, статус"]
+    assist --> project["project — детекторы проектов"]
+    integration ..> dimaster_config["dimaster-config — Plugins, TopLua, ToolsLua, UserStyle"]
 ```

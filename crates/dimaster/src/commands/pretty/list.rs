@@ -4,7 +4,7 @@ use std::io::{self, IsTerminal};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use dimaster_config::Files;
+use dimaster_config::{Files, ToolsLua};
 use unicode_width::UnicodeWidthStr;
 
 use super::{Paint, clean, lookup};
@@ -63,15 +63,29 @@ fn icon<'a>(files: &'a Files, entry: &Entry) -> &'a str {
     found.unwrap_or_default()
 }
 
-// видимый текст без цвета и тот же с цветом: ширина считается по первому
-fn label(paint: Paint<'_>, entry: &Entry) -> (usize, String) {
+fn label(paint: Paint<'_>, entry: &Entry, lua: Option<&ToolsLua>) -> Option<(usize, String)> {
+    let ext = Path::new(&entry.name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default();
+    let hook = lua.map(|l| l.list_entry(&entry.name, entry.kind, entry.size, ext));
+    if hook.as_ref().is_some_and(|h| h.skip) {
+        return None;
+    }
     let slash = if entry.kind == "directory" { "/" } else { "" };
     let name = format!("{}{slash}", clean(&entry.name).replace('\t', " "));
-    let plain = format!("{} {name}", icon(paint.files, entry));
-    (plain.width(), paint.apply(entry.kind, &plain))
+    let default_plain = format!("{} {name}", icon(paint.files, entry));
+    let plain = hook
+        .as_ref()
+        .and_then(|h| h.label.clone())
+        .unwrap_or(default_plain);
+    let styled = match hook.and_then(|h| h.style) {
+        Some(code) if paint.colored && !code.is_empty() => format!("\x1b[{code}m{plain}\x1b[0m"),
+        _ => paint.apply(entry.kind, &plain),
+    };
+    Some((plain.width(), styled))
 }
 
-/// Колонки сверху вниз, как у `ls`.
 fn grid(cells: &[(usize, String)], width: usize, gap: &str) -> Vec<String> {
     let cell = cells.iter().map(|c| c.0).max().unwrap_or(0) + gap.width();
     let columns = (width / cell.max(1)).max(1);
@@ -84,16 +98,21 @@ fn grid(cells: &[(usize, String)], width: usize, gap: &str) -> Vec<String> {
     (0..rows).map(line).collect()
 }
 
-fn lines(paint: Paint<'_>, found: &[Entry], long: bool) -> Vec<String> {
-    let cells: Vec<_> = found.iter().map(|e| label(paint, e)).collect();
+fn lines(paint: Paint<'_>, found: &[Entry], long: bool, lua: Option<&ToolsLua>) -> Vec<String> {
+    let items: Vec<_> = found
+        .iter()
+        .filter_map(|e| label(paint, e, lua).map(|c| (e, c)))
+        .collect();
     if long {
-        let detailed = found.iter().zip(cells).map(|(entry, cell)| {
-            let size = crate::commands::system_tools::human(entry.size);
-            format!("{size:>6}  {}", cell.1)
-        });
-        return detailed.collect();
+        return items
+            .into_iter()
+            .map(|(entry, cell)| {
+                let size = crate::commands::system_tools::human(entry.size);
+                format!("{size:>6}  {}", cell.1)
+            })
+            .collect();
     }
-    // в трубу — по одному имени в строке
+    let cells: Vec<_> = items.into_iter().map(|(_, c)| c).collect();
     match paint.colored {
         true => grid(
             &cells,
@@ -104,8 +123,7 @@ fn lines(paint: Paint<'_>, found: &[Entry], long: bool) -> Vec<String> {
     }
 }
 
-/// `list [-a] [-l] [путь…]`.
-pub(crate) fn run(files: &Files, args: &[String]) -> io::Result<()> {
+fn parse_args(args: &[String]) -> io::Result<(String, Vec<&str>)> {
     let flags: String = args.iter().filter_map(|a| a.strip_prefix('-')).collect();
     if let Some(unknown) = flags.chars().find(|c| !matches!(c, 'a' | 'l')) {
         return Err(io::Error::other(format!("-{unknown}")));
@@ -118,15 +136,21 @@ pub(crate) fn run(files: &Files, args: &[String]) -> io::Result<()> {
     if paths.is_empty() {
         paths.push(".");
     }
+    Ok((flags, paths))
+}
+
+/// `list [-a] [-l] [путь…]`.
+pub(crate) fn run(files: &Files, args: &[String]) -> io::Result<()> {
+    let (flags, paths) = parse_args(args)?;
     let colored = io::stdout().is_terminal();
-    let paint = Paint { files, colored };
+    let (paint, lua) = (Paint { files, colored }, ToolsLua::load_default());
     for path in &paths {
         if paths.len() > 1 {
             println!("{path}:");
         }
         let found = read(Path::new(path), flags.contains('a'))
             .map_err(|e| io::Error::other(format!("{path}: {e}")))?;
-        lines(paint, &found, flags.contains('l'))
+        lines(paint, &found, flags.contains('l'), lua.as_ref())
             .iter()
             .for_each(|l| println!("{l}"));
     }
@@ -151,6 +175,6 @@ mod tests {
             kind: "",
             size: 0,
         };
-        assert!(!label(paint, &evil).1.contains('\x1b'));
+        assert!(!label(paint, &evil, None).unwrap().1.contains('\x1b'));
     }
 }

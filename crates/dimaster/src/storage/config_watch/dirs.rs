@@ -34,7 +34,10 @@ pub(super) fn sync(wanted: &[String]) {
         .cloned()
         .collect();
     for new in &wanted {
-        if !active.contains(new) && new.is_dir() && watcher.watch(new, RecursiveMode::Recursive).is_ok() {
+        if !active.contains(new)
+            && new.is_dir()
+            && watcher.watch(new, RecursiveMode::Recursive).is_ok()
+        {
             active.push(new.clone());
         }
     }

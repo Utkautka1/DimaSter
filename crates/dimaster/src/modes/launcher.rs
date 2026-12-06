@@ -2,11 +2,11 @@
 
 use dimaster_i18n::{t, tr};
 
+use crate::app::view::View;
 use crate::modes::Mode;
 use crate::modes::launch::Command;
 use crate::modes::picker::{Kind, Picker};
 use crate::modes::sources;
-use crate::app::view::View;
 
 impl View {
     // в полноэкранной программе список напечатал бы команду не туда
@@ -16,6 +16,7 @@ impl View {
         }
         self.mode = Mode::Picker(Picker {
             kind,
+            title: String::new(),
             items,
             values,
             query: String::new(),

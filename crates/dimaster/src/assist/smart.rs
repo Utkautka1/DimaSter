@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use dimaster_render::Rect;
 
-use crate::integration::desktop;
 use crate::app::view::View;
+use crate::integration::desktop;
 
 /// Что окно помнит между командами.
 #[derive(Debug, Default)]

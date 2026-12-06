@@ -5,11 +5,11 @@ use dimaster_i18n::tr;
 use winit::event::KeyEvent;
 use winit::keyboard::Key;
 
+use crate::app::view::View;
 use crate::input::binds;
 use crate::input::{is_modifier, key_name, mods};
 use crate::modes::Mode;
 use crate::ui::overlay::fill;
-use crate::app::view::View;
 
 // что сделать с нажатием
 enum Step {

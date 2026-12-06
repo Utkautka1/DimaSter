@@ -7,11 +7,11 @@ use std::time::Duration;
 use dimaster_config::{Shape, StatusBar};
 use unicode_width::UnicodeWidthStr;
 
-use crate::ui::bar;
-use crate::modes::Mode;
-use crate::ui::overlay::{Drawn, fill};
-use crate::assist::sensors::{self, Facts, Target};
 use crate::app::view::View;
+use crate::assist::sensors::{self, Facts, Target};
+use crate::modes::Mode;
+use crate::ui::bar;
+use crate::ui::overlay::{Drawn, fill};
 
 /// Последние данные и готовая строка.
 #[derive(Debug, Default)]
@@ -35,6 +35,7 @@ fn mode_name(mode: &Mode) -> String {
         Mode::Minimap(_) => "КАРТА",
         Mode::Paste(_) => "ВСТАВКА",
         Mode::CloseConfirm => "ВЫХОД",
+        Mode::LuaConfirm { .. } => "ПОДТВЕРЖДЕНИЕ",
         Mode::Rebind(_) => "КЛАВИШИ",
     };
     tr(name)

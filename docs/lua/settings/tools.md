@@ -46,3 +46,34 @@ return {
   },
 }
 ```
+
+## Расширение через `tools.lua`
+
+Файл `~/.config/dimaster/tools.lua` позволяет управлять выводом `list`, `show`, `find`/`search`/`tree` и защитой `trash`:
+
+| Хук | Сигнатура | Назначение |
+|---|---|---|
+| `list_entry` | `fun(entry) -> { label?, style?, skip? }` | `entry = { name, kind, size, ext }`; меняет подпись, SGR-цвет или скрывает запись в `dimaster list` |
+| `show_line` | `fun(path, ext, line_no, text) -> string?` | преобразует строку вывода `dimaster show` |
+| `explore_skip` | `fun(path, is_dir) -> boolean` | пропустить путь в `dimaster find` / `search` / `tree` |
+| `trash_allow` | `fun(path) -> boolean \| string` | вернуть `false` или текст причины, чтобы запретить удаление в `dimaster trash` |
+
+```lua
+-- ~/.config/dimaster/tools.lua
+local tools = {}
+
+function tools.explore_skip(path, is_dir)
+  return is_dir and path:match("/dist$") ~= nil
+end
+
+function tools.trash_allow(path)
+  if path:match("%.env$") then return "Защищённый файл .env" end
+  return true
+end
+
+function tools.list_entry(entry)
+  if entry.ext == "lock" then return { style = "2" } end
+end
+
+return tools
+```

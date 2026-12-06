@@ -80,4 +80,29 @@ pub(crate) enum Mode {
     Minimap(minimap::Minimap),
     Paste(paste::PasteConfirm),
     CloseConfirm,
+    LuaConfirm {
+        id: u64,
+        title: String,
+    },
+}
+
+impl Mode {
+    /// Имя текущего режима для Lua-снимка и события `mode`.
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Search(_) => "search",
+            Self::Vi(_) => "vi",
+            Self::Palette(_) => "palette",
+            Self::Hint(_) => "hint",
+            Self::History(_) => "history",
+            Self::Picker(_) => "picker",
+            Self::Rebind(_) => "rebind",
+            Self::Skins(_) => "skins",
+            Self::Minimap(_) => "minimap",
+            Self::Paste(_) => "paste",
+            Self::CloseConfirm => "close_confirm",
+            Self::LuaConfirm { .. } => "confirm",
+        }
+    }
 }

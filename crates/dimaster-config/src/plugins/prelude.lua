@@ -1,7 +1,22 @@
--- Часть API плагинов, написанная на самом Lua: реестр обработчиков и команд.
+-- Часть API плагинов, написанная на самом Lua: реестр обработчиков, команд и callback'ов.
 -- Ошибка одного плагина записывается в лог и не мешает остальным.
 
 local handlers, commands, order = {}, {}, {}
+local callbacks, next_cb, MAX_CB = {}, 0, 512
+
+local function keep_callback(cb)
+  if type(cb) ~= "function" then return nil end
+  next_cb = next_cb + 1
+  local drop = next_cb - MAX_CB
+  if drop > 0 then callbacks[drop] = nil end
+  callbacks[next_cb] = cb
+  return next_cb
+end
+
+local function guard(what, callback, ...)
+  local ok, problem = pcall(callback, ...)
+  if not ok then dimaster.log(what .. ": " .. tostring(problem)) end
+end
 
 function dimaster.on(event, callback)
   assert(type(callback) == "function", dimaster.tr("dimaster.on: нужна функция"))
@@ -15,19 +30,12 @@ function dimaster.command(name, title, callback)
   commands[name] = { title = title, run = callback }
 end
 
-local function guard(what, callback, ...)
-  local ok, problem = pcall(callback, ...)
-  if not ok then dimaster.log(what .. ": " .. tostring(problem)) end
-end
-
-local statusbar
+local statusbar, drawing
 
 function dimaster.statusbar(callback)
   assert(type(callback) == "function", dimaster.tr("dimaster.statusbar: нужна функция"))
   statusbar = callback
 end
-
-local drawing
 
 function dimaster.draw(callback)
   assert(type(callback) == "function", dimaster.tr("dimaster.draw: нужна функция"))
@@ -36,10 +44,9 @@ end
 
 function dimaster.circle(c)
   return { kind = "rect", x = c.x - c.r, y = c.y - c.r, width = c.r * 2, height = c.r * 2,
-    radius = c.r, color = c.color, opacity = c.opacity }
+    radius = c.r, color = c.color, opacity = c.opacity, on_click = c.on_click }
 end
 
--- ломаная по значениям от 0 до max (по умолчанию — наибольшее из них)
 function dimaster.graph(g)
   local values, top = g.values or {}, g.max or 0
   if not g.max then
@@ -47,7 +54,7 @@ function dimaster.graph(g)
   end
   local function point(i)
     local share = math.min(math.max(values[i] / math.max(top, 1e-9), 0), 1)
-    return g.x + g.width * (i - 1) / (#values - 1), g.y + g.height * (1 - share)
+    return g.x + g.width * (i - 1) / math.max(#values - 1, 1), g.y + g.height * (1 - share)
   end
   local lines = {}
   for i = 2, #values do
@@ -62,7 +69,6 @@ end
 local bound, timers = {}, {}
 local MAX_BOUND, MAX_TIMERS = 128, 16
 
--- нажатие вида "ctrl+shift+e"; вернув false, обработчик отдаёт клавишу дальше
 function dimaster.bind(chord, callback)
   assert(type(chord) == "string" and type(callback) == "function", dimaster.tr("dimaster.bind: нужны клавиша и функция"))
   if #bound < MAX_BOUND then bound[#bound + 1] = { chord = chord, run = callback } end
@@ -70,11 +76,57 @@ end
 
 function dimaster.every(seconds, callback)
   assert(type(seconds) == "number" and type(callback) == "function", dimaster.tr("dimaster.every: нужны секунды и функция"))
-  -- чаще раза в секунду окно не будится
   if #timers < MAX_TIMERS then timers[#timers + 1] = { seconds = math.max(seconds, 1), run = callback } end
 end
 
--- таблица настроек превращается в литерал: так она переживает перезагрузку
+local key_hooks, input_hooks, cell_hooks = {}, {}, {}
+
+function dimaster.on_key(callback)
+  assert(type(callback) == "function", dimaster.tr("dimaster.on_key: нужна функция"))
+  if #key_hooks < 32 then key_hooks[#key_hooks + 1] = callback end
+end
+
+function dimaster.on_input(callback)
+  assert(type(callback) == "function", dimaster.tr("dimaster.on_input: нужна функция"))
+  if #input_hooks < 32 then input_hooks[#input_hooks + 1] = callback end
+end
+
+function dimaster.on_cells(callback)
+  assert(type(callback) == "function", dimaster.tr("dimaster.on_cells: нужна функция"))
+  if #cell_hooks < 16 then cell_hooks[#cell_hooks + 1] = callback end
+end
+
+function dimaster.pick(opts, callback)
+  local title, items = "", opts
+  if type(opts) == "table" and opts.items then
+    title = tostring(opts.title or "")
+    items = opts.items
+    callback = callback or opts.on_select
+  end
+  assert(type(items) == "table", dimaster.tr("dimaster.pick: нужен список"))
+  local id = keep_callback(callback) or 0
+  dimaster.__pick(id, title, items)
+end
+
+function dimaster.prompt(opts, callback)
+  local title, initial = "", ""
+  if type(opts) == "string" then title = opts
+  elseif type(opts) == "table" then
+    title = tostring(opts.title or "")
+    initial = tostring(opts.default or opts.initial or "")
+    callback = callback or opts.on_submit
+  end
+  local id = keep_callback(callback) or 0
+  dimaster.__prompt(id, title, initial)
+end
+
+function dimaster.confirm(opts, callback)
+  local title = type(opts) == "table" and tostring(opts.title or "") or tostring(opts or "")
+  if type(opts) == "table" then callback = callback or opts.on_confirm end
+  local id = keep_callback(callback) or 0
+  dimaster.__confirm(id, title)
+end
+
 local function literal(value, depth)
   local kind = type(value)
   if kind == "string" then return string.format("%q", value) end
@@ -95,6 +147,23 @@ end
 function dimaster.set(settings)
   assert(type(settings) == "table", dimaster.tr("dimaster.set: нужна таблица"))
   dimaster.set_literal(literal(settings, 0))
+end
+
+local function wrap_click(entry)
+  if type(entry) ~= "table" then return entry end
+  local fn = entry.on_click
+  if type(fn) == "function" then
+    local id = keep_callback(fn)
+    entry.click = "__cb:" .. tostring(id)
+  elseif type(fn) == "string" then
+    entry.click = fn
+  end
+  return entry
+end
+
+local function wrap_list(list)
+  if type(list) ~= "table" then return end
+  for _, item in ipairs(list) do wrap_click(item) end
 end
 
 local registry = {}
@@ -125,11 +194,25 @@ function registry.tick(index)
 end
 
 function registry.draw(info)
-  if drawing then return drawing(info) end
+  if not drawing then return end
+  local res = drawing(info)
+  wrap_list(res)
+  return res
 end
 
 function registry.status(info)
-  if statusbar then return statusbar(info) end
+  if not statusbar then return end
+  local res = statusbar(info)
+  if type(res) ~= "table" then return res end
+  for _, side in ipairs({ "left", "center", "right" }) do wrap_list(res[side]) end
+  if type(res.rows) == "table" then
+    for _, row in ipairs(res.rows) do
+      if type(row) == "table" then
+        for _, side in ipairs({ "left", "center", "right" }) do wrap_list(row[side]) end
+      end
+    end
+  end
+  return res
 end
 
 function registry.emit(event, ...)
@@ -141,6 +224,48 @@ end
 function registry.run(name)
   local command = commands[name]
   if command then guard(dimaster.tr("команда ") .. name, command.run) end
+end
+
+function registry.resolve(id, ...)
+  local cb = callbacks[id]
+  if cb then guard("callback " .. tostring(id), cb, ...) end
+end
+
+function registry.key_event(ev)
+  for _, cb in ipairs(key_hooks) do
+    local ok, res = pcall(cb, ev)
+    if not ok then dimaster.log("on_key: " .. tostring(res))
+    elseif res == true or type(res) == "table" then return res end
+  end
+  return false
+end
+
+function registry.input_text(text, source)
+  local cur = text
+  for _, cb in ipairs(input_hooks) do
+    local ok, res = pcall(cb, cur, source)
+    if not ok then dimaster.log("on_input: " .. tostring(res))
+    elseif res == false then return false
+    elseif type(res) == "string" then cur = res end
+  end
+  return cur
+end
+
+function registry.has_hot_hooks()
+  return { #key_hooks > 0, #input_hooks > 0, #cell_hooks > 0 }
+end
+
+function registry.cell_patches(info)
+  if #cell_hooks == 0 then return nil end
+  local out = {}
+  for _, cb in ipairs(cell_hooks) do
+    local ok, res = pcall(cb, info)
+    if not ok then dimaster.log("on_cells: " .. tostring(res))
+    elseif type(res) == "table" then
+      for _, p in ipairs(res) do out[#out + 1] = p end
+    end
+  end
+  return out
 end
 
 function registry.list()

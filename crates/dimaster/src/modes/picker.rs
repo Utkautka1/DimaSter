@@ -23,11 +23,16 @@ pub(crate) enum Kind {
     ConfigFiles,
     /// Действия с их клавишами; `values` — имена действий.
     Binds,
+    /// Пользовательский список выбора из Lua (`dimaster.pick`).
+    LuaPick(u64),
+    /// Запрос строки ввода из Lua (`dimaster.prompt`).
+    LuaPrompt(u64),
 }
 
 #[derive(Debug)]
 pub(crate) struct Picker {
     pub(crate) kind: Kind,
+    pub(crate) title: String,
     pub(crate) items: Vec<String>,
     /// Что стоит за каждой строкой списков SSH, сниппетов и Docker;
     /// для `Fill` — один шаблон.
@@ -56,6 +61,17 @@ pub(crate) enum Outcome {
     Edit {
         path: String,
         command: Command,
+    },
+    /// Возврат выбранного элемента в Lua-callback `dimaster.pick`.
+    LuaPick {
+        id: u64,
+        value: String,
+        label: String,
+    },
+    /// Возврат введённой строки в Lua-callback `dimaster.prompt`.
+    LuaPrompt {
+        id: u64,
+        text: String,
     },
 }
 
@@ -220,22 +236,43 @@ impl Picker {
             Press::Enter { shift } => Some(shift),
             _ => None,
         };
+        if self.kind == Kind::Docker {
+            let (name, up) = self.chosen_value()?.split_once('\t')?;
+            return launch::docker(name, up == "1", press).map(Outcome::Launch);
+        }
+        let shift = enter?;
+        self.special_enter(shift)
+    }
+
+    fn special_enter(&self, shift: bool) -> Option<Outcome> {
         match self.kind {
             Kind::Ssh => {
-                let shift = enter?;
                 let host = self.chosen_value().map(|h| launch::ssh(h, shift));
                 Some(host.map_or(Outcome::Close, Outcome::Launch))
             }
-            Kind::Snippets => enter.map(|_| self.snippet()),
-            Kind::Docker => {
-                let (name, up) = self.chosen_value()?.split_once('\t')?;
-                launch::docker(name, up == "1", press).map(Outcome::Launch)
-            }
-            Kind::Project => enter.map(|shift| self.project(!shift)),
-            Kind::Fill => enter.map(|_| self.filled()),
-            Kind::ConfigFiles => enter.map(|_| self.editing()),
-            Kind::Binds => enter.map(|_| self.rebinding()),
-            Kind::Files | Kind::Dirs | Kind::Complete => None,
+            Kind::Snippets => Some(self.snippet()),
+            Kind::Project => Some(self.project(!shift)),
+            Kind::Fill => Some(self.filled()),
+            Kind::ConfigFiles => Some(self.editing()),
+            Kind::Binds => Some(self.rebinding()),
+            Kind::LuaPick(id) => Some(self.lua_picked(id)),
+            Kind::LuaPrompt(id) => Some(Outcome::LuaPrompt {
+                id,
+                text: self.query.clone(),
+            }),
+            Kind::Files | Kind::Dirs | Kind::Complete | Kind::Docker => None,
+        }
+    }
+
+    fn lua_picked(&self, id: u64) -> Outcome {
+        let Some(label) = self.matches().get(self.selected).copied() else {
+            return Outcome::Close;
+        };
+        let value = self.chosen_value().unwrap_or(label).to_owned();
+        Outcome::LuaPick {
+            id,
+            value,
+            label: label.to_owned(),
         }
     }
 

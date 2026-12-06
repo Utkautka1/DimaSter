@@ -6,9 +6,9 @@ use dimaster_config::{Align, Anchor};
 use dimaster_i18n::tr;
 use unicode_width::UnicodeWidthStr;
 
+use crate::app::view::View;
 use crate::input::clipboard::Target;
 use crate::ui::overlay::{Drawn, fill};
-use crate::app::view::View;
 
 /// Что показывать и до какого момента.
 #[derive(Debug, Default)]

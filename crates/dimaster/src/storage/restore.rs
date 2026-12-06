@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::storage::store::{self, Saved};
 use crate::app::view::View;
+use crate::storage::store::{self, Saved};
 
 /// Переменная, по которой новое окно узнаёт свою сессию.
 pub(crate) const RESTORE_ENV: &str = "DIMASTER_RESTORE";

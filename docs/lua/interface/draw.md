@@ -11,11 +11,11 @@
 | `{ kind = "rect" }` | `x, y, width, height, radius, color, opacity` |
 | `{ kind = "line" }` | `x1, y1, x2, y2, width, color, opacity` |
 | `{ kind = "polygon" }` | `points = { x1, y1, x2, y2, … }` (до 64 точек), `color, opacity` |
-| `{ kind = "text" }` | `x, y, text, color` |
-| `dimaster.circle { }` | `x, y, r, color, opacity` |
+| `{ kind = "text" }` | `x, y, text, color, on_click?` |
+| `dimaster.circle { }` | `x, y, r, color, opacity, on_click?` |
 | `dimaster.graph { }` | `x, y, width, height, values, max, color, line_width` |
 
-Все фигуры лежат под панелями, а тексты рисуются после всех фигур. Не больше 2000 фигур.
+Все фигуры поддерживают необязательное поле `on_click` (`function() ... end` или строка `"action:..."` / `"plugin:..."` / `"send:..."`). Все фигуры лежат под панелями, а тексты рисуются после всех фигур. Не больше 2000 фигур.
 
 ```lua
 local history = {}

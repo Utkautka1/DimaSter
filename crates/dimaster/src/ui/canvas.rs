@@ -3,8 +3,8 @@
 use dimaster_config::{Paint, Shape};
 use dimaster_render::{Label, Rect, Stroke};
 
-use crate::ui::overlay::Drawn;
 use crate::app::view::View;
+use crate::ui::overlay::Drawn;
 
 // многоугольник выше этого окна всё равно не бывает
 const MAX_SPANS: i32 = 4000;
@@ -106,6 +106,12 @@ impl View {
         }
     }
 
+    fn rect_shape(&self, at: (f32, f32), size: (f32, f32), radius: u32, paint: Paint) -> Rect {
+        let (x, y) = self.on_screen(at);
+        let rect = self.painted((x, y, size.0, size.1), paint);
+        Rect { radius, ..rect }
+    }
+
     fn shape(&self, shape: &Shape, out: &mut Drawn) {
         match shape {
             Shape::Rect {
@@ -113,24 +119,32 @@ impl View {
                 size,
                 radius,
                 paint,
+                ..
             } => {
-                let (x, y) = self.on_screen(*at);
-                let rect = self.painted((x, y, size.0, size.1), *paint);
-                out.rects.push(Rect {
-                    radius: *radius,
-                    ..rect
-                });
+                out.rects.push(self.rect_shape(*at, *size, *radius, *paint));
             }
+            Shape::Text {
+                at, text, paint, ..
+            } => {
+                out.labels.push(self.text_shape(*at, text, *paint));
+            }
+            other => self.stroke_or_poly(other, out),
+        }
+    }
+
+    fn stroke_or_poly(&self, shape: &Shape, out: &mut Drawn) {
+        match shape {
             Shape::Line {
                 from,
                 to,
                 width,
                 paint,
+                ..
             } => {
                 out.rects.push(self.line(*from, *to, *width, *paint));
             }
-            Shape::Polygon { points, paint } => self.polygon(points, *paint, out),
-            Shape::Text { at, text, paint } => out.labels.push(self.text_shape(*at, text, *paint)),
+            Shape::Polygon { points, paint, .. } => self.polygon(points, *paint, out),
+            Shape::Rect { .. } | Shape::Text { .. } => {}
         }
     }
 
@@ -163,6 +177,53 @@ impl View {
         let snapshot = self.plugin_snapshot();
         let shapes = self.plugins.as_ref().map(|p| p.draw(&facts, snapshot));
         self.status.canvas = shapes.unwrap_or_default();
+    }
+
+    /// Проверяет клик по фигуре `draw.lua`, у которой задан `on_click`.
+    pub(crate) fn canvas_click(&self, x: f64, y: f64) -> Option<String> {
+        let (px, py) = (x as f32, y as f32);
+        for shape in self.status.canvas.iter().rev() {
+            let Some(click) = shape.click() else { continue };
+            if self.hit_shape(shape, px, py) {
+                return Some(click.to_owned());
+            }
+        }
+        None
+    }
+
+    fn hit_shape(&self, shape: &Shape, px: f32, py: f32) -> bool {
+        match shape {
+            Shape::Rect { at, size, .. } => {
+                let (x0, y0) = self.on_screen(*at);
+                px >= x0 && px <= x0 + size.0.max(0.0) && py >= y0 && py <= y0 + size.1.max(0.0)
+            }
+            Shape::Text { at, text, .. } => {
+                let (x0, y0) = self.on_screen(*at);
+                let m = self.fonts.metrics();
+                let w = text.chars().count() as f32 * m.cell_width as f32;
+                px >= x0 && px <= x0 + w && py >= y0 && py <= y0 + m.cell_height as f32
+            }
+            Shape::Line {
+                from, to, width, ..
+            } => {
+                let ((x1, y1), (x2, y2)) = (self.on_screen(*from), self.on_screen(*to));
+                let pad = (width * 0.5).max(4.0);
+                px >= x1.min(x2) - pad
+                    && px <= x1.max(x2) + pad
+                    && py >= y1.min(y2) - pad
+                    && py <= y1.max(y2) + pad
+            }
+            Shape::Polygon { points, .. } => self.hit_polygon(points, px, py),
+        }
+    }
+
+    fn hit_polygon(&self, points: &[(f32, f32)], px: f32, py: f32) -> bool {
+        let pts: Vec<_> = points.iter().map(|&p| self.on_screen(p)).collect();
+        crossings(&pts, py)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .any(|[a, b]| px >= *a && px <= *b)
     }
 }
 

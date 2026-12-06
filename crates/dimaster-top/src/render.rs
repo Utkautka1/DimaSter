@@ -101,14 +101,25 @@ fn line(app: &App, width: usize, text: impl Fn(&str) -> String) -> String {
 
 fn row(app: &App, index: usize, (process, depth): Row, width: usize) -> String {
     let p = &app.processes[process];
-    let text = line(app, width, |column| value(app, p, column, depth));
+    let info = app.proc_info(p);
+    let text = line(app, width, |column| {
+        let base = value(app, p, column, depth);
+        app.lua
+            .as_ref()
+            .and_then(|l| l.format(&info, column, &base))
+            .unwrap_or(base)
+    });
     match (
         index == app.selected,
         app.tagged.contains(&(p.pid, p.started)),
     ) {
         (true, _) => paint(app, "selected", &text),
         (false, true) => paint(app, "tagged", &text),
-        _ => text,
+        _ => app
+            .lua
+            .as_ref()
+            .and_then(|l| l.row_style(&info))
+            .map_or(text.clone(), |sgr| format!("\x1b[{sgr}m{text}\x1b[0m")),
     }
 }
 

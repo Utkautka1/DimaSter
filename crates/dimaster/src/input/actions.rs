@@ -6,13 +6,13 @@ use dimaster_i18n::t;
 use winit::keyboard::Key;
 use winit::window::Fullscreen;
 
+use crate::app::view::View;
 use crate::input::clipboard::Target;
-use crate::integration::desktop;
 use crate::input::keys;
+use crate::integration::desktop;
 use crate::modes::{
     Mode, Press, hint, history, minimap, palette, paste, picker, press, search, vi,
 };
-use crate::app::view::View;
 
 impl View {
     pub(crate) fn open_search(&mut self) {
@@ -71,6 +71,7 @@ impl View {
             Mode::Minimap(state) => self.minimap_press(state, press),
             Mode::Paste(state) => self.paste_press(state, press),
             Mode::CloseConfirm => self.close_press(press),
+            Mode::LuaConfirm { id, title } => self.lua_confirm_press(id, title, press),
             Mode::Rebind(name) => self.mode = Mode::Rebind(name),
             Mode::Palette(mut state) => match state.press(press) {
                 palette::Outcome::Stay => self.mode = Mode::Palette(state),
@@ -179,6 +180,7 @@ impl View {
         };
         self.mode = Mode::Picker(picker::Picker {
             kind,
+            title: String::new(),
             items,
             values: Vec::new(),
             query: String::new(),
@@ -188,26 +190,54 @@ impl View {
     }
 
     fn picker_press(&mut self, mut state: picker::Picker, press: Press) {
-        match state.press(press) {
+        let outcome = state.press(press);
+        match outcome {
             picker::Outcome::Stay => self.mode = Mode::Picker(state),
+            other => self.picker_outcome(other),
+        }
+    }
+
+    fn picker_outcome(&mut self, outcome: picker::Outcome) {
+        match outcome {
+            picker::Outcome::Stay | picker::Outcome::Close => {}
             picker::Outcome::Insert(path) => self.type_bytes(format!("{path} ").into_bytes()),
             picker::Outcome::Complete { word, choice } => {
                 self.type_bytes(crate::assist::complete::replace(&word, &choice));
             }
             picker::Outcome::ChangeDir(dir) => self.type_bytes(format!("cd {dir}\r").into_bytes()),
-            picker::Outcome::Close => {}
             picker::Outcome::Launch(command) => self.launch(command),
             picker::Outcome::Rebind(name) => self.start_rebind(name),
             picker::Outcome::Edit { path, command } => self.edit_file(&path, command),
-            picker::Outcome::Fill(template) => {
-                self.mode = Mode::Picker(picker::Picker {
-                    kind: picker::Kind::Fill,
-                    items: Vec::new(),
-                    values: vec![template],
-                    query: String::new(),
-                    selected: 0,
-                });
+            picker::Outcome::Fill(template) => self.open_fill(template),
+            picker::Outcome::LuaPick { id, value, label } => {
+                self.resolve_lua_callback(id, Some(&value), Some(&label));
             }
+            picker::Outcome::LuaPrompt { id, text } => {
+                self.resolve_lua_callback(id, Some(&text), None);
+            }
+        }
+    }
+
+    fn open_fill(&mut self, template: String) {
+        self.mode = Mode::Picker(picker::Picker {
+            kind: picker::Kind::Fill,
+            title: String::new(),
+            items: Vec::new(),
+            values: vec![template],
+            query: String::new(),
+            selected: 0,
+        });
+    }
+
+    fn lua_confirm_press(&mut self, id: u64, title: String, press: Press) {
+        match press {
+            Press::Enter { .. } | Press::Char('y' | 'Y' | 'д' | 'Д') => {
+                self.resolve_lua_confirm(id, true);
+            }
+            Press::Escape | Press::Ctrl('c') | Press::Char('n' | 'N' | 'н' | 'Н') => {
+                self.resolve_lua_confirm(id, false);
+            }
+            _ => self.mode = Mode::LuaConfirm { id, title },
         }
     }
 

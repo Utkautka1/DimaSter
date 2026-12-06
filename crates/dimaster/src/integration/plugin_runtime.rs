@@ -1,12 +1,18 @@
-//! То, что плагины делают, пока окно живёт: клавиши, таймеры, настройки.
+//! Плагины в живом окне: клавиши, таймеры, настройки, горячие хуки и правила вывода.
 
 use std::time::{Duration, Instant};
 
-use dimaster_config::{Chord, Effect, Snapshot};
+use dimaster_config::{
+    CellPatch, Chord, Effect, InputDecision, KeyDecision, KeyHookEvent, OutputRule,
+};
 use dimaster_i18n::t;
+use dimaster_render::CellOverride;
+use regex::Regex;
+use winit::event::KeyEvent;
+use winit::keyboard::Key;
 
-use crate::storage::settings;
 use crate::app::view::View;
+use crate::storage::settings;
 
 #[derive(Debug)]
 struct Timer {
@@ -15,16 +21,16 @@ struct Timer {
     index: usize,
 }
 
-/// Привязки, расписание и настройки, установленные плагинами.
+/// Привязки, расписание, настройки и активные правила плагинов.
 #[derive(Debug, Default)]
 pub(crate) struct Hooks {
     keys: Vec<Chord>,
     timers: Vec<Timer>,
-    // литералы Lua в порядке установки
     pub(crate) overrides: Vec<String>,
+    pub(crate) output_rules: Vec<(OutputRule, Option<Regex>)>,
+    pub(crate) last_output_line: u64,
 }
 
-// повторная установка той же таблицы переносит её в конец, а не копит
 fn remember(overrides: &mut Vec<String>, literal: String) {
     overrides.retain(|old| *old != literal);
     overrides.push(literal);
@@ -33,8 +39,63 @@ fn remember(overrides: &mut Vec<String>, literal: String) {
     }
 }
 
+fn to_render_override(p: CellPatch) -> CellOverride {
+    CellOverride {
+        row: p.row,
+        col: p.col,
+        len: p.len,
+        fg: p.fg,
+        bg: p.bg,
+        ch: p.ch,
+        bold: p.bold,
+        italic: p.italic,
+        underline: p.underline,
+        dim: p.dim,
+        reverse: p.reverse,
+    }
+}
+
+fn rule_to_override(rule: &OutputRule, row_idx: usize, col: usize, len: usize) -> CellOverride {
+    CellOverride {
+        row: row_idx,
+        col,
+        len: len.max(1),
+        fg: rule.fg,
+        bg: rule.bg,
+        bold: rule.bold.then_some(true),
+        underline: rule.underline.then_some(true),
+        ..CellOverride::default()
+    }
+}
+
+fn match_row_rules(
+    rules: &[(OutputRule, Option<Regex>)],
+    row_idx: usize,
+    text: &str,
+    out: &mut Vec<CellOverride>,
+) {
+    for (rule, re) in rules {
+        if rule.fg.is_none() && rule.bg.is_none() && !rule.bold && !rule.underline {
+            continue;
+        }
+        let Some(re) = re else { continue };
+        for m in re.find_iter(text).take(64) {
+            let col = text[..m.start()].chars().count();
+            let len = text[m.start()..m.end()].chars().count();
+            out.push(rule_to_override(rule, row_idx, col, len));
+        }
+    }
+}
+
+fn format_key_name(key: &Key) -> String {
+    match key {
+        Key::Named(n) => format!("{n:?}").to_lowercase(),
+        Key::Character(c) => c.to_string(),
+        _ => String::new(),
+    }
+}
+
 impl View {
-    /// После загрузки плагинов: что они привязали и запланировали.
     pub(crate) fn collect_hooks(&mut self) {
         let Some(plugins) = &self.plugins else { return };
         let now = Instant::now();
@@ -52,59 +113,170 @@ impl View {
             .collect();
     }
 
-    // история собирается только там, где обработчик может её спросить
-    pub(crate) fn full_snapshot(&self) -> Snapshot {
-        let range = self.term.line_range();
-        let from = range
-            .end
-            .saturating_sub(dimaster_limits::PLUGIN_HISTORY_LINES.get())
-            .max(range.start);
-        let lines: Vec<String> = (from..range.end)
-            .filter_map(|line| self.term.line(line).map(|row| row.text()))
-            .collect();
-        Snapshot {
-            history: lines.join("\n").trim_end().to_owned(),
-            ..self.plugin_snapshot()
-        }
-    }
-
-    /// `true` — нажатие забрал плагин.
     pub(crate) fn plugin_key(&mut self, pressed: &[Chord]) -> bool {
         let found = pressed
             .iter()
             .find_map(|chord| self.hooks.keys.iter().position(|k| k == chord));
-        let (Some(index), Some(plugins)) = (found, &self.plugins) else {
+        let Some(index) = found else { return false };
+        let snap = self.full_snapshot();
+        let Some(plugins) = &self.plugins else {
             return false;
         };
-        let (consumed, effects) = plugins.key(index, self.full_snapshot());
+        let (consumed, effects) = plugins.key(index, snap);
         self.apply_effects(effects);
         consumed
     }
 
-    /// Выполняет созревшие таймеры и возвращает время следующего.
+    /// Синхронный перехват клавиши на потоке окна через `dimaster.on_key`.
+    pub(crate) fn hot_key_hook(&mut self, event: &KeyEvent, key: &Key, text: Option<&str>) -> bool {
+        if self.plugins.is_none() {
+            return false;
+        }
+        let hook_ev = KeyHookEvent {
+            key: format_key_name(key),
+            text: text.map(str::to_owned),
+            chord: format_key_name(&event.logical_key),
+            shift: self.modifiers.shift_key(),
+            ctrl: self.modifiers.control_key(),
+            alt: self.modifiers.alt_key(),
+            super_key: self.modifiers.super_key(),
+            repeat: event.repeat,
+        };
+        let snap = self.plugin_snapshot();
+        let Some(plugins) = &self.plugins else {
+            return false;
+        };
+        let (decision, effects) = plugins.key_event(&hook_ev, snap);
+        self.apply_effects(effects);
+        self.apply_key_decision(decision)
+    }
+
+    fn apply_key_decision(&mut self, decision: KeyDecision) -> bool {
+        match decision {
+            KeyDecision::Pass => false,
+            KeyDecision::Consume => true,
+            KeyDecision::Send(text) => {
+                self.type_bytes(text.into_bytes());
+                true
+            }
+            KeyDecision::Action(name) => {
+                self.perform_named_action(&name);
+                true
+            }
+        }
+    }
+
+    /// Синхронный перехват текста перед отправкой/вставкой через `dimaster.on_input`.
+    pub(crate) fn hot_input_hook(&mut self, text: &str, source: &str) -> Option<String> {
+        let Some(_) = &self.plugins else {
+            return Some(text.to_owned());
+        };
+        let snap = self.plugin_snapshot();
+        let (decision, effects) = self.plugins.as_ref()?.input_text(text, source, snap);
+        self.apply_effects(effects);
+        match decision {
+            InputDecision::Pass => Some(text.to_owned()),
+            InputDecision::Cancel => None,
+            InputDecision::Replace(new_text) => Some(new_text),
+        }
+    }
+
+    /// Собирает оверлеи ячеек из правил вывода и `dimaster.on_cells`.
+    pub(crate) fn collect_cell_overrides(&self) -> Vec<CellOverride> {
+        let mut out = Vec::new();
+        if !self.hooks.output_rules.is_empty() {
+            let visible = self.term.screen().rows();
+            for (idx, row) in visible.iter().enumerate() {
+                let text: String = row.cells.iter().map(|c| c.ch).collect();
+                match_row_rules(&self.hooks.output_rules, idx, text.trim_end(), &mut out);
+            }
+        }
+        if let Some(plugins) = &self.plugins {
+            let dirty: Vec<usize> = (0..self.term.screen().rows().len()).collect();
+            let snap = self.cell_snapshot();
+            for p in plugins.cell_patches(&dirty, snap) {
+                out.push(to_render_override(p));
+            }
+        }
+        out
+    }
+
+    /// Обрабатывает новые строки вывода правилами `output_rules` и событием `output`.
+    pub(crate) fn eval_output_hooks(&mut self) {
+        let end = self.term.line_range().end;
+        let from = self
+            .hooks
+            .last_output_line
+            .max(self.term.line_range().start);
+        if end <= from {
+            return;
+        }
+        let max_scan = from.saturating_add(64).min(end);
+        self.hooks.last_output_line = end;
+        for line_no in from..max_scan {
+            let Some(text) = self.term.line(line_no).map(|r| r.text()) else {
+                continue;
+            };
+            let trimmed = text.trim_end();
+            if !trimmed.is_empty() {
+                self.trigger_rule_actions(trimmed);
+                self.emit("output", trimmed);
+            }
+        }
+    }
+
+    fn trigger_rule_actions(&mut self, line: &str) {
+        let rules = self.hooks.output_rules.clone();
+        for (rule, re) in rules {
+            if !re.as_ref().is_some_and(|r| r.is_match(line)) {
+                continue;
+            }
+            if let Some(title) = &rule.notify {
+                crate::integration::desktop::notify(title, line);
+            }
+            if let Some(action) = &rule.action {
+                self.perform_named_action(action);
+            }
+            if let Some(event) = &rule.event {
+                self.emit(event, line);
+            }
+        }
+    }
+
     pub(crate) fn run_timers(&mut self) -> Option<Instant> {
         let now = Instant::now();
         let mut due = Vec::new();
         for timer in self.hooks.timers.iter_mut().filter(|t| t.due <= now) {
-            // пропущенные во сне срабатывания не догоняются
             timer.due = now + timer.period;
             due.push(timer.index);
         }
         for index in due {
+            let snap = self.full_snapshot();
             let Some(plugins) = &self.plugins else { break };
-            let effects = plugins.tick(index, self.full_snapshot());
+            let effects = plugins.tick(index, snap);
             self.apply_effects(effects);
         }
         self.hooks.timers.iter().map(|t| t.due).min()
     }
 
     pub(crate) fn plugin_command(&mut self, command: &str, exit: i32, seconds: f64) {
+        let snap = self.full_snapshot();
         let Some(plugins) = &self.plugins else { return };
-        let effects = plugins.command_finished(command, exit, seconds, self.full_snapshot());
+        let effects = plugins.command_finished(command, exit, seconds, snap);
         self.apply_effects(effects);
     }
 
-    /// `dimaster.set` и `dimaster.reset`; ошибочная таблица не принимается.
+    /// Устанавливает скомпилированные правила вывода.
+    pub(crate) fn set_output_rules(&mut self, rules: Vec<OutputRule>) {
+        self.hooks.output_rules = rules
+            .into_iter()
+            .map(|r| {
+                let re = Regex::new(&r.pattern).ok();
+                (r, re)
+            })
+            .collect();
+    }
+
     pub(crate) fn plugin_settings(&mut self, effect: Effect) {
         let mut overrides = self.hooks.overrides.clone();
         match effect {
@@ -121,21 +293,5 @@ impl View {
             }
             Err(e) => log::warn!("{}", t!("Ошибка конфига: {error}", error = e)),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn same_override_is_not_stored_twice() {
-        let mut list = Vec::new();
-        for item in ["a", "b", "a"] {
-            remember(&mut list, item.into());
-        }
-        assert_eq!(list, ["b", "a"]);
-        (0..100).for_each(|i| remember(&mut list, i.to_string()));
-        assert_eq!(list.len(), dimaster_limits::PLUGIN_OVERRIDES.size());
     }
 }

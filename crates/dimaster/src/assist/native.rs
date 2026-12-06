@@ -6,9 +6,9 @@
 
 use winit::keyboard::Key;
 
+use crate::app::view::View;
 use crate::assist::complete;
 use crate::modes::{Mode, picker};
-use crate::app::view::View;
 
 // Ctrl+E, Ctrl+U: строку целиком очищают readline, zle и fish
 const CLEAR_LINE: &[u8] = b"\x05\x15";
@@ -58,7 +58,9 @@ impl View {
     fn past_commands(&self, prefix: &str) -> Vec<String> {
         let live: Vec<String> = self.term.commands().map(|c| c.command.clone()).collect();
         let mut older = match self.config.native.shell_history {
-            true => crate::storage::shell_history::read(&crate::storage::settings::shell(&self.config)[0]),
+            true => crate::storage::shell_history::read(
+                &crate::storage::settings::shell(&self.config)[0],
+            ),
             false => Vec::new(),
         };
         older.extend(live);
@@ -106,6 +108,7 @@ impl View {
         }
         self.mode = Mode::Picker(picker::Picker {
             kind: picker::Kind::Complete,
+            title: String::new(),
             items: found.items,
             values: vec![found.word],
             query: String::new(),

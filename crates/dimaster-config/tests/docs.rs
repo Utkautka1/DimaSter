@@ -109,3 +109,50 @@ fn settings_examples_load() {
     }
     assert!(checked > 20, "проверено примеров: {checked}");
 }
+
+#[test]
+fn every_limit_is_documented() {
+    let docs = docs();
+    for limit in dimaster_limits::ALL {
+        assert!(
+            docs.contains(limit.name),
+            "не описан предел: {}",
+            limit.name
+        );
+    }
+}
+
+const LUA_TOKENS: &[&str] = &[
+    "dimaster.on_key",
+    "dimaster.on_input",
+    "dimaster.on_cells",
+    "dimaster.pick",
+    "dimaster.prompt",
+    "dimaster.confirm",
+    "dimaster.copy",
+    "dimaster.scroll_by",
+    "dimaster.notice",
+    "dimaster.set_skin",
+    "dimaster.set_style",
+    "dimaster.open_window",
+    "dimaster.close",
+    "dimaster.output_rules",
+    "dimaster.row",
+    "dimaster.cell",
+    "dimaster.cursor",
+    "dimaster.size",
+    "dimaster.theme",
+    "dimaster.env",
+    "on_click",
+    "top.lua",
+    "tools.lua",
+    "styles/*.lua",
+];
+
+#[test]
+fn lua_api_and_extensions_are_documented() {
+    let docs = docs();
+    for token in LUA_TOKENS {
+        assert!(docs.contains(token), "не описан API: {token}");
+    }
+}

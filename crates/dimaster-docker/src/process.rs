@@ -61,7 +61,11 @@ fn finish(child: &mut Child, limit: Duration) -> Result<String, String> {
         true => Ok(text),
         false => {
             let left = deadline.saturating_duration_since(Instant::now());
-            Err(errors.recv_timeout(left).unwrap_or_default().trim().to_owned())
+            Err(errors
+                .recv_timeout(left)
+                .unwrap_or_default()
+                .trim()
+                .to_owned())
         }
     }
 }

@@ -83,11 +83,15 @@ impl Database {
         match self.stored(&table, columns, true) {
             Ok(Some(rows)) => Ok(rows),
             Ok(None) => {
-                let _ = self.connection.execute(&format!("DROP TABLE IF EXISTS {table}"), []);
+                let _ = self
+                    .connection
+                    .execute(&format!("DROP TABLE IF EXISTS {table}"), []);
                 Err(DataError::Empty)
             }
             Err(e) => {
-                let _ = self.connection.execute(&format!("DROP TABLE IF EXISTS {table}"), []);
+                let _ = self
+                    .connection
+                    .execute(&format!("DROP TABLE IF EXISTS {table}"), []);
                 Err(e)
             }
         }

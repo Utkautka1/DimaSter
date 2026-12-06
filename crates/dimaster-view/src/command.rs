@@ -14,7 +14,10 @@ use crate::sheet::Sheet;
 // `_` в запросе — то, что сейчас на экране
 fn query(current: &str, sql: &str) -> String {
     let sql = sql.trim().trim_end_matches(';');
-    if sql.get(..6).is_some_and(|w| w.eq_ignore_ascii_case("select")) {
+    if sql
+        .get(..6)
+        .is_some_and(|w| w.eq_ignore_ascii_case("select"))
+    {
         return format!("WITH _ AS ({current}) {sql}");
     }
     if let Some(rest) = sql.get(..4).filter(|w| w.eq_ignore_ascii_case("with"))

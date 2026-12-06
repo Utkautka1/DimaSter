@@ -16,7 +16,11 @@ macro_rules! built_in {
         BuiltIn {
             name: $name,
             picture: include_bytes!(concat!("../../../../../assets/backgrounds/", $name, ".jpg")),
-            style: include_str!(concat!("../../../../../assets/backgrounds/", $name, ".style")),
+            style: include_str!(concat!(
+                "../../../../../assets/backgrounds/",
+                $name,
+                ".style"
+            )),
         }
     };
 }

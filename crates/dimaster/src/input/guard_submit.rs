@@ -1,8 +1,8 @@
 //! Команда, набранная руками (или вызванная из истории), проверяется по тем
 //! же правилам `paste_guard` при `Enter`: подтверждение до выполнения.
 
-use crate::modes::{Mode, paste::PasteConfirm};
 use crate::app::view::View;
+use crate::modes::{Mode, paste::PasteConfirm};
 
 impl View {
     /// `true` — `Enter` перехвачен: показано подтверждение, строка не отправлена.

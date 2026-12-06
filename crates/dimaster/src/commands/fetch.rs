@@ -190,6 +190,10 @@ fn hardware() -> Facts {
         ("gpu", gpu()),
         ("memory", read("/proc/meminfo").and_then(|s| memory(&s))),
         ("disk", disk()),
+        ("user", env("USER")),
+        ("arch", Some(std::env::consts::ARCH.to_owned())),
+        ("term", env("TERM")),
+        ("lang", env("LANG")),
     ]
 }
 

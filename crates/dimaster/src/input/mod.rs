@@ -20,10 +20,10 @@ use winit::event::KeyEvent;
 use winit::keyboard::{Key, KeyCode, KeyLocation, ModifiersState, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
+use crate::app::view::View;
 use crate::input::clipboard::Target;
 use crate::input::keymap::{Found, variants};
 use crate::storage::restore::open_window;
-use crate::app::view::View;
 
 // порядок совпадает с алфавитом в latin_letter
 const LETTER_KEYS: [KeyCode; 26] = {
@@ -112,27 +112,44 @@ impl View {
         if matches!(key, Key::Named(NamedKey::Enter)) && self.guard_submit() {
             return;
         }
+        if self.hot_key_hook(event, key, text) {
+            return self.render_status();
+        }
         let bytes = self
             .assist_bytes(key, text)
             .or_else(|| self.program_bytes(event, key, text));
-        let physical = physical_name(event.physical_key);
-        if let Some(name) = key_name(key).filter(|_| !is_modifier(key)) {
-            let pressed = variants(&physical, &name, mods(self.modifiers));
-            // плагины спрашиваются раньше обычных привязок и могут пропустить
-            if self.plugin_key(&pressed)
-                || self.bound_key(pressed, bytes.clone().unwrap_or_default())
-            {
-                return self.render_status();
-            }
+        if self.try_bound_key(event, key, &bytes) {
+            return self.render_status();
         }
         match bytes {
-            Some(bytes) => {
-                // Enter начинает новую строку, остальное — набранный текст
-                self.assist.typed = !matches!(key, Key::Named(NamedKey::Enter));
-                self.type_bytes(bytes);
-            }
+            Some(bytes) => self.send_typed(key, text, bytes),
             None => self.maybe_double_alt(key),
         }
+    }
+
+    fn try_bound_key(&mut self, event: &KeyEvent, key: &Key, bytes: &Option<Vec<u8>>) -> bool {
+        let physical = physical_name(event.physical_key);
+        let Some(name) = key_name(key).filter(|_| !is_modifier(key)) else {
+            return false;
+        };
+        let pressed = variants(&physical, &name, mods(self.modifiers));
+        self.plugin_key(&pressed) || self.bound_key(pressed, bytes.clone().unwrap_or_default())
+    }
+
+    fn send_typed(&mut self, key: &Key, text: Option<&str>, bytes: Vec<u8>) {
+        self.assist.typed = !matches!(key, Key::Named(NamedKey::Enter));
+        let plain = text.filter(|t| {
+            !t.is_empty() && !self.modifiers.control_key() && !self.modifiers.alt_key()
+        });
+        if let Some(txt) = plain
+            && bytes == txt.as_bytes()
+        {
+            if let Some(out) = self.hot_input_hook(txt, "key") {
+                self.type_bytes(out.into_bytes());
+            }
+            return;
+        }
+        self.type_bytes(bytes);
     }
 
     fn assist_bytes(&mut self, key: &Key, text: Option<&str>) -> Option<Vec<u8>> {

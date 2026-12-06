@@ -4,7 +4,7 @@
 use std::io::{self, IsTerminal, Write};
 use std::path::Path;
 
-use dimaster_config::Files;
+use dimaster_config::{Files, ToolsLua};
 use dimaster_i18n::{tr, trf};
 
 use super::{Paint, clean, markup, syntax};
@@ -57,7 +57,7 @@ fn render(paint: Paint<'_>, text: &str, extension: &str) -> Vec<String> {
     }
 }
 
-fn one(paint: Paint<'_>, path: &str) -> io::Result<()> {
+fn one(paint: Paint<'_>, path: &str, lua: Option<&ToolsLua>) -> io::Result<()> {
     let data = read(paint.files, path)?;
     if !paint.colored {
         return io::stdout().write_all(&data);
@@ -65,22 +65,30 @@ fn one(paint: Paint<'_>, path: &str) -> io::Result<()> {
     if data.contains(&0) {
         return Err(io::Error::other(tr("двоичный файл не показывается")));
     }
-    let extension = Path::new(path).extension().and_then(|e| e.to_str());
-    let extension = extension.map(str::to_lowercase).unwrap_or_default();
+    let ext = Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_lowercase)
+        .unwrap_or_default();
     let mut out = io::stdout().lock();
-    let lines = render(paint, &String::from_utf8_lossy(&data), &extension);
-    lines.iter().try_for_each(|line| writeln!(out, "{line}"))
+    let lines = render(paint, &String::from_utf8_lossy(&data), &ext);
+    for (idx, line) in lines.into_iter().enumerate() {
+        let final_line = lua
+            .and_then(|l| l.show_line(path, &ext, idx, &line))
+            .unwrap_or(line);
+        writeln!(out, "{final_line}")?;
+    }
+    Ok(())
 }
 
 pub(crate) fn run(files: &Files, paths: &[String]) -> io::Result<()> {
     let colored = io::stdout().is_terminal();
-    let paint = Paint { files, colored };
+    let (paint, lua) = (Paint { files, colored }, ToolsLua::load_default());
     for path in paths {
         if colored && paths.len() > 1 {
             println!("{}", paint.apply("heading", &clean(path)));
         }
-        match one(paint, path) {
-            // `show файл | head` закрывает трубу раньше — это не ошибка
+        match one(paint, path, lua.as_ref()) {
             Err(e) if e.kind() == io::ErrorKind::BrokenPipe => return Ok(()),
             done => done.map_err(|e| io::Error::other(format!("{path}: {e}")))?,
         }

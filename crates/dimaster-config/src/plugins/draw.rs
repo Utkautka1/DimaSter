@@ -26,22 +26,38 @@ pub enum Shape {
         size: (f32, f32),
         radius: u32,
         paint: Paint,
+        click: Option<String>,
     },
     Line {
         from: (f32, f32),
         to: (f32, f32),
         width: f32,
         paint: Paint,
+        click: Option<String>,
     },
     Polygon {
         points: Vec<(f32, f32)>,
         paint: Paint,
+        click: Option<String>,
     },
     Text {
         at: (f32, f32),
         text: String,
         paint: Paint,
+        click: Option<String>,
     },
+}
+
+impl Shape {
+    /// Действие или Lua-callback при клике по фигуре.
+    pub fn click(&self) -> Option<&str> {
+        match self {
+            Self::Rect { click, .. }
+            | Self::Line { click, .. }
+            | Self::Polygon { click, .. }
+            | Self::Text { click, .. } => click.as_deref(),
+        }
+    }
 }
 
 fn number(table: &Table, key: &str, default: f32) -> f32 {
@@ -78,34 +94,47 @@ fn points(table: &Table) -> Vec<(f32, f32)> {
         .collect()
 }
 
-fn line(table: &Table, paint: Paint) -> Shape {
+fn line(table: &Table, paint: Paint, click: Option<String>) -> Shape {
     Shape::Line {
         from: pair(table, "x1", "y1"),
         to: pair(table, "x2", "y2"),
         width: number(table, "width", 1.0).clamp(1.0, 200.0),
         paint,
+        click,
+    }
+}
+
+fn rect_shape(table: &Table, paint: Paint, click: Option<String>) -> Shape {
+    Shape::Rect {
+        at: pair(table, "x", "y"),
+        size: pair(table, "width", "height"),
+        radius: number(table, "radius", 0.0).max(0.0) as u32,
+        paint,
+        click,
     }
 }
 
 fn shape(table: &Table) -> Option<Shape> {
     let kind: String = table.get("kind").ok()?;
     let paint = paint(table);
+    let click = table
+        .get::<Option<String>>("click")
+        .ok()
+        .flatten()
+        .filter(|s| !s.is_empty());
     Some(match kind.as_str() {
-        "rect" => Shape::Rect {
-            at: pair(table, "x", "y"),
-            size: pair(table, "width", "height"),
-            radius: number(table, "radius", 0.0).max(0.0) as u32,
-            paint,
-        },
-        "line" => line(table, paint),
+        "rect" => rect_shape(table, paint, click),
+        "line" => line(table, paint, click),
         "polygon" => Shape::Polygon {
             points: points(table),
             paint,
+            click,
         },
         "text" => Shape::Text {
             at: pair(table, "x", "y"),
             text: table.get("text").ok()?,
             paint,
+            click,
         },
         _ => return None,
     })

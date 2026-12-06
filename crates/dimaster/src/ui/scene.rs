@@ -8,9 +8,9 @@ use dimaster_grid::{Point, Span};
 use dimaster_render::Viewport;
 use unicode_width::UnicodeWidthStr;
 
+use crate::app::view::View;
 use crate::modes::Mode;
 use crate::ui::overlay::{Drawn, fill};
-use crate::app::view::View;
 
 impl View {
     fn highlights(&self) -> Vec<(Span, u32)> {
@@ -37,7 +37,11 @@ impl View {
         if !self.config.smart.syntax_highlight || !matches!(self.mode, Mode::Normal) {
             return Vec::new();
         }
-        crate::assist::syntax::highlight_input(&self.term, &self.config.theme.ansi, &mut self.syntax)
+        crate::assist::syntax::highlight_input(
+            &self.term,
+            &self.config.theme.ansi,
+            &mut self.syntax,
+        )
     }
 
     /// Возвращает текст призрачной подсказки или исправления опечатки для отрисовки.
@@ -127,6 +131,7 @@ impl View {
             Mode::Vi(_) => tr(&texts.vi),
             Mode::Paste(paste) => self.paste_prompt(paste),
             Mode::CloseConfirm => t!(" Закрыть окно терминала? Enter/y — да · Esc/n — отмена "),
+            Mode::LuaConfirm { title, .. } => format!(" {title} (Enter/y · Esc/n) "),
             _ => return Drawn::default(),
         };
         self.edge_line(self.columns(), text)
@@ -140,7 +145,8 @@ impl View {
         let columns = self.columns().min(style.width);
         let mut lines = vec![(format!("{}{}_", style.prompt, palette.query), false)];
         let found = palette.matches();
-        let shown = crate::modes::palette_menu::render(&found, palette.selected, &style.layout, columns);
+        let shown =
+            crate::modes::palette_menu::render(&found, palette.selected, &style.layout, columns);
         // список листается, чтобы выбранная команда оставалась видна
         let start = shown.selected_line.saturating_sub(style.rows - 1);
         lines.extend(shown.lines.into_iter().skip(start).take(style.rows));
@@ -228,11 +234,11 @@ impl View {
         (target, pose)
     }
 
-    pub(crate) fn draw(&mut self) {
-        let (target, pose) = self.tick_cursor();
+    fn render_prepared(&mut self, target: Option<(f32, f32)>, pose: crate::ui::animate::Pose) {
         let (selection, highlights) = (self.selection_span(), self.highlights());
         let (syntax, ghost) = (self.syntax_highlights(), self.ghost_suggestion());
-        let Drawn { rects, labels } = self.interface();
+        let (Drawn { rects, labels }, overrides) =
+            (self.interface(), self.collect_cell_overrides());
         let trail: &[_] = if target.is_some() { &pose.trail } else { &[] };
         let view = Viewport {
             scroll: self.scroll,
@@ -249,8 +255,15 @@ impl View {
             shrink: pose.shrink,
             trail,
             rects: &rects,
+            overrides: &overrides,
         };
         self.renderer.prepare(&self.term, &mut self.fonts, view);
+    }
+
+    pub(crate) fn draw(&mut self) {
+        self.sync_mode_selection_events();
+        let (target, pose) = self.tick_cursor();
+        self.render_prepared(target, pose);
         self.publish_access_if_scrolled();
         self.show();
     }

@@ -5,9 +5,9 @@ use dimaster_render::{Label, Rect};
 use unicode_width::UnicodeWidthStr;
 use winit::window::{CursorIcon, ResizeDirection};
 
+use crate::app::view::View;
 use crate::ui::icons::{self, Look};
 use crate::ui::overlay::{Drawn, clip, fill};
-use crate::app::view::View;
 
 /// Край или угол окна под точкой.
 pub(crate) fn edge(x: f64, y: f64, width: f64, height: f64, zone: f64) -> Option<ResizeDirection> {

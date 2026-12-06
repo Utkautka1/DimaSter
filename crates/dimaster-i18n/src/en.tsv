@@ -654,3 +654,17 @@ git reset --hard стирает правки	git reset --hard discards changes
 сеанс на сервере ({program}): команды локальной папки скрыты	remote session ({program}): local folder commands are hidden
 
 сценарий выполняется слишком долго	script took too long
+dimaster.on_key: нужна функция	dimaster.on_key: expected a function
+dimaster.on_input: нужна функция	dimaster.on_input: expected a function
+dimaster.on_cells: нужна функция	dimaster.on_cells: expected a function
+dimaster.pick: нужен список	dimaster.pick: expected a list
+ПОДТВЕРЖДЕНИЕ	CONFIRM
+-- События:  dimaster.on("startup"|"title"|"cwd"|"command"|"focus"|"output"|"mode"|"resize"|"mouse", fn)	-- Events:   dimaster.on("startup"|"title"|"cwd"|"command"|"focus"|"output"|"mode"|"resize"|"mouse", fn)
+--           dimaster.notice(текст), dimaster.copy(текст), dimaster.pick(opts, cb), dimaster.log(текст)	--           dimaster.notice(text), dimaster.copy(text), dimaster.pick(opts, cb), dimaster.log(text)
+-- Хуки/UI:  dimaster.on_key(fn), dimaster.on_input(fn), dimaster.on_cells(fn), dimaster.output_rules(rules)	-- Hooks/UI: dimaster.on_key(fn), dimaster.on_input(fn), dimaster.on_cells(fn), dimaster.output_rules(rules)
+-- Чтение:   dimaster.title(), dimaster.cwd(), dimaster.cursor(), dimaster.size(), dimaster.row(y), dimaster.cell(r, c)	-- Reading:  dimaster.title(), dimaster.cwd(), dimaster.cursor(), dimaster.size(), dimaster.row(y), dimaster.cell(r, c)
+-- Полный справочник: docs/lua/api.md	-- Full reference: docs/lua/api.md
+больше — горячие хуки ввода/ячеек тормозят ввод и отрисовку	bigger: hot input/cell hooks slow down typing and frames
+больше — Lua-оверлей может перегрузить сборку кадра	bigger: Lua cell overlays may overload frame composition
+больше — большое число правил подсветки вывода замедляет обработку	bigger: many output highlight rules slow down output processing
+

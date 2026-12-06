@@ -4,11 +4,11 @@ use winit::event::{ElementState, MouseButton};
 
 use dimaster_grid::{Match, Point};
 
+use crate::app::view::View;
 use crate::input::clipboard::Target;
+use crate::input::mouse::{self, Action, Button, MouseEvent};
 use crate::integration::desktop;
 use crate::modes::{Mode, Press};
-use crate::input::mouse::{self, Action, Button, MouseEvent};
-use crate::app::view::View;
 
 /// Положение и состояние указателя.
 #[derive(Debug, Default)]
@@ -66,12 +66,32 @@ impl View {
             Action::Release
         };
         if !self.report(button, action) {
-            self.local_button(button, action);
+            self.local_click(button, action, pressed);
+        }
+    }
+
+    fn local_click(&mut self, button: Button, action: Action, pressed: bool) {
+        self.local_button(button, action);
+        if pressed {
+            let (c, r) = self.pointer.cell;
+            self.emit("mouse", &format!("{button:?}:{}:{}", c + 1, r + 1));
         }
     }
 
     fn ui_click(&mut self) -> bool {
-        self.skins_click() || self.chrome_press() || self.minimap_click() || self.follow_link()
+        self.skins_click()
+            || self.chrome_press()
+            || self.click_ui_overlay()
+            || self.minimap_click()
+            || self.follow_link()
+    }
+
+    fn click_ui_overlay(&mut self) -> bool {
+        let (x, y) = self.pointer.position;
+        let hit = self.bar_click(x, y).or_else(|| self.canvas_click(x, y));
+        let Some(token) = hit else { return false };
+        self.run_ui_click(&token);
+        true
     }
 
     fn update_hover(&mut self, (col, row): (usize, usize)) {

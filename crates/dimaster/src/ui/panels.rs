@@ -5,10 +5,10 @@ use dimaster_grid::{Finished, describe_exit};
 use dimaster_i18n::{t, tr};
 use dimaster_render::Label;
 
+use crate::app::view::View;
 use crate::modes::picker::{Kind, Picker};
 use crate::modes::{Mode, launch};
 use crate::ui::overlay::{Drawn, fill};
-use crate::app::view::View;
 
 // код возврата и вывод выбранной команды
 fn details(entry: &Finished, texts: &Texts) -> Vec<(String, bool)> {
@@ -66,6 +66,13 @@ fn picker_header(picker: &Picker, editing: &Editing) -> String {
             q = q
         ),
         Kind::Fill => field_header(picker, q),
+        Kind::LuaPick(_) | Kind::LuaPrompt(_) => {
+            if picker.title.is_empty() {
+                format!(" {q}_")
+            } else {
+                format!(" {}: {q}_", picker.title)
+            }
+        }
     }
 }
 

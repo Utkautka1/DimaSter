@@ -117,7 +117,9 @@ impl Builder<'_> {
         let Some(cells) = term.screen().rows().get(cursor.row).map(|r| &r.cells) else {
             return;
         };
-        let Some(cell) = cells.get(cursor.col) else { return };
+        let Some(cell) = cells.get(cursor.col) else {
+            return;
+        };
         let order = self.visual_order(cells);
         let column = order.map_or(cursor.col, |o| o[cursor.col]);
         let resting = (cursor.row as f32, column as f32);

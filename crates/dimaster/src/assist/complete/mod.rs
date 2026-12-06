@@ -6,8 +6,8 @@ mod words;
 
 use std::path::{Path, PathBuf};
 
-use crate::modes::picker::shell_escape;
 use crate::app::view::View;
+use crate::modes::picker::shell_escape;
 
 /// Дополняемое слово и чем его можно заменить.
 pub(crate) struct Found {
@@ -85,7 +85,12 @@ fn arguments(view: &mut View, typed: &[&str], word: &str) -> Vec<String> {
         view.term.acquire();
         return found;
     }
-    let listed = view.config.native.path_commands.iter().any(|c| c == program);
+    let listed = view
+        .config
+        .native
+        .path_commands
+        .iter()
+        .any(|c| c == program);
     if !(listed || word.contains('/')) {
         return Vec::new();
     }

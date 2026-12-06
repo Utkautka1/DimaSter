@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
-use dimaster_config::Monitor;
+use dimaster_config::{Monitor, TopLua, TopProcessInfo, config_dir};
 
 use crate::actions::Target;
 use crate::process::{self, Process};
@@ -60,6 +60,26 @@ pub struct App {
     pub(crate) elapsed: f64,
     page_size: u64,
     pub(crate) ticks_per_second: f64,
+    pub(crate) lua: Option<TopLua>,
+}
+
+pub(crate) fn make_proc_info<'a>(
+    p: &'a Process,
+    users: &'a HashMap<u32, String>,
+    total_mem: u64,
+) -> TopProcessInfo<'a> {
+    TopProcessInfo {
+        pid: p.pid,
+        parent: p.parent,
+        user: users.get(&p.user).map_or("", String::as_str),
+        nice: p.nice,
+        threads: p.threads,
+        memory: p.memory,
+        cpu: p.cpu,
+        mem: p.memory as f64 * 100.0 / total_mem.max(1) as f64,
+        state: p.state,
+        command: &p.command,
+    }
 }
 
 fn sysconf(name: libc::c_int, fallback: u64) -> u64 {
@@ -71,32 +91,50 @@ fn sysconf(name: libc::c_int, fallback: u64) -> u64 {
         .unwrap_or(fallback)
 }
 
+fn load_top_lua(config: &mut Monitor) -> Option<TopLua> {
+    let lua = config_dir().and_then(|d| TopLua::load(&d))?;
+    if let Some(cols) = lua.columns(&config.columns) {
+        config.columns = cols;
+    }
+    Some(lua)
+}
+
+fn empty_app(config: Monitor, lua: Option<TopLua>) -> App {
+    App {
+        config,
+        lua,
+        system: System::default(),
+        previous: System::default(),
+        processes: Vec::new(),
+        rows: Vec::new(),
+        users: users(),
+        selected: 0,
+        scroll: 0,
+        page: 1,
+        mode: Mode::Table,
+        tagged: HashSet::new(),
+        search: String::new(),
+        flags: Flags::default(),
+        message: String::new(),
+        done: false,
+        taken: Instant::now(),
+        elapsed: 0.0,
+        page_size: sysconf(libc::_SC_PAGESIZE, 4096),
+        ticks_per_second: sysconf(libc::_SC_CLK_TCK, 100) as f64,
+    }
+}
+
 impl App {
-    pub fn new(config: Monitor) -> Self {
-        let mut app = Self {
-            config,
-            system: System::default(),
-            previous: System::default(),
-            processes: Vec::new(),
-            rows: Vec::new(),
-            users: users(),
-            selected: 0,
-            scroll: 0,
-            page: 1,
-            mode: Mode::Table,
-            tagged: HashSet::new(),
-            search: String::new(),
-            flags: Flags::default(),
-            message: String::new(),
-            done: false,
-            taken: Instant::now(),
-            elapsed: 0.0,
-            page_size: sysconf(libc::_SC_PAGESIZE, 4096),
-            ticks_per_second: sysconf(libc::_SC_CLK_TCK, 100) as f64,
-        };
+    pub fn new(mut config: Monitor) -> Self {
+        let lua = load_top_lua(&mut config);
+        let mut app = empty_app(config, lua);
         app.flags.threads = app.config.threads;
         app.refresh();
         app
+    }
+
+    pub(crate) fn proc_info<'a>(&'a self, p: &'a Process) -> TopProcessInfo<'a> {
+        make_proc_info(p, &self.users, self.system.memory.0)
     }
 
     // доля процессора считается по приросту тиков с прошлого замера
@@ -143,6 +181,12 @@ impl App {
             tree: self.config.tree,
         };
         self.rows = rows(&self.processes, &filter);
+        if let Some(lua) = &self.lua {
+            let total = self.system.memory.0;
+            self.rows.retain(|&(i, _)| {
+                lua.filter(&make_proc_info(&self.processes[i], &self.users, total))
+            });
+        }
         self.selected = self.selected.min(self.rows.len().saturating_sub(1));
     }
 

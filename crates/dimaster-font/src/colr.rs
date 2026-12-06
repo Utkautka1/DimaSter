@@ -153,14 +153,8 @@ impl<'a> Painter<'a> for ColrPainter<'a> {
             transform_pt(t, clipbox.x_max, clipbox.y_min),
             transform_pt(t, clipbox.x_max, clipbox.y_max),
         ];
-        let min_x = corners.iter().map(|c| c.0).fold(f32::INFINITY, f32::min);
-        let max_x = corners.iter().map(|c| c.0).fold(f32::NEG_INFINITY, f32::max);
-        let min_y = corners.iter().map(|c| c.1).fold(f32::INFINITY, f32::min);
-        let max_y = corners.iter().map(|c| c.1).fold(f32::NEG_INFINITY, f32::max);
-        let x0 = min_x.floor().clamp(0.0, self.width as f32) as usize;
-        let x1 = max_x.ceil().clamp(0.0, self.width as f32) as usize;
-        let y0 = min_y.floor().clamp(0.0, self.height as f32) as usize;
-        let y1 = max_y.ceil().clamp(0.0, self.height as f32) as usize;
+        let (x0, x1) = axis_bounds(corners.map(|c| c.0), self.width);
+        let (y0, y1) = axis_bounds(corners.map(|c| c.1), self.height);
         let mut mask = vec![0u8; self.width * self.height];
         for y in y0..y1 {
             if x0 < x1 {
@@ -373,9 +367,7 @@ fn composite_layer(base: &mut [u8], top: &[u8], mode: CompositeMode) {
         for i in 0..3 {
             let (d, s) = (u16::from(dst[i]), u16::from(src[i]));
             dst[i] = match mode {
-                CompositeMode::Multiply => {
-                    ((d * s + d * inv_sa + s * inv_da) / 255).min(255) as u8
-                }
+                CompositeMode::Multiply => ((d * s + d * inv_sa + s * inv_da) / 255).min(255) as u8,
                 _ => (s + (d * inv_sa) / 255).min(255) as u8,
             };
         }
@@ -393,6 +385,14 @@ fn unpremultiply(pixels: &mut [u8]) {
             }
         }
     }
+}
+
+fn axis_bounds(vals: [f32; 4], limit: usize) -> (usize, usize) {
+    let min = vals.iter().copied().fold(f32::INFINITY, f32::min);
+    let max = vals.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let start = min.floor().clamp(0.0, limit as f32) as usize;
+    let end = max.ceil().clamp(0.0, limit as f32) as usize;
+    (start, end)
 }
 
 #[cfg(test)]

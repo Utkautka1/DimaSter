@@ -21,6 +21,7 @@ mod limits;
 mod load;
 mod migrate;
 mod monitor;
+mod monitor_lua;
 mod native;
 mod palette;
 mod photo;
@@ -32,8 +33,10 @@ mod skins;
 mod smart;
 mod snippets;
 mod styles;
+mod styles_user;
 mod theme;
 mod tools;
+mod tools_lua;
 mod tuning;
 mod ui;
 mod view_output;
@@ -47,8 +50,8 @@ pub use config::{Config, CopyOnSelect, CursorStyle};
 pub use containers::{Docker, DockerCommand, DockerSettings, DockerTiming};
 pub use cursor::CursorLook;
 pub use editing::Editing;
-pub use fetch::{DEFAULT_FETCH, Layout, fetch_color, run_fetch};
 pub use fetch::picture::{PicturePosition, PictureStyle};
+pub use fetch::{DEFAULT_FETCH, Layout, fetch_color, run_fetch};
 pub use files::Files;
 pub use guard::{Guard, GuardRule};
 pub use help::Help;
@@ -57,11 +60,15 @@ pub use lang::translations;
 pub use load::{ConfigError, config_dir, load, load_with, parse, parse_with};
 pub use migrate::migrate;
 pub use monitor::Monitor;
+pub use monitor_lua::{TopLua, TopProcessInfo};
 pub use native::Native;
 pub use palette::{PaletteItem, PaletteLayout, PaletteSection};
 pub use photo::photo_theme;
 pub use plugins::{BarStyle, Segment, StatusBar, StatusLine};
-pub use plugins::{Effect, Plugins, Snapshot};
+pub use plugins::{
+    CellPatch, CellSnapshot, CursorInfo, Effect, GridSize, InputDecision, KeyDecision,
+    KeyHookEvent, OutputRule, PickItem, Plugins, RowSnapshot, Snapshot, ThemeSnapshot,
+};
 pub use plugins::{Paint, Shape};
 pub use programs::{Bell, Programs};
 pub use project::Project;
@@ -70,8 +77,10 @@ pub use skins::{Skin, skin_literal, skins, theme_literal};
 pub use smart::Smart;
 pub use snippets::Snippet;
 pub use styles::{Scene, Style, style, style_bar, styles};
+pub use styles_user::{StyleSpec, UserStyle, user_styles};
 pub use theme::{Theme, builtin_names};
 pub use tools::Tools;
+pub use tools_lua::{ListEntryHook, ToolsLua};
 pub use tuning::Tuning;
 pub use ui::{
     Align, Anchor, HistoryStyle, Marks, MonitorStyle, NoticeStyle, PaletteStyle, PanelStyle, Strip,

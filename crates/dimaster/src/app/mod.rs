@@ -25,12 +25,12 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::platform::wayland::WindowAttributesExtWayland;
 use winit::window::{Icon, Window, WindowId};
 
+use crate::app::view::View;
+use crate::assist::sensors::Facts;
 use crate::integration::remote::{self, Request, Server};
 use crate::storage::restore::take_saved;
-use crate::assist::sensors::Facts;
 use crate::storage::settings;
 use crate::storage::store::Saved;
-use crate::app::view::View;
 
 /// События из фоновых потоков.
 #[derive(Debug)]
@@ -216,6 +216,7 @@ impl App {
 
     fn close(&mut self, event_loop: &ActiveEventLoop) {
         if let Some(view) = &mut self.view {
+            view.emit("close", "");
             let own = usize::from(self.server.is_some());
             view.close_session(remote::live_sockets().len() <= own);
         }

@@ -4,8 +4,8 @@ use dimaster_config::Strip;
 use dimaster_grid::PromptMark;
 use dimaster_render::Rect;
 
-use crate::modes::Mode;
 use crate::app::view::View;
+use crate::modes::Mode;
 
 /// Область, по высоте которой раскладываются строки.
 #[derive(Debug, Clone, Copy)]

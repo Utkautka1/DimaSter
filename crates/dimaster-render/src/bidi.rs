@@ -34,6 +34,32 @@ pub(crate) fn visual_columns(cells: &[Cell]) -> Option<Vec<usize>> {
     Some(columns)
 }
 
+fn assign_reverse(
+    cells: &[Cell],
+    columns: &mut [usize],
+    range: std::ops::Range<usize>,
+    visual: &mut usize,
+) {
+    let mut i = range.end;
+    while i > range.start {
+        i -= 1;
+        if i > range.start
+            && cells[i]
+                .style
+                .flags
+                .contains(dimaster_grid::Flags::WIDE_TAIL)
+        {
+            i -= 1;
+            columns[i] = *visual;
+            columns[i + 1] = *visual + 1;
+            *visual += 2;
+        } else {
+            columns[i] = *visual;
+            *visual += 1;
+        }
+    }
+}
+
 fn assign_run(
     cells: &[Cell],
     columns: &mut [usize],
@@ -41,24 +67,12 @@ fn assign_run(
     reversed: bool,
     visual: &mut usize,
 ) {
-    let mut i = if reversed { range.end } else { range.start };
-    while if reversed { i > range.start } else { i < range.end } {
-        if reversed {
-            i -= 1;
-            // Широкий символ [WIDE, WIDE_TAIL] в RTL не должен переворачивать пару ячеек.
-            if i > range.start && cells[i].style.flags.contains(dimaster_grid::Flags::WIDE_TAIL) {
-                i -= 1;
-                columns[i] = *visual;
-                columns[i + 1] = *visual + 1;
-                *visual += 2;
-                continue;
-            }
-        }
-        columns[i] = *visual;
+    if reversed {
+        return assign_reverse(cells, columns, range, visual);
+    }
+    for col in &mut columns[range] {
+        *col = *visual;
         *visual += 1;
-        if !reversed {
-            i += 1;
-        }
     }
 }
 

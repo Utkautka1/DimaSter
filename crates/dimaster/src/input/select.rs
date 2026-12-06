@@ -6,10 +6,10 @@ use dimaster_config::CopyOnSelect;
 use dimaster_grid::{Point, Selection, SelectionKind};
 use dimaster_i18n::t;
 
+use crate::app::view::View;
 use crate::input::clipboard::Target;
 use crate::input::keys;
 use crate::modes::{Mode, paste::PasteConfirm};
-use crate::app::view::View;
 
 /// Счётчик кликов и текущее выделение.
 #[derive(Debug, Default)]
@@ -160,7 +160,10 @@ impl View {
     }
 
     pub(crate) fn paste(&mut self, target: Target) {
-        let Some(text) = self.clipboard.get(target) else {
+        let Some(raw) = self.clipboard.get(target) else {
+            return;
+        };
+        let Some(text) = self.hot_input_hook(&raw, "paste") else {
             return;
         };
         let bracketed = self.term.modes().bracketed_paste;
