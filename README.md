@@ -28,7 +28,7 @@
 
 A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kitty keyboard and graphics protocols**, **color emoji**, **shell integration**, **vi mode**, a **command palette** and a **status bar**. No shell plugins needed.
 
-<sub>The demo animation was recorded with `renderer = "gpu"`; the screenshots use the default CPU renderer, which draws an opaque window.</sub>
+<sub>The demo animation and the screenshots use the default CPU renderer, which draws an opaque window.</sub>
 
 ![DimaSter in 20 seconds: typo advice, history by prefix with Up, Tab completion menu, abbreviation, suggestion and command palette](assets/screenshots/demo.gif)
 
