@@ -1,10 +1,15 @@
 # Что изменилось в DimaSter
 
-## Не выпущено
+## 1.2.2 — 6 декабря 2026
 
+- **Полная кастомизация через Lua и справочник API (`docs/lua/api.md`):**
+  - Расширены `Snapshot`, `Effect` и таблица `dimaster`: чтение сетки и состояния (`cursor`, `size`, `mode`, `alternate`, `focused`, `scroll`, `line`, `clipboard`, `theme`, `skin`, `style`, `env`, `row`, `cell`), управление (`copy`, `scroll_by`, `notice`, `set_skin`, `set_style`, `open_window`, `close`), интерактивные диалоги (`pick`, `prompt`, `confirm`) и полная матрица событий (`output`, `mode`, `selection`, `resize`, `theme`, `reload`, `mouse`, `close`).
+  - Горячие хуки ввода и рендера: синхронные `on_key` и `on_input` (бюджет `plugin_hot_budget_ms`), быстрые regex-правила вывода `output_rules`, батч-оверлеи ячеек `on_cells` (`CellOverride` в `dimaster-render`).
+  - Кликабельные сегменты `statusbar.lua` и фигуры `draw.lua` (`on_click`), пользовательские стили витрины `~/.config/dimaster/styles/*.lua`.
+  - Lua-расширения для монитора процессов `top.lua`, CLI-утилит `tools.lua` (`list`, `show`, `find`, `search`, `tree`, `trash`) и truecolor/`bar` в `fetch.lua`.
+- **Аудит и исправления стабильности и безопасности:** устранены утечки памяти/текстур GPU/VRAM и потоков, гонки `CLOEXEC` и `TIOCGPTPEER` на Linux, паники на многобайтном UTF-8 и узком окне в `dimaster-top`, баги декодеров PNG/GIF/Sixel, VT-парсера и сброса состояния сетки; модули `dimaster`, `dimaster-config`, `dimaster-grid` и `dimaster-image` разложены по доменным каталогам, обновлён `docs/UML.md`.
 - **Исправлено:** превью картинок (Sixel и iTerm, например в yazi) не стирались при печати поверх них.
 - **Исправлено:** по SSH `Ctrl+Shift+R` предлагал команды локальной папки; список программ — `project.remote_programs`.
-
 - **Прозрачность без видеокарты:** рендер процессором выводит кадр с альфа-каналом на Wayland и X11, `window.opacity` снова действует (на X11 нужен композитор).
 
 ## 1.2.1 — 6 декабря 2026
