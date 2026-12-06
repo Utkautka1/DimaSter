@@ -72,7 +72,7 @@ return { renderer = "gpu" }   -- default: "cpu"; restart the terminal
 |---|---|---|
 | Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 32 MB | about 80 MB |
 | Vulkan / OpenGL driver | not loaded | loaded |
-| `window.opacity` | works on Wayland; the window is opaque on X11 | works |
+| `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
 | Large screens and fast scrolling | more CPU time; only changed rows are redrawn | fastest |
 
 Details (in Russian): [renderer](docs/lua/settings/behavior.md#рендер).

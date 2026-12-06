@@ -1,5 +1,6 @@
 //! Вывод кадра без видеокарты: атлас в обычной памяти, окно в Wayland через
-//! свои буферы с альфа-каналом, в остальных системах окон через softbuffer.
+//! свои буферы с альфа-каналом, на X11 через softbuffer: winit берёт для окна
+//! 32-битный visual, и байт альфы доходит до композитора как есть.
 //!
 //! Vulkan в этом режиме не инициализируется вовсе, поэтому драйвер и `libLLVM`
 //! в процесс не загружаются.
@@ -16,16 +17,10 @@ use crate::wayland::Shm;
 
 // softbuffer параметризован типами окна — прячем их за трейтом
 trait Target {
-    // доходит ли альфа кадра до композитора
-    fn translucent(&self) -> bool;
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool;
 }
 
 impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, W> {
-    fn translucent(&self) -> bool {
-        false
-    }
-
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
         let (Some(w), Some(h)) = (NonZeroU32::new(size.0), NonZeroU32::new(size.1)) else {
             return true;
@@ -50,10 +45,6 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, 
 }
 
 impl<D: HasDisplayHandle, W: HasWindowHandle> Target for Shm<D, W> {
-    fn translucent(&self) -> bool {
-        true
-    }
-
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
         self.frame(size, paint)
     }
@@ -112,16 +103,6 @@ impl Cpu {
         }
     }
 
-    // прозрачность — только там, где вывод умеет альфу
-    fn background(&self, scene: &Scene) -> u32 {
-        let opacity = if self.target.translucent() {
-            scene.look.opacity
-        } else {
-            1.0
-        };
-        premultiplied(scene.background, opacity)
-    }
-
     pub(crate) fn present(&mut self, scene: &Scene) -> bool {
         let side = atlas_size() as usize;
         let atlas = Texture {
@@ -132,7 +113,7 @@ impl Cpu {
         let height = self.size.1 as usize;
         let next = damage::bands(scene, height);
         let history = &self.damage;
-        let background = self.background(scene);
+        let background = premultiplied(scene.background, scene.look.opacity);
         let shown = self.target.draw(self.size, &mut |mut canvas, age| {
             let plan = history.plan(&next, age);
             shift(&mut canvas, &plan.copies);

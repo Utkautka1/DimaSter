@@ -308,7 +308,7 @@ classDiagram
     Cpu *-- Damage
     Cpu *-- Target
     Target <|.. Shm : Wayland, ARGB
-    Target <|.. SoftbufferSurface : X11
+    Target <|.. SoftbufferSurface : X11, ARGB
     Gpu *-- Pipeline
     Scene ..> Builder
     Builder --> Atlas
