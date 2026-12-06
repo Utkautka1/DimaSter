@@ -1,6 +1,6 @@
 //! Загрузка плагинов, события, команды и защита от зависаний.
 
-use dimaster_config::{Effect, Plugins, Snapshot};
+use dimaster_config::{Effect, Plugins, Snapshot, SpawnResult};
 
 fn load(files: &[(&str, &str)]) -> (Plugins, Vec<String>, std::path::PathBuf) {
     let unique = format!("dimaster-plugins-{}-{}", std::process::id(), files[0].0);
@@ -53,5 +53,47 @@ fn broken_and_endless_plugins_do_not_block_others() {
         plugins.run("ok", Snapshot::default()),
         [Effect::Action("copy".into())]
     );
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+fn ok_spawn() -> SpawnResult {
+    SpawnResult {
+        ok: true,
+        code: 0,
+        stdout: "ok".into(),
+        stderr: String::new(),
+        timed_out: false,
+    }
+}
+
+#[test]
+fn spawn_and_cancel_effects() {
+    let script = "dimaster.command('run_bg', 'bg', function()
+      local id = dimaster.spawn('printf', {'ok'}, function(r) dimaster.notice(r.stdout) end)
+      dimaster.cancel_spawn(id)
+    end)";
+    let (plugins, errors, directory) = load(&[("spawn.lua", script)]);
+    assert!(errors.is_empty(), "{errors:?}");
+    let effects = plugins.run("run_bg", Snapshot::default());
+    let Effect::Spawn(req) = &effects[0] else {
+        panic!("{effects:?}")
+    };
+    assert!(matches!(effects[1], Effect::CancelSpawn(id) if id == req.id));
+    let out = plugins.resolve_spawn(req.id, &ok_spawn(), Snapshot::default());
+    assert_eq!(out, [Effect::Notice("ok".into())]);
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn eval_runs_code_and_effects() {
+    let (plugins, errors, directory) =
+        load(&[("ev.lua", "dimaster.command('c', 't', function() end)")]);
+    assert!(errors.is_empty(), "{errors:?}");
+    assert!(plugins.has_command("c"));
+    let (out, fx) = plugins
+        .eval("dimaster.copy('x'); return 2 + 2", Snapshot::default())
+        .unwrap();
+    assert_eq!(out.as_deref(), Some("4"));
+    assert_eq!(fx, [Effect::Copy("x".into())]);
     std::fs::remove_dir_all(directory).unwrap();
 }

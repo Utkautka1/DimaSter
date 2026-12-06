@@ -64,6 +64,9 @@ local style = {
   title = "Янтарь",
   scene = "waves",     -- blobs | grid | scanlines | waves | sunset | city | petals | none
   shade = 40,          -- затемнение сцены 0..90
+  shader = "shaders/crt.wgsl", -- необязательно: пост-шейдер при renderer = "gpu"
+  shader_bg = nil,             -- необязательно: фоновый WGSL-шейдер
+  shader_animate = false,      -- необязательно: принудительная анимация time
   settings = {
     padding = { 28, 22 },
     cursor = "underline",

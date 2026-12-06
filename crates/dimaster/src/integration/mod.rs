@@ -8,6 +8,7 @@ pub(crate) mod desktop;
 pub(crate) mod host;
 pub(crate) mod plugin_runtime;
 pub(crate) mod remote;
+pub(crate) mod spawn;
 pub(crate) mod terminfo;
 
 use dimaster_i18n::t;

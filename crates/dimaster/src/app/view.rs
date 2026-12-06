@@ -26,6 +26,7 @@ use crate::input::pointer::Pointer;
 use crate::input::select::Selecting;
 use crate::integration::desktop;
 use crate::integration::plugin_runtime::Hooks;
+use crate::integration::spawn::SpawnManager;
 use crate::modes::Mode;
 use crate::storage::history_store::AssistStore;
 use crate::storage::settings;
@@ -98,6 +99,7 @@ pub(crate) struct View {
     pub(crate) plugins: Option<Plugins>,
     pub(crate) plugin_depth: u8,
     pub(crate) hooks: Hooks,
+    pub(crate) spawns: SpawnManager,
     pub(crate) look: Look,
     pub(crate) socket: Option<PathBuf>,
     // каталог восстановленной сессии
@@ -140,6 +142,7 @@ impl View {
         window.request_redraw();
         let mut view = Self::initial(window, renderer, fonts, config, term, args, Arc::new(wake));
         view.apply_to_terminal();
+        view.apply_shaders();
         view
     }
 
@@ -195,6 +198,7 @@ impl View {
             plugins: None,
             plugin_depth: 0,
             hooks: Hooks::default(),
+            spawns: SpawnManager::default(),
             look: Look::saved(),
             socket: None,
             start_directory: None,

@@ -67,7 +67,8 @@ pub use photo::photo_theme;
 pub use plugins::{BarStyle, Segment, StatusBar, StatusLine};
 pub use plugins::{
     CellPatch, CellSnapshot, CursorInfo, Effect, GridSize, InputDecision, KeyDecision,
-    KeyHookEvent, OutputRule, PickItem, Plugins, RowSnapshot, Snapshot, ThemeSnapshot,
+    KeyHookEvent, OutputRule, PickItem, Plugins, RowSnapshot, Snapshot, SpawnRequest, SpawnResult,
+    ThemeSnapshot,
 };
 pub use plugins::{Paint, Shape};
 pub use programs::{Bell, Programs};

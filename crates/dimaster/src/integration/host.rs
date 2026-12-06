@@ -2,10 +2,10 @@
 
 use dimaster_config::{
     Action, CellSnapshot, CursorInfo, Effect, GridSize, Plugins, RowSnapshot, Snapshot,
-    ThemeSnapshot, config_dir,
+    SpawnResult, ThemeSnapshot, config_dir,
 };
 use dimaster_grid::{Flags, Underline};
-use dimaster_i18n::{t, trf};
+use dimaster_i18n::{t, tr, trf};
 
 use crate::app::view::View;
 use crate::input::clipboard::Target;
@@ -14,6 +14,10 @@ use crate::integration::remote::Request;
 use crate::modes::Mode;
 use crate::modes::picker::{Kind, Picker};
 use crate::storage::restore::open_window;
+
+fn clearable(name: &str) -> Option<&str> {
+    (!matches!(name, "default" | "none" | "-")).then_some(name)
+}
 
 fn hex_color(color: dimaster_grid::Color, ansi: &[u32; 16]) -> Option<String> {
     match color {
@@ -182,6 +186,15 @@ impl View {
         self.apply_effects(effects);
     }
 
+    pub(crate) fn on_spawn_done(&mut self, id: u64, result: SpawnResult) {
+        self.spawns.finish(id);
+        let snap = self.full_snapshot();
+        let Some(plugins) = &self.plugins else { return };
+        let effects = plugins.resolve_spawn(id, &result, snap);
+        self.apply_effects(effects);
+        self.window.request_redraw();
+    }
+
     /// Исполняет токен клика из `statusbar.lua` / `draw.lua`.
     pub(crate) fn run_ui_click(&mut self, token: &str) {
         if let Some(id_str) = token.strip_prefix("__cb:") {
@@ -219,6 +232,12 @@ impl View {
         self.plugin_depth -= 1;
     }
 
+    fn show_notice(&mut self, text: String) {
+        let dur = std::time::Duration::from_millis(u64::from(self.config.ui.notice.duration));
+        self.notice.show(text, dur);
+        self.window.request_redraw();
+    }
+
     fn apply_single_effect(&mut self, effect: Effect) {
         match effect {
             Effect::Send(text) => self.type_bytes(text.into_bytes()),
@@ -227,12 +246,7 @@ impl View {
             Effect::Action(name) => self.perform_named_action(&name),
             Effect::Copy(text) => self.put_clipboard(Target::Clipboard, text),
             Effect::Scroll(lines) => self.scroll_by(lines as isize),
-            Effect::Notice(text) => {
-                let dur =
-                    std::time::Duration::from_millis(u64::from(self.config.ui.notice.duration));
-                self.notice.show(text, dur);
-                self.window.request_redraw();
-            }
+            Effect::Notice(text) => self.show_notice(text),
             other => self.apply_ui_effect(other),
         }
     }
@@ -253,6 +267,8 @@ impl View {
                 self.set_output_rules(rules);
                 self.window.request_redraw();
             }
+            Effect::Spawn(req) => self.spawns.spawn(req),
+            Effect::CancelSpawn(id) => self.spawns.cancel(id),
             _ => {}
         }
     }
@@ -306,6 +322,28 @@ impl View {
             ["set-title", title] => self.window.set_title(title),
             ["reload"] => self.reload(),
             ["new-window"] => open_window(self.shell_directory(), None),
+            _ => return self.ctl_extended(&words),
+        }
+        Ok(String::new())
+    }
+
+    fn ctl_extended(&mut self, words: &[&str]) -> Result<String, String> {
+        match words {
+            ["notify", text] => {
+                desktop::notify("DimaSter", text);
+                self.show_notice((*text).to_owned());
+            }
+            ["notify", title, body] => desktop::notify(title, body),
+            ["set-skin", name] => self.apply_skin(clearable(name)),
+            ["set-style", name] => self.apply_style(clearable(name)),
+            ["run-plugin", name] => {
+                match self.plugins.as_ref().is_some_and(|p| p.has_command(name)) {
+                    true => self.run_plugin(name),
+                    false => self.emit(name, ""),
+                }
+            }
+            ["run-plugin", event, value] => self.emit(event, value),
+            ["lua", code @ ..] if !code.is_empty() => return self.ctl_eval(&code.join(" ")),
             _ => {
                 return Err(trf(
                     "неизвестная команда: {command}",
@@ -314,6 +352,16 @@ impl View {
             }
         }
         Ok(String::new())
+    }
+
+    fn ctl_eval(&mut self, code: &str) -> Result<String, String> {
+        let snap = self.full_snapshot();
+        let Some(plugins) = &self.plugins else {
+            return Err(tr("плагины не загружены"));
+        };
+        let (output, effects) = plugins.eval(code, snap)?;
+        self.apply_effects(effects);
+        Ok(output.unwrap_or_default())
     }
 
     fn info(&self) -> String {

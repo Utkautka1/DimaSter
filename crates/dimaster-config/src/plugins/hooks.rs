@@ -2,7 +2,9 @@
 
 use mlua::{Function, IntoLua, Lua, Table, Value};
 
-use super::effects::{CellPatch, InputDecision, KeyDecision, KeyHookEvent, parse_cell_patches};
+use super::effects::{
+    CellPatch, InputDecision, KeyDecision, KeyHookEvent, SpawnResult, parse_cell_patches,
+};
 use super::{Effect, Plugins, Snapshot};
 use crate::Chord;
 
@@ -118,6 +120,20 @@ impl Plugins {
     /// Завершает callback подтверждения `confirm` с булевым результатом.
     pub fn resolve_confirm(&self, id: u64, ok: bool, snapshot: Snapshot) -> Vec<Effect> {
         self.call("resolve", (id, ok), snapshot);
+        self.shared.effects.take()
+    }
+
+    /// Передаёт результат фонового процесса в callback `dimaster.spawn`.
+    pub fn resolve_spawn(&self, id: u64, res: &SpawnResult, snapshot: Snapshot) -> Vec<Effect> {
+        let Ok(tbl) = self.lua.create_table() else {
+            return Vec::new();
+        };
+        let _ = tbl.set("ok", res.ok);
+        let _ = tbl.set("code", res.code);
+        let _ = tbl.set("stdout", res.stdout.as_str());
+        let _ = tbl.set("stderr", res.stderr.as_str());
+        let _ = tbl.set("timed_out", res.timed_out);
+        self.call("resolve_spawn", (id, tbl), snapshot);
         self.shared.effects.take()
     }
 

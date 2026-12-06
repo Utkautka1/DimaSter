@@ -9,6 +9,7 @@ use dimaster_grid::Terminal;
 
 use crate::appearance::Appearance;
 use crate::cpu::Cpu;
+use crate::custom_shader::CustomShaders;
 use crate::frame::{Quad, Viewport};
 use crate::pipeline::Pipeline;
 use crate::scene::Scene;
@@ -42,6 +43,7 @@ struct Gpu {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: Pipeline,
+    shaders: CustomShaders,
     textures: Textures,
     instances: wgpu::Buffer,
     scratch: Vec<Quad>,
@@ -88,6 +90,7 @@ impl Gpu {
         config: wgpu::SurfaceConfiguration,
     ) -> Self {
         let pipeline = Pipeline::new(&device, config.format);
+        let shaders = CustomShaders::new(&device);
         let instances = instance_buffer(&device, 4096);
         Self {
             surface,
@@ -95,6 +98,7 @@ impl Gpu {
             queue,
             config,
             pipeline,
+            shaders,
             textures: Textures::default(),
             instances,
             scratch: Vec::new(),
@@ -173,17 +177,39 @@ impl Gpu {
             // свёрнутое окно придёт в себя по событию от оконной системы
             _ => return true,
         };
+        self.shaders.upload_params(
+            &self.queue,
+            (self.config.width, self.config.height),
+            scene.background,
+            scene.look.opacity,
+        );
+        self.shaders.ensure_offscreen(
+            &self.device,
+            self.config.width,
+            self.config.height,
+            self.config.format,
+        );
         self.submit(scene, &frame.texture.create_view(&Default::default()));
         self.queue.present(frame);
         true
     }
 
-    fn submit(&self, scene: &Scene, view: &wgpu::TextureView) {
+    fn submit(&self, scene: &Scene, frame_view: &wgpu::TextureView) {
         let mut encoder = self.device.create_command_encoder(&Default::default());
+        let (color, opacity) = (scene.background, scene.look.opacity);
+        let target = self.shaders.offscreen_view().unwrap_or(frame_view);
+        if self.shaders.has_bg() {
+            let mut bg = begin_pass(&mut encoder, target, Some((color, opacity)));
+            self.shaders.draw_bg(&mut bg);
+        }
         {
-            let (color, opacity) = (scene.background, scene.look.opacity);
-            let mut pass = begin_pass(&mut encoder, view, color, opacity);
+            let clear = (!self.shaders.has_bg()).then_some((color, opacity));
+            let mut pass = begin_pass(&mut encoder, target, clear);
             self.draw_layers(scene, &mut pass);
+        }
+        if self.shaders.has_post() {
+            let mut post = begin_pass(&mut encoder, frame_view, Some((0, 0.0)));
+            self.shaders.draw_post(&mut post);
         }
         self.queue.submit([encoder.finish()]);
     }
@@ -245,6 +271,30 @@ impl Renderer {
         self.scene.look = look;
     }
 
+    /// Загружает пользовательские WGSL-шейдеры (`shader` и `shader_bg`).
+    pub fn set_shaders(
+        &mut self,
+        post: Option<&str>,
+        bg: Option<&str>,
+        animate: bool,
+    ) -> Result<(), String> {
+        match &mut self.backend {
+            Backend::Gpu(gpu) => {
+                let format = gpu.config.format;
+                gpu.shaders.set(&gpu.device, format, post, bg, animate)
+            }
+            Backend::Cpu(_) => {
+                if post.is_some() || bg.is_some() {
+                    log::warn!(
+                        "{}",
+                        tr("Пользовательские WGSL-шейдеры работают только с renderer = gpu")
+                    );
+                }
+                Ok(())
+            }
+        }
+    }
+
     /// Сбрасывает глифы после смены кегля.
     pub fn reset_glyphs(&mut self) {
         self.scene.atlas.clear();
@@ -252,7 +302,14 @@ impl Renderer {
 
     /// Через сколько перерисовать из-за анимации; `None` — анимаций не видно.
     pub fn next_frame(&self) -> Option<std::time::Duration> {
-        self.scene.images.next_frame
+        let img = self.scene.images.next_frame;
+        let shader = match &self.backend {
+            Backend::Gpu(gpu) if gpu.shaders.is_animated() => {
+                Some(dimaster_limits::MIN_WAKE_MS.millis())
+            }
+            _ => None,
+        };
+        [img, shader].into_iter().flatten().min()
     }
 
     /// Собирает кадр из состояния терминала; после этого он больше не нужен.
@@ -287,17 +344,21 @@ impl Renderer {
 fn begin_pass<'a>(
     encoder: &'a mut wgpu::CommandEncoder,
     view: &wgpu::TextureView,
-    background: u32,
-    opacity: f32,
+    clear: Option<(u32, f32)>,
 ) -> wgpu::RenderPass<'a> {
-    // поверхность ждёт цвет, уже умноженный на альфу
-    let alpha = f64::from(opacity);
-    let channel = |shift: u32| f64::from((background >> shift) & 0xff) / 255.0 * alpha;
-    let clear = wgpu::Color {
-        r: channel(16),
-        g: channel(8),
-        b: channel(0),
-        a: alpha,
+    let load = match clear {
+        Some((background, opacity)) => {
+            // поверхность ждёт цвет, уже умноженный на альфу
+            let alpha = f64::from(opacity);
+            let ch = |shift: u32| f64::from((background >> shift) & 0xff) / 255.0 * alpha;
+            wgpu::LoadOp::Clear(wgpu::Color {
+                r: ch(16),
+                g: ch(8),
+                b: ch(0),
+                a: alpha,
+            })
+        }
+        None => wgpu::LoadOp::Load,
     };
     encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
         color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -305,7 +366,7 @@ fn begin_pass<'a>(
             depth_slice: None,
             resolve_target: None,
             ops: wgpu::Operations {
-                load: wgpu::LoadOp::Clear(clear),
+                load,
                 store: wgpu::StoreOp::Store,
             },
         })],

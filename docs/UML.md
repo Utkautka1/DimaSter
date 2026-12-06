@@ -131,7 +131,7 @@ classDiagram
     class Mode { Normal; Search; Vi; Palette; Hint; History; Picker; Minimap; Paste; CloseConfirm }
     class PasteConfirm { text; reason }
     class Animator { +tick(target, effects) +next_frame() }
-    class WindowConfig { decorations; opacity; blur; background_image }
+    class WindowConfig { decorations; opacity; blur; background_image; shader; shader_bg; shader_animate }
     class Effects { cursor_blink; cursor_animation; cursor_trail; smooth_scroll }
     class Label { x; y; text; color }
     View *-- Mode
@@ -139,7 +139,9 @@ classDiagram
     Config *-- WindowConfig
     Config *-- Effects
     View ..> Label
-    class Plugins { +load(directory) +emit(event) +run(command) +commands() }
+    class Plugins { +load(directory) +emit(event) +run(command) +eval(code) +commands() }
+    class SpawnManager { +spawn(req) +cancel(id) +finish(id) }
+    View *-- SpawnManager
     class Server { path }
     class Request { args; reply }
     class Saved { cwd; lines }
@@ -309,7 +311,11 @@ classDiagram
     Cpu *-- Target
     Target <|.. Shm : Wayland, ARGB
     Target <|.. SoftbufferSurface : X11, ARGB
+    class CustomShaders { +set(post, bg, animate) +draw_bg() +draw_post() }
+    class ShaderParams { resolution; time; opacity; background }
     Gpu *-- Pipeline
+    Gpu *-- CustomShaders
+    CustomShaders ..> ShaderParams
     Scene ..> Builder
     Builder --> Atlas
     Builder --> FontSystem

@@ -1,6 +1,8 @@
 //! Каждый стиль загружается как настройки, а бары различаются составом и местом.
 
-use dimaster_config::{Plugins, Snapshot, StatusBar, Style, Theme, parse_with, style_bar, styles};
+use dimaster_config::{
+    Plugins, Snapshot, StatusBar, Style, Theme, parse_with, style_bar, styles, user_styles,
+};
 
 fn facts() -> Vec<(String, String)> {
     let known = [
@@ -54,5 +56,27 @@ fn styles_differ_in_widgets_and_layout() {
         (8, 6, 6),
         "{shapes:#?}"
     );
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn user_style_shaders_propagate_to_window_config() {
+    let directory = std::env::temp_dir().join(format!("dimaster-ustyle-{}", std::process::id()));
+    std::fs::create_dir_all(directory.join("styles")).unwrap();
+    std::fs::write(
+        directory.join("styles/crt.lua"),
+        "return { title = 'CRT', shader = 'shaders/crt.wgsl', shader_animate = true, settings = { renderer = 'gpu' } }",
+    )
+    .unwrap();
+    let list = user_styles(&directory);
+    assert_eq!(list.len(), 1);
+    let cfg = parse_with("return {}", Some(&directory), &[list[0].literal.clone()]).unwrap();
+    assert!(!cfg.cpu_render);
+    assert!(cfg.window.shader_animate);
+    let expected = directory
+        .join("shaders/crt.wgsl")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(cfg.window.shader.as_deref(), Some(expected.as_str()));
     std::fs::remove_dir_all(directory).unwrap();
 }

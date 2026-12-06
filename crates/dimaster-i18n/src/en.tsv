@@ -77,7 +77,7 @@ icat работает внутри DimaSter	icat only works inside DimaSter
 использование: dimaster [--class имя] [-e команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [ctl команда] [ssh-terminfo хост]	usage: dimaster [--class name] [-e command...] [--headless command...] [--setup] [icat file...] [fetch [--logo image]] [view [-f format] [--separator char] [--no-header] [--remote] [--send command] file...] [docker] [top] [ctl command] [ssh-terminfo host]
 нет действия {name}	no such action: {name}
 неизвестная команда: {command}	unknown command: {command}
-dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | reload | new-window]	dimaster ctl [list | info | get-text | send-text <text> | action <name> | set-title <text> | reload | new-window]
+dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | notify <текст> | set-skin <имя> | set-style <имя> | run-plugin <имя> [событие] | lua <код> | reload | new-window]	dimaster ctl [list | info | get-text | send-text <text> | action <name> | set-title <text> | notify <text> | set-skin <name> | set-style <name> | run-plugin <name> [event] | lua <code> | reload | new-window]
 не задан XDG_RUNTIME_DIR	XDG_RUNTIME_DIR is not set
 окно не ответило	the window did not answer
 пустой ответ	empty answer
@@ -667,4 +667,11 @@ dimaster.pick: нужен список	dimaster.pick: expected a list
 больше — горячие хуки ввода/ячеек тормозят ввод и отрисовку	bigger: hot input/cell hooks slow down typing and frames
 больше — Lua-оверлей может перегрузить сборку кадра	bigger: Lua cell overlays may overload frame composition
 больше — большое число правил подсветки вывода замедляет обработку	bigger: many output highlight rules slow down output processing
+dimaster.spawn: нужна программа	dimaster.spawn: expected program name
+плагины не загружены	plugins are not loaded
+слишком много фоновых процессов	too many background processes
+Пользовательские WGSL-шейдеры работают только с renderer = gpu	Custom WGSL shaders require renderer = gpu
+больше — вывод фонового процесса dimaster.spawn занимает больше памяти	bigger: dimaster.spawn background process output uses more memory
+дольше — фоновый процесс dimaster.spawn может висеть дольше до принудительного завершения	bigger: dimaster.spawn background process can run longer before forced kill
+больше — плагины могут держать больше одновременных фоновых процессов	bigger: plugins can keep more concurrent background processes
 

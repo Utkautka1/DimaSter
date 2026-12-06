@@ -145,6 +145,9 @@ return {
 | `plugin_hot_budget_ms` | 5 | 1 | 100 | больше — горячие хуки `on_key`/`on_input`/`on_cells` тормозят ввод и кадры |
 | `plugin_cell_patches` | 4096 | 64 | 65536 | больше — Lua-оверлей ячеек может перегрузить сборку кадра |
 | `plugin_output_rules` | 128 | 1 | 1024 | больше — большое число правил подсветки вывода замедляет обработку |
+| `plugin_spawn_bytes` | 1048576 (1 МБ) | 1024 | 16777216 | больше — вывод фонового процесса `dimaster.spawn` занимает больше памяти |
+| `plugin_spawn_timeout_ms` | 30000 | 100 | 300000 | дольше — фоновый процесс `dimaster.spawn` может висеть дольше |
+| `plugin_spawn_max` | 16 | 1 | 128 | больше — плагины могут держать больше одновременных фоновых процессов |
 | `plugin_shapes` | 2000 | 0 | 1000000 | больше — рисунок плагина тормозит отрисовку |
 | `plugin_points` | 64 | 3 | 100000 | больше — сложные фигуры тормозят отрисовку |
 | `plugin_label_chars` | 500 | 1 | без практического предела | больше — длинные подписи плагинов тормозят отрисовку |
@@ -331,6 +334,9 @@ return {
     plugin_history_lines = 1000,
     plugin_overrides = 64,
     plugin_depth = 4,
+    plugin_spawn_bytes = 1048576,
+    plugin_spawn_timeout_ms = 30000,
+    plugin_spawn_max = 16,
     bar_rows = 5,
     bar_segments = 32,
     bar_pixels = 200,

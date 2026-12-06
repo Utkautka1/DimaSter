@@ -127,6 +127,19 @@ function dimaster.confirm(opts, callback)
   dimaster.__confirm(id, title)
 end
 
+function dimaster.spawn(program, args_or_opts, callback)
+  assert(type(program) == "string" and program ~= "", dimaster.tr("dimaster.spawn: нужна программа"))
+  local opts = args_or_opts
+  if type(args_or_opts) == "function" then
+    callback = args_or_opts
+    opts = nil
+  end
+  if type(opts) == "table" and opts.on_exit then callback = callback or opts.on_exit end
+  local id = keep_callback(callback) or 0
+  dimaster.__spawn(id, program, opts)
+  return id
+end
+
 local function literal(value, depth)
   local kind = type(value)
   if kind == "string" then return string.format("%q", value) end
@@ -226,9 +239,19 @@ function registry.run(name)
   if command then guard(dimaster.tr("команда ") .. name, command.run) end
 end
 
+function registry.has_command(name)
+  return commands[name] ~= nil
+end
+
 function registry.resolve(id, ...)
   local cb = callbacks[id]
   if cb then guard("callback " .. tostring(id), cb, ...) end
+end
+
+function registry.resolve_spawn(id, res)
+  local cb = callbacks[id]
+  callbacks[id] = nil
+  if cb then guard("spawn " .. tostring(id), cb, res) end
 end
 
 function registry.key_event(ev)

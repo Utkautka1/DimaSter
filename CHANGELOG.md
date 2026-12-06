@@ -1,5 +1,12 @@
 # Что изменилось в DimaSter
 
+## 1.2.3 — 6 декабря 2026
+
+- **Асинхронный запуск процессов из Lua (`dimaster.spawn`, `dimaster.cancel_spawn`):** фоновые команды выполняются без блокировки окна и возвращают `{ ok, code, stdout, stderr, timed_out }` в callback через `Wake`; добавлены пределы `plugin_spawn_bytes`, `plugin_spawn_timeout_ms`, `plugin_spawn_max`.
+- **Расширение `dimaster ctl`:** добавлены команды `notify`, `set-skin`, `set-style`, `run-plugin` и `lua <код>`.
+- **Пользовательские WGSL-шейдеры (`renderer = "gpu"`):** поддержка пост-обработки (`window.shader`), фонового процедурного шейдера (`window.shader_bg`) и анимации `time` (`window.shader_animate`), в том числе через `styles/*.lua`, с валидацией через `naga`.
+- **AUR и CI:** обновлены `packaging/aur/PKGBUILD` и `packaging/aur/dimaster-bin/PKGBUILD`, добавлен скрипт `packaging/aur/update.sh` (обновление версий/хэшей/`.SRCINFO`), публикация AUR-манифестов в GitHub Release и опциональная отправка в AUR по секрету `AUR_SSH_PRIVATE_KEY`.
+
 ## 1.2.2 — 6 декабря 2026
 
 - **Полная кастомизация через Lua и справочник API (`docs/lua/api.md`):**

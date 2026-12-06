@@ -88,6 +88,29 @@ end)
 | `dimaster.open_window(opts)` | `{ cwd?: string, command?: string } \| nil` | Открыть новое окно терминала |
 | `dimaster.close()` | `()` | Закрыть текущее окно |
 | `dimaster.output_rules(rules)` | `table[]` | Задать быстрые правила подсветки и триггеров вывода PTY |
+| `dimaster.spawn(cmd, args_or_opts, cb)` | `string, table \| fn, fn?` | Асинхронный запуск процесса без блокировки окна (возвращает `id: number`) |
+| `dimaster.cancel_spawn(id)` | `id: number` | Принудительно остановить ранее запущенный процесс по `id` |
+
+### Асинхронный запуск процессов (`dimaster.spawn`)
+
+`dimaster.spawn` запускает программу напрямую (`argv`, без shell) в отдельном потоке и возвращает числовой `id`. Когда процесс завершится, `cb(res)` вызывается с таблицей `{ ok = boolean, code = number, stdout = string, stderr = string, timed_out = boolean }`:
+
+- `args_or_opts` может быть либо массивом аргументов (`{ "status", "-s" }`), либо таблицей `{ args = {...}, cwd = "...", env = { KEY = "VAL" }, stdin = "...", timeout_ms = 5000, max_bytes = 65536, on_exit = fn }`.
+- Защитные пределы по умолчанию: `plugin_spawn_timeout_ms` (`30000`), `plugin_spawn_bytes` (`1048576`), `plugin_spawn_max` (`16`).
+
+```lua
+dimaster.command("git_status_async", "Статус Git без зависаний", function()
+  dimaster.spawn("git", { args = { "status", "-sb" }, cwd = dimaster.cwd() }, function(res)
+    if res.ok then
+      dimaster.notice(res.stdout)
+    elseif res.timed_out then
+      dimaster.notice("git status: таймаут")
+    else
+      dimaster.log(res.stderr)
+    end
+  end)
+end)
+```
 
 ---
 

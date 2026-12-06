@@ -9,6 +9,7 @@ mod atlas;
 mod bidi;
 mod cpu;
 mod cursor;
+mod custom_shader;
 mod damage;
 mod frame;
 mod gpu;
@@ -27,6 +28,7 @@ mod underline;
 mod wayland;
 
 pub use appearance::{Appearance, CursorLook};
+pub use custom_shader::validate_wgsl;
 pub use frame::{CellOverride, Viewport};
 pub use gpu::{RenderError, Renderer};
 pub use overlay::{Label, Rect, Stroke};

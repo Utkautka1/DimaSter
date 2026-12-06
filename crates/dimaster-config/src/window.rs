@@ -93,6 +93,12 @@ pub struct WindowConfig {
     pub background_dir: Option<PathBuf>,
     pub columns: Option<u32>,
     pub rows: Option<u32>,
+    /// Пост-обработка всего кадра пользовательским WGSL-шейдером (путь или код).
+    pub shader: Option<String>,
+    /// Фоновый процедурный WGSL-шейдер позади текста (путь или код).
+    pub shader_bg: Option<String>,
+    /// Непрерывная анимация `time` в WGSL-шейдерах (~60 fps).
+    pub shader_animate: bool,
 }
 
 impl Default for WindowConfig {
@@ -107,6 +113,9 @@ impl Default for WindowConfig {
             background_dir: None,
             columns: None,
             rows: None,
+            shader: None,
+            shader_bg: None,
+            shader_animate: false,
         }
     }
 }

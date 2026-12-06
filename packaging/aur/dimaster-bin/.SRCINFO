@@ -1,6 +1,6 @@
 pkgbase = dimaster-bin
 	pkgdesc = Linux terminal emulator with Lua configuration and graphics protocols (prebuilt binary)
-	pkgver = 1.1.0
+	pkgver = 1.2.3
 	pkgrel = 1
 	url = https://github.com/Utkautka1/DimaSter
 	arch = x86_64
@@ -14,7 +14,7 @@ pkgbase = dimaster-bin
 	optdepends = ffmpeg: video and extra image formats in icat / Kitty protocol
 	provides = dimaster
 	conflicts = dimaster
-	source = dimaster-bin-1.1.0.tar.gz::https://github.com/Utkautka1/DimaSter/releases/download/v1.1.0/dimaster-linux-x86_64.tar.gz
-	sha256sums = 4534faca9ba6c6bff954271581ac6bc04ff38b300d5b1323ef628769cf5c39be
+	source = dimaster-bin-1.2.3.tar.gz::https://github.com/Utkautka1/DimaSter/releases/download/v1.2.3/dimaster-linux-x86_64.tar.gz
+	sha256sums = SKIP
 
 pkgname = dimaster-bin

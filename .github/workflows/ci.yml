@@ -146,10 +146,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
+
+      - name: Update AUR manifests
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          sh packaging/aur/update.sh "$VERSION" release-assets/dimaster-linux-x86_64.tar.gz
+          cp packaging/aur/PKGBUILD release-assets/PKGBUILD
+          cp packaging/aur/.SRCINFO release-assets/PKGBUILD.SRCINFO
+          cp packaging/aur/dimaster-bin/PKGBUILD release-assets/PKGBUILD-bin
+          cp packaging/aur/dimaster-bin/.SRCINFO release-assets/PKGBUILD-bin.SRCINFO
 
       - name: Checksums
         run: cd release-assets && sha256sum * > SHA256SUMS
@@ -159,3 +170,43 @@ jobs:
         with:
           files: release-assets/*
           generate_release_notes: true
+
+  aur:
+    name: Publish AUR
+    needs: [packages, release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-x86_64
+          path: dist-x86_64
+
+      - name: Sync AUR packages
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$AUR_SSH_PRIVATE_KEY" ]; then
+            echo "AUR_SSH_PRIVATE_KEY not configured, skipping AUR push."
+            exit 0
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          sh packaging/aur/update.sh "$VERSION" dist-x86_64/dimaster-linux-x86_64.tar.gz
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o StrictHostKeyChecking=yes"
+          git config --global user.name "DimaSter Release Bot"
+          git config --global user.email "release@dimaster.local"
+          for pkg in dimaster dimaster-bin; do
+            git clone "ssh://aur@aur.archlinux.org/${pkg}.git" "aur-${pkg}"
+            if [ "$pkg" = dimaster ]; then
+              cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO "aur-${pkg}/"
+            else
+              cp packaging/aur/dimaster-bin/PKGBUILD packaging/aur/dimaster-bin/.SRCINFO "aur-${pkg}/"
+            fi
+            (cd "aur-${pkg}" && git add PKGBUILD .SRCINFO && git commit -m "v${VERSION}" && git push || true)
+          done

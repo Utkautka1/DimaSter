@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use mlua::{Lua, Table, Value};
 
-use super::effects::{parse_output_rules, parse_pick_items};
+use super::effects::{parse_output_rules, parse_pick_items, parse_spawn_request};
 use super::snapshot::CellSnapshot;
 use super::{Effect, Shared, Snapshot};
 
@@ -89,6 +89,19 @@ fn dialog_effects(lua: &Lua, api: &Table, shared: &Rc<Shared>) -> mlua::Result<(
     queue(lua, api, shared, "output_rules", |rules: Table| {
         Effect::OutputRules(parse_output_rules(&rules))
     })
+}
+
+fn spawn_effects(lua: &Lua, api: &Table, shared: &Rc<Shared>) -> mlua::Result<()> {
+    queue(
+        lua,
+        api,
+        shared,
+        "__spawn",
+        |(id, program, opts): (u64, String, Option<Table>)| {
+            Effect::Spawn(parse_spawn_request(id, program, opts.as_ref()))
+        },
+    )?;
+    queue(lua, api, shared, "cancel_spawn", Effect::CancelSpawn)
 }
 
 type Field = fn(&Snapshot) -> &str;
@@ -232,6 +245,7 @@ pub(super) fn install(lua: &Lua, shared: &Rc<Shared>) -> mlua::Result<()> {
     basic_effects(lua, &api, shared)?;
     ui_effects(lua, &api, shared)?;
     dialog_effects(lua, &api, shared)?;
+    spawn_effects(lua, &api, shared)?;
     text_queries(lua, &api, shared)?;
     state_queries(lua, &api, shared)?;
     grid_queries(lua, &api, shared)?;

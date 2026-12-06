@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 
 use accesskit_winit::Adapter;
-use dimaster_config::{Config, Decorations};
+use dimaster_config::{Config, Decorations, SpawnResult};
 use dimaster_font::FontSystem;
 use dimaster_render::{Renderer, wgpu};
 use winit::application::ApplicationHandler;
@@ -44,6 +44,11 @@ pub(crate) enum Wake {
     Facts(Facts),
     /// Запрос экранного диктора.
     Access(accesskit_winit::Event),
+    /// Результат фонового процесса `dimaster.spawn`.
+    SpawnDone {
+        id: u64,
+        result: SpawnResult,
+    },
 }
 
 impl From<accesskit_winit::Event> for Wake {
@@ -235,6 +240,10 @@ impl ApplicationHandler<Wake> for App {
                 if let Some(saved) = self.restore.take() {
                     view.restore(saved);
                 }
+                let spawn_proxy = self.proxy.clone();
+                view.spawns.set_sink(move |id, result| {
+                    let _ = spawn_proxy.send_event(Wake::SpawnDone { id, result });
+                });
                 view.load_plugins();
                 let proxy = self.proxy.clone();
                 view.start_sensors(move |facts| proxy.send_event(Wake::Facts(facts)).is_ok());
@@ -283,6 +292,7 @@ impl ApplicationHandler<Wake> for App {
             Wake::Remote(request) => view.remote(request),
             Wake::Facts(facts) => view.receive_facts(facts),
             Wake::Access(event) => view.access_event(&event),
+            Wake::SpawnDone { id, result } => view.on_spawn_done(id, result),
             // shell завершился сам — восстанавливать нечего
             Wake::Output if !view.on_output() => {
                 view.close_session(false);

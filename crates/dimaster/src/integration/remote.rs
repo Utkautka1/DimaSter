@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
 
-const USAGE: &str = "dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | reload | new-window]";
+const USAGE: &str = "dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | notify <текст> | set-skin <имя> | set-style <имя> | run-plugin <имя> [событие] | lua <код> | reload | new-window]";
 
 /// Запрос, который выполняет окно.
 #[derive(Debug)]

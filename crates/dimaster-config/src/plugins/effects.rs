@@ -75,6 +75,29 @@ pub enum InputDecision {
     Replace(String),
 }
 
+/// Параметры асинхронного запуска процесса из Lua (`dimaster.spawn`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpawnRequest {
+    pub id: u64,
+    pub program: String,
+    pub args: Vec<String>,
+    pub cwd: Option<String>,
+    pub env: Vec<(String, String)>,
+    pub stdin: Option<String>,
+    pub timeout_ms: u64,
+    pub max_bytes: usize,
+}
+
+/// Результат фонового процесса, возвращаемый в Lua-callback.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpawnResult {
+    pub ok: bool,
+    pub code: i32,
+    pub stdout: String,
+    pub stderr: String,
+    pub timed_out: bool,
+}
+
 /// Действие, запрошенное плагином.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
@@ -124,6 +147,10 @@ pub enum Effect {
     },
     /// Задать быстрые правила обработки вывода PTY.
     OutputRules(Vec<OutputRule>),
+    /// Запустить дочерний процесс асинхронно без блокировки окна.
+    Spawn(SpawnRequest),
+    /// Отменить ранее запущенный фоновый процесс по `id`.
+    CancelSpawn(u64),
 }
 
 fn opt_str(table: &Table, key: &str) -> Option<String> {
@@ -209,6 +236,55 @@ fn parse_cell_patch(entry: &Table) -> Option<CellPatch> {
         dim: opt_bool(entry, "dim"),
         reverse: opt_bool(entry, "reverse"),
     })
+}
+
+fn parse_spawn_args(table: &Table) -> Vec<String> {
+    if let Ok(Some(args)) = table.get::<Option<Vec<String>>>("args") {
+        return args;
+    }
+    table
+        .sequence_values::<Value>()
+        .flatten()
+        .filter_map(|v| match v {
+            Value::String(s) => s.to_str().ok().map(|t| t.to_owned()),
+            Value::Integer(i) => Some(i.to_string()),
+            Value::Number(n) => Some(n.to_string()),
+            _ => None,
+        })
+        .take(256)
+        .collect()
+}
+
+fn parse_spawn_env(table: &Table) -> Vec<(String, String)> {
+    let Ok(Some(env)) = table.get::<Option<Table>>("env") else {
+        return Vec::new();
+    };
+    env.pairs::<String, String>()
+        .flatten()
+        .filter(|(k, _)| !k.is_empty() && !k.contains('='))
+        .take(128)
+        .collect()
+}
+
+pub(super) fn parse_spawn_request(id: u64, program: String, opts: Option<&Table>) -> SpawnRequest {
+    let def_ms = dimaster_limits::PLUGIN_SPAWN_TIMEOUT_MS.get();
+    let def_bytes = dimaster_limits::PLUGIN_SPAWN_BYTES.size();
+    let timeout_ms = opts
+        .and_then(|t| t.get::<Option<u64>>("timeout_ms").ok().flatten())
+        .map_or(def_ms, |v| v.clamp(100, def_ms));
+    let max_bytes = opts
+        .and_then(|t| t.get::<Option<usize>>("max_bytes").ok().flatten())
+        .map_or(def_bytes, |v| v.clamp(1024, def_bytes));
+    SpawnRequest {
+        id,
+        program,
+        args: opts.map_or_else(Vec::new, parse_spawn_args),
+        cwd: opts.and_then(|t| opt_str(t, "cwd")),
+        env: opts.map_or_else(Vec::new, parse_spawn_env),
+        stdin: opts.and_then(|t| t.get::<Option<String>>("stdin").ok().flatten()),
+        timeout_ms,
+        max_bytes,
+    }
 }
 
 pub(super) fn parse_cell_patches(table: &Table) -> Vec<CellPatch> {

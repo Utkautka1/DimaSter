@@ -147,11 +147,35 @@ fn opt_str(table: &Table, key: &str) -> Option<String> {
     table.get::<Option<String>>(key).ok().flatten()
 }
 
-fn from_table(id: String, table: &Table) -> Option<UserStyle> {
+fn inject_window_shaders(lua: &Lua, style: &Table, settings: &Value) {
+    let Value::Table(root) = settings else { return };
+    let window = root
+        .get::<Option<Table>>("window")
+        .ok()
+        .flatten()
+        .or_else(|| lua.create_table().ok());
+    let Some(window) = window else { return };
+    let mut touched = false;
+    for key in ["shader", "shader_bg", "shader_animate"] {
+        if let Ok(v) = style.get::<Value>(key)
+            && !v.is_nil()
+            && window.get::<Value>(key).is_ok_and(|cur| cur.is_nil())
+        {
+            let _ = window.set(key, v);
+            touched = true;
+        }
+    }
+    if touched {
+        let _ = root.set("window", window);
+    }
+}
+
+fn from_table(lua: &Lua, id: String, table: &Table) -> Option<UserStyle> {
     let settings = match table.contains_key("settings").unwrap_or(false) {
         true => table.get::<Value>("settings").ok()?,
         false => Value::Table(table.clone()),
     };
+    inject_window_shaders(lua, table, &settings);
     let literal = lua_literal(settings, 0)?;
     let title = opt_str(table, "title").unwrap_or_else(|| id.clone());
     let scene_str = opt_str(table, "scene").unwrap_or_default();
@@ -185,7 +209,7 @@ fn load_one(directory: &Path, path: &Path) -> Option<UserStyle> {
         .set_name(path.display().to_string())
         .eval()
         .ok()?;
-    from_table(id, &table)
+    from_table(&lua, id, &table)
 }
 
 /// Читает пользовательские стили `styles/*.lua` из каталога настроек.

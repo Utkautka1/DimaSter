@@ -25,6 +25,7 @@ use crate::context;
 pub use draw::{Paint, Shape};
 pub use effects::{
     CellPatch, Effect, InputDecision, KeyDecision, KeyHookEvent, OutputRule, PickItem,
+    SpawnRequest, SpawnResult,
 };
 pub use snapshot::{CellSnapshot, CursorInfo, GridSize, RowSnapshot, Snapshot, ThemeSnapshot};
 pub use status::{BarStyle, Segment, StatusBar, StatusLine};
@@ -233,6 +234,39 @@ impl Plugins {
     pub fn run(&self, command: &str, snapshot: Snapshot) -> Vec<Effect> {
         self.call("run", command, snapshot);
         self.shared.effects.take()
+    }
+
+    /// Проверяет, зарегистрирована ли команда плагина через `dimaster.command`.
+    pub fn has_command(&self, name: &str) -> bool {
+        self.refresh_budget();
+        self.registry
+            .get::<Function>("has_command")
+            .and_then(|f| f.call::<bool>(name))
+            .unwrap_or(false)
+    }
+
+    /// Исполняет произвольный фрагмент Lua из `dimaster ctl lua` в песочнице плагинов.
+    pub fn eval(
+        &self,
+        code: &str,
+        snapshot: Snapshot,
+    ) -> Result<(Option<String>, Vec<Effect>), String> {
+        self.prepare_call(snapshot);
+        let value = self
+            .lua
+            .load(code)
+            .set_name("ctl")
+            .eval::<mlua::Value>()
+            .map_err(|e| e.to_string())?;
+        let text = match value {
+            mlua::Value::Nil => None,
+            mlua::Value::String(s) => Some(s.to_str().map(|t| t.to_owned()).unwrap_or_default()),
+            mlua::Value::Boolean(b) => Some(b.to_string()),
+            mlua::Value::Integer(i) => Some(i.to_string()),
+            mlua::Value::Number(n) => Some(n.to_string()),
+            other => Some(format!("{other:?}")),
+        };
+        Ok((text, self.shared.effects.take()))
     }
 
     /// Команды плагинов: имя и название для палитры.

@@ -799,6 +799,24 @@ pub static HISTORY_WIDTH_MIN: Limit = Limit::new(
     "наименьшая ширина панели истории, проценты окна",
 );
 
+pub static PLUGIN_SPAWN_BYTES: Limit = Limit::new(
+    "plugin_spawn_bytes",
+    [1_048_576, 1024, 16_777_216],
+    "больше — вывод фонового процесса dimaster.spawn занимает больше памяти",
+);
+
+pub static PLUGIN_SPAWN_TIMEOUT_MS: Limit = Limit::new(
+    "plugin_spawn_timeout_ms",
+    [30_000, 100, 300_000],
+    "дольше — фоновый процесс dimaster.spawn может висеть дольше до принудительного завершения",
+);
+
+pub static PLUGIN_SPAWN_MAX: Limit = Limit::new(
+    "plugin_spawn_max",
+    [16, 1, 128],
+    "больше — плагины могут держать больше одновременных фоновых процессов",
+);
+
 pub static HISTORY_WIDTH_MAX: Limit = Limit::new(
     "history_width_max",
     [100, 1, 1000],
@@ -852,6 +870,9 @@ pub static ALL: &[&Limit] = &[
     &PLUGIN_HOT_BUDGET_MS,
     &PLUGIN_CELL_PATCHES,
     &PLUGIN_OUTPUT_RULES,
+    &PLUGIN_SPAWN_BYTES,
+    &PLUGIN_SPAWN_TIMEOUT_MS,
+    &PLUGIN_SPAWN_MAX,
     &PLUGIN_SHAPES,
     &PLUGIN_POINTS,
     &BAR_ROWS,

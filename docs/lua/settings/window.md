@@ -12,6 +12,9 @@
 | `background_dir` | каталог: случайный фон из него | нет |
 | `background_opacity` | заметность картинки, 0.0–1.0 | `0.3` |
 | `columns`, `rows` | начальный размер в ячейках (нужны оба), 10–1000 | нет |
+| `shader` | WGSL-шейдер пост-обработки кадра (`renderer = "gpu"`): путь к `.wgsl` (включая `~/` и относительный к `~/.config/dimaster/`) или встроенный код WGSL | нет |
+| `shader_bg` | фоновый процедурный WGSL-шейдер позади текста (`renderer = "gpu"`): путь или код | нет |
+| `shader_animate` | принудительно обновлять uniform `time` (~60 fps), даже если в коде не используется `params.time` | `false` |
 
 Границы прозрачности и размера окна меняются в [`limits`](limits.md): `opacity_min_percent`, `opacity_max_percent`, `window_cells_max`. Ширина зоны захвата края — [`tuning.resize_edge`](tuning.md).
 
@@ -78,3 +81,26 @@ return { confirm_close = true }
 `auto` определяет сеанс: в тайловом композиторе из `tiling` полосы нет, иначе рисуется своя. За неё окно перетаскивается, за края меняется размер. У каждого стиля свой вид кнопок. `settings/window.lua`, созданный прежней версией с `decorations = "none"`, переводится на `"auto"` сам при первом запуске; прежний файл остаётся в `backups/before-auto-frame/`.
 
 Значки и оформление настраиваются в `ui.title`: см. [интерфейс](../interface/ui.md#кнопки-окна).
+
+## Пользовательские WGSL-шейдеры (`renderer = "gpu"`)
+
+Шейдеры `shader` (пост-обработка готового кадра) и `shader_bg` (процедурный фон позади текста) проверяются через `naga` при загрузке и перезагрузке. При `renderer = "cpu"` они безопасно пропускаются.
+
+В `@group(0)` автоматически доступны uniform `params: ShaderParams` (`resolution: vec2<f32>`, `time: f32`, `opacity: f32`, `background: vec4<f32>`), вершина `VsOut` (`@location(0) uv: vec2<f32>`), а в `shader` — текстура кадра `screen_tex: texture_2d<f32>` и `screen_samp: sampler`.
+
+```lua
+-- ~/.config/dimaster/init.lua
+return {
+  renderer = "gpu",
+  window = {
+    shader = "shaders/crt.wgsl",
+    shader_bg = [[
+      @fragment
+      fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+        let wave = 0.5 + 0.5 * sin(params.time + in.uv.x * 6.0);
+        return vec4<f32>(params.background.rgb * (0.85 + 0.15 * wave), params.opacity);
+      }
+    ]],
+  },
+}
+```

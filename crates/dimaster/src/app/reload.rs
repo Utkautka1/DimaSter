@@ -9,6 +9,18 @@ use dimaster_grid::SmartOptions;
 use crate::app::view::View;
 use crate::storage::settings;
 
+fn read_wgsl(spec: Option<&String>) -> Result<Option<String>, String> {
+    let Some(spec) = spec else {
+        return Ok(None);
+    };
+    if spec.contains('\n') || spec.contains("@fragment") {
+        return Ok(Some(spec.clone()));
+    }
+    std::fs::read_to_string(spec)
+        .map(Some)
+        .map_err(|e| format!("{spec}: {e}"))
+}
+
 // редактор мог только что обрезать файл и ещё не дописать его
 fn being_written() -> bool {
     settings::config_path()
@@ -32,8 +44,7 @@ impl View {
                     log::info!("{}", t!("Конфиг перечитан"));
                     self.apply(config);
                 } else {
-                    // цвета те же, а файл приглашения мог переписать другое окно
-                    self.sync_outside();
+                    self.sync_unchanged();
                 }
                 self.apply_style_bar();
                 self.announce_reload(None);
@@ -48,6 +59,14 @@ impl View {
         self.update_title();
     }
 
+    fn sync_unchanged(&mut self) {
+        // цвета те же, а файл приглашения или .wgsl мог переписать редактор
+        self.sync_outside();
+        if self.config.window.shader.is_some() || self.config.window.shader_bg.is_some() {
+            self.apply_shaders();
+        }
+    }
+
     pub(crate) fn apply(&mut self, config: Config) {
         let prev = self.config.clone();
         settings::set_language(&config);
@@ -55,8 +74,24 @@ impl View {
         self.config = config;
         self.sync_fonts(&prev);
         self.apply_to_terminal();
+        self.apply_shaders();
         let size = self.window.inner_size();
         self.resize(size.width, size.height);
+    }
+
+    pub(crate) fn apply_shaders(&mut self) {
+        let win = &self.config.window;
+        let loaded = read_wgsl(win.shader.as_ref())
+            .and_then(|post| read_wgsl(win.shader_bg.as_ref()).map(|bg| (post, bg)));
+        let res = loaded.and_then(|(post, bg)| {
+            self.renderer
+                .set_shaders(post.as_deref(), bg.as_deref(), win.shader_animate)
+        });
+        if let Err(err) = res {
+            log::warn!("WGSL: {err}");
+            let dur = std::time::Duration::from_millis(u64::from(self.config.ui.notice.duration));
+            self.notice.show(format!("WGSL: {err}"), dur);
+        }
     }
 
     fn sync_fonts(&mut self, prev: &Config) {

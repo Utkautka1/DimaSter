@@ -29,6 +29,11 @@
 | `dimaster ctl send-text 'ls'` | ввести текст в программу |
 | `dimaster ctl action command_palette` | выполнить действие терминала |
 | `dimaster ctl set-title 'сборка'` | заголовок окна |
+| `dimaster ctl notify 'Готово'` | уведомление (или `notify 'Заголовок' 'Текст'`) |
+| `dimaster ctl set-skin nord` | переключить скин (`default` — сбросить) |
+| `dimaster ctl set-style neon` | переключить стиль витрины (`default` — сбросить) |
+| `dimaster ctl run-plugin имя [событие]` | запустить команду плагина или событие `dimaster.on` |
+| `dimaster ctl lua 'return dimaster.cwd()'` | выполнить Lua-код в среде плагинов окна и вернуть результат |
 | `dimaster ctl reload` | перечитать настройки |
 | `dimaster ctl new-window` | новое окно в том же каталоге |
 
@@ -36,6 +41,8 @@
 
 ```bash
 dimaster ctl action toggle_monitor
+dimaster ctl set-style neon
+dimaster ctl lua 'return dimaster.size().cols .. "x" .. dimaster.size().rows'
 ```
 
 ## Переменные окружения

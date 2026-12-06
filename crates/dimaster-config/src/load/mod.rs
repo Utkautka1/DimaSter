@@ -78,6 +78,31 @@ pub fn load_with(path: &Path, overrides: &[String]) -> Result<Config, ConfigErro
     }
 }
 
+// `~/x` и относительные пути в каталоге настроек; многострочный код WGSL не трогаем
+fn expand_shader(spec: String, directory: Option<&Path>) -> String {
+    if spec.contains('\n') || spec.contains("@fragment") {
+        return spec;
+    }
+    let path = expand(spec);
+    match (path.is_relative(), directory) {
+        (true, Some(dir)) => dir.join(path).to_string_lossy().into_owned(),
+        _ => path.to_string_lossy().into_owned(),
+    }
+}
+
+fn apply_shader_fields(
+    table: &Table,
+    window: &mut WindowConfig,
+    directory: Option<&Path>,
+) -> Result<(), ConfigError> {
+    if let Some(s) = table.get::<Option<String>>("shader")? {
+        window.shader = Some(expand_shader(s, directory));
+    }
+    if let Some(s) = table.get::<Option<String>>("shader_bg")? {
+        window.shader_bg = Some(expand_shader(s, directory));
+    }
+    flag(table, "shader_animate", &mut window.shader_animate)
+}
 // `~/x` в путях из конфига
 pub(crate) fn expand(path: String) -> PathBuf {
     match (path.strip_prefix("~/"), std::env::var_os("HOME")) {
@@ -145,7 +170,7 @@ fn from_table(lua: &Lua, table: &Table, directory: Option<&Path>) -> Result<Conf
     keys::apply(table, &mut config)?;
     programs::apply(table, &mut config)?;
     snippets::apply(table, &mut config)?;
-    apply_sections(table, &mut config)?;
+    apply_sections(table, &mut config, directory)?;
     Ok(config)
 }
 
@@ -326,7 +351,11 @@ fn flag(table: &Table, key: &str, target: &mut bool) -> Result<(), ConfigError> 
     Ok(())
 }
 
-fn apply_window(table: &Table, window: &mut WindowConfig) -> Result<(), ConfigError> {
+fn apply_window(
+    table: &Table,
+    window: &mut WindowConfig,
+    directory: Option<&Path>,
+) -> Result<(), ConfigError> {
     if let Some(list) = table.get::<Option<Vec<String>>>("tiling")? {
         window.tiling = list;
     }
@@ -343,7 +372,7 @@ fn apply_window(table: &Table, window: &mut WindowConfig) -> Result<(), ConfigEr
     window.rows = side(table.get("rows")?);
     window.background_dir = table.get::<Option<String>>("background_dir")?.map(expand);
     window.background_image = table.get::<Option<String>>("background_image")?.map(expand);
-    Ok(())
+    apply_shader_fields(table, window, directory)
 }
 
 fn apply_effects(table: &Table, effects: &mut Effects) -> Result<(), ConfigError> {
@@ -409,9 +438,13 @@ fn apply_extras(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
     Ok(())
 }
 
-fn apply_sections(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
+fn apply_sections(
+    table: &Table,
+    config: &mut Config,
+    directory: Option<&Path>,
+) -> Result<(), ConfigError> {
     if let Some(window) = table.get::<Option<Table>>("window")? {
-        apply_window(&window, &mut config.window)?;
+        apply_window(&window, &mut config.window, directory)?;
     }
     if let Some(effects) = table.get::<Option<Table>>("effects")? {
         apply_effects(&effects, &mut config.effects)?;
