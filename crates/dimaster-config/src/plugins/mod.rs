@@ -94,20 +94,24 @@ fn run_scripts(lua: &Lua, directory: &Path, deadline: &Cell<Instant>) -> Vec<Str
     errors
 }
 
-// пользовательский statusbar.lua или встроенный
+// пользовательский ui/statusbar.lua (или statusbar.lua) либо встроенный
 fn run_statusbar(lua: &Lua, directory: &Path) -> Result<(), String> {
-    let path = directory.join("statusbar.lua");
-    let source = std::fs::read_to_string(&path)
-        .unwrap_or_else(|_| include_str!("../scaffold/files/statusbar.lua").to_owned());
+    let path = crate::resolve_config_file(directory, "ui/statusbar.lua", "statusbar.lua");
+    let source = path
+        .as_deref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_else(|| include_str!("../scaffold/files/statusbar.lua").to_owned());
     lua.load(source)
         .set_name("statusbar.lua")
         .exec()
-        .map_err(|e| format!("{}: {e}", path.display()))
+        .map_err(|e| format!("statusbar.lua: {e}"))
 }
 
 // без файла рисовать нечего
 fn run_draw(lua: &Lua, directory: &Path) -> Result<(), String> {
-    let path = directory.join("draw.lua");
+    let Some(path) = crate::resolve_config_file(directory, "ui/draw.lua", "draw.lua") else {
+        return Ok(());
+    };
     let Ok(source) = std::fs::read_to_string(&path) else {
         return Ok(());
     };

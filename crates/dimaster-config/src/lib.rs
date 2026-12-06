@@ -57,7 +57,7 @@ pub use guard::{Guard, GuardRule};
 pub use help::Help;
 pub use keys::{Action, Binding, Chord, Mods};
 pub use lang::translations;
-pub use load::{ConfigError, config_dir, load, load_with, parse, parse_with};
+pub use load::{ConfigError, config_dir, load, load_with, parse, parse_with, resolve_config_file};
 pub use migrate::migrate;
 pub use monitor::Monitor;
 pub use monitor_lua::{TopLua, TopProcessInfo};
@@ -73,7 +73,7 @@ pub use plugins::{
 pub use plugins::{Paint, Shape};
 pub use programs::{Bell, Programs};
 pub use project::Project;
-pub use scaffold::{File, preset, scaffold};
+pub use scaffold::{File, preset, scaffold, scaffold_minimal};
 pub use skins::{Skin, skin_literal, skins, theme_literal};
 pub use smart::Smart;
 pub use snippets::Snippet;

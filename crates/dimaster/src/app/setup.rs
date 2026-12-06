@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use dimaster_config::config_dir;
 use dimaster_config::import::{Source, detect};
-use dimaster_config::{Config, File, preset, scaffold};
+use dimaster_config::{Config, File, preset, scaffold, scaffold_minimal};
 
 use crate::integration;
 use crate::storage::settings;
@@ -113,11 +113,14 @@ fn write_file(directory: &Path, stamp: u64, file: &File) -> io::Result<()> {
 }
 
 // init.lua пишется последним: окно перечитает конфиг, когда всё уже на месте
-fn save(directory: &Path, config: &Config) -> io::Result<()> {
+fn save(directory: &Path, config: &Config, full: bool) -> io::Result<()> {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let mut files = scaffold(config);
+    let mut files = match full {
+        true => scaffold(config),
+        false => scaffold_minimal(config),
+    };
     files.sort_by_key(|f| f.path == "init.lua");
     for file in &files {
         write_file(directory, stamp, file)?;
@@ -139,13 +142,13 @@ fn welcome() {
     }
 }
 
-fn wizard() -> io::Result<()> {
+fn wizard(full: bool) -> io::Result<()> {
     let directory = config_dir().ok_or_else(|| io::Error::other(tr("не задан HOME")))?;
     let config_home = directory.parent().unwrap_or(Path::new("."));
     let found = detect(config_home);
     match ask(&found)? {
         Some(chosen) => {
-            save(&directory, &build(&chosen, config_home))?;
+            save(&directory, &build(&chosen, config_home), full)?;
             welcome();
             Ok(())
         }
@@ -171,8 +174,12 @@ fn exec_shell(program: &str, args: &[String]) -> io::Result<()> {
 }
 
 /// Запускает мастер, затем заменяет процесс командой `then`, если она задана.
-pub(crate) fn run(then: &[String]) -> io::Result<()> {
-    if let Err(e) = wizard() {
+pub(crate) fn run(args: &[String]) -> io::Result<()> {
+    let (full, then) = match args.split_first() {
+        Some((flag, rest)) if flag == "--full" => (true, rest),
+        _ => (false, args),
+    };
+    if let Err(e) = wizard(full) {
         println!(
             "{}",
             trf(

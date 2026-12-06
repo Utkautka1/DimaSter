@@ -1,5 +1,9 @@
 # Что изменилось в DimaSter
 
+## [Unreleased]
+
+- **Чистая раскладка `~/.config/dimaster/`:** `dimaster --setup` по умолчанию создаёт только минимальный стартовый набор (`init.lua`, `local.lua`, `lib/`, `settings/*`), флаг `--setup --full` разворачивает остальные шаблоны, файлы утилит и оформления перенесены в `settings/` (`ui.lua`, `binds.lua`), `ui/` (`statusbar.lua`, `draw.lua`, `starship.toml`) и `tools/` (`fetch.lua`, `view.lua`, `docker.lua`, `top.lua`, `tools.lua`) с фоллбэком на прежний корень, а [`migrate`](crates/dimaster-config/src/migrate.rs) переносит старые `*.bak*` в `backups/legacy/` и раскладывает корневые файлы при запуске.
+
 ## 1.2.3 — 6 декабря 2026
 
 - **Асинхронный запуск процессов из Lua (`dimaster.spawn`, `dimaster.cancel_spawn`):** фоновые команды выполняются без блокировки окна и возвращают `{ ok, code, stdout, stderr, timed_out }` в callback через `Wake`; добавлены пределы `plugin_spawn_bytes`, `plugin_spawn_timeout_ms`, `plugin_spawn_max`.

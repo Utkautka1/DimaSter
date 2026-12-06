@@ -19,7 +19,9 @@ fn managed() -> Option<PathBuf> {
 }
 
 fn usual() -> Vec<PathBuf> {
-    let own = config_dir().map(|d| d.join("starship.toml"));
+    let own = config_dir().and_then(|d| {
+        dimaster_config::resolve_config_file(&d, "ui/starship.toml", "starship.toml")
+    });
     let inherited = std::env::var_os("STARSHIP_CONFIG").map(PathBuf::from);
     let home = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/starship.toml"));
     [own, inherited, home].into_iter().flatten().collect()

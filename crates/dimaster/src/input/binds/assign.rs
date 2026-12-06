@@ -50,12 +50,16 @@ pub(crate) fn rebind(
     new: Option<&Pair>,
 ) -> io::Result<()> {
     save_copy(path, keep)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
     write(path, &changed(read(path), action, old, new))
 }
 
 // прежний файл остаётся в `backups/edits/`: руками его могли править иначе
 fn save_copy(path: &Path, keep: usize) -> io::Result<()> {
-    match path.parent() {
+    let custom_dir = dimaster_config::config_dir().filter(|root| path.starts_with(root));
+    match custom_dir.as_deref().or_else(|| path.parent()) {
         Some(root) => crate::storage::backup::save(root, path, keep).map(drop),
         None => Ok(()),
     }

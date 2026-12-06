@@ -35,9 +35,9 @@ pub struct TopLua {
 }
 
 impl TopLua {
-    /// Загружает `top.lua` из каталога настроек, если файл существует.
+    /// Загружает `tools/top.lua` или `top.lua` из каталога настроек.
     pub fn load(directory: &Path) -> Option<Self> {
-        let path = directory.join("top.lua");
+        let path = crate::resolve_config_file(directory, "tools/top.lua", "top.lua")?;
         let source = std::fs::read_to_string(&path).ok()?;
         match Self::from_source(&source, Some(directory)) {
             Ok(top) => Some(top),

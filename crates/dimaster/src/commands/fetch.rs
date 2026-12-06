@@ -201,9 +201,10 @@ fn hardware() -> Facts {
 fn layout() -> io::Result<Layout> {
     let facts: Facts = system().into_iter().chain(hardware()).collect();
     let directory = config_dir();
-    let custom = directory
-        .as_deref()
-        .and_then(|d| std::fs::read_to_string(d.join("fetch.lua")).ok());
+    let custom = directory.as_deref().and_then(|d| {
+        let path = dimaster_config::resolve_config_file(d, "tools/fetch.lua", "fetch.lua")?;
+        std::fs::read_to_string(path).ok()
+    });
     if let Some(source) = custom {
         match run_fetch(&source, directory.as_deref(), &facts) {
             Ok(layout) => return Ok(layout),
@@ -215,8 +216,9 @@ fn layout() -> io::Result<Layout> {
     if layout.image.is_none()
         && let Some(dir) = directory.as_deref()
     {
-        layout.image = ["logo.png", "logo.webp", "logo.jpg"]
+        layout.image = ["tools/logo", "logo"]
             .into_iter()
+            .flat_map(|stem| ["png", "webp", "jpg"].map(move |ext| format!("{stem}.{ext}")))
             .map(|name| dir.join(name))
             .find(|p| p.is_file());
     }

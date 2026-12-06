@@ -20,13 +20,21 @@ pub struct File {
 }
 
 const FIXED: [(&str, &str, bool); 15] = [
-    ("draw.lua", include_str!("files/draw.lua"), true),
-    ("ui.lua", include_str!("files/ui.lua"), true),
-    ("statusbar.lua", include_str!("files/statusbar.lua"), true),
-    ("fetch.lua", include_str!("files/fetch.lua"), true),
-    ("view.lua", include_str!("files/view.lua"), true),
-    ("docker.lua", include_str!("files/docker.lua"), true),
-    ("starship.toml", include_str!("files/starship.toml"), true),
+    ("ui/draw.lua", include_str!("files/draw.lua"), true),
+    ("settings/ui.lua", include_str!("files/ui.lua"), true),
+    (
+        "ui/statusbar.lua",
+        include_str!("files/statusbar.lua"),
+        true,
+    ),
+    ("tools/fetch.lua", include_str!("files/fetch.lua"), true),
+    ("tools/view.lua", include_str!("files/view.lua"), true),
+    ("tools/docker.lua", include_str!("files/docker.lua"), true),
+    (
+        "ui/starship.toml",
+        include_str!("files/starship.toml"),
+        true,
+    ),
     (
         "plugins/example.lua",
         include_str!("files/plugin.lua"),
@@ -47,6 +55,13 @@ const FIXED: [(&str, &str, bool); 15] = [
         include_str!("files/desktop.lua"),
         true,
     ),
+];
+
+const CORE: [(&str, &str, bool); 4] = [
+    ("init.lua", include_str!("files/init.lua"), false),
+    ("lib/layers.lua", include_str!("files/layers.lua"), false),
+    ("lib/merge.lua", include_str!("files/merge.lua"), false),
+    ("local.lua", include_str!("files/local.lua"), true),
 ];
 
 fn managed(path: &'static str, content: String) -> File {
@@ -83,9 +98,8 @@ pub fn preset() -> Config {
     crate::parse(include_str!("files/preset.lua"), None).unwrap_or_default()
 }
 
-/// Полное дерево настроек, равнозначное `config`.
-pub fn scaffold(config: &Config) -> Vec<File> {
-    let mut files: Vec<File> = FIXED
+fn build_tree(fixed: &[(&'static str, &'static str, bool)], config: &Config) -> Vec<File> {
+    let mut files: Vec<File> = fixed
         .iter()
         .map(|&(path, content, owned_by_user)| File {
             path,
@@ -98,6 +112,16 @@ pub fn scaffold(config: &Config) -> Vec<File> {
         file.content = translated(&file.content);
     }
     files
+}
+
+/// Минимальное стартовое дерево без лишних шаблонов утилит и оформления.
+pub fn scaffold_minimal(config: &Config) -> Vec<File> {
+    build_tree(&CORE, config)
+}
+
+/// Полное дерево настроек, равнозначное `config`.
+pub fn scaffold(config: &Config) -> Vec<File> {
+    build_tree(&FIXED, config)
 }
 
 // строки с русскими комментариями заменяются переводом целиком
@@ -117,5 +141,18 @@ mod preset_tests {
         assert!(preset.window.blur && preset.smart.fetch_early);
         assert!(crate::Viewer::parse(include_str!("files/view.lua")).is_ok());
         assert!(crate::Docker::parse(include_str!("files/docker.lua")).is_ok());
+    }
+
+    #[test]
+    fn minimal_scaffold_keeps_root_clean() {
+        let files = scaffold_minimal(&Config::default());
+        let root_files: Vec<_> = files
+            .iter()
+            .filter(|f| !f.path.contains('/'))
+            .map(|f| f.path)
+            .collect();
+        assert_eq!(root_files, ["init.lua", "local.lua"]);
+        assert!(files.iter().any(|f| f.path == "settings/window.lua"));
+        assert!(!files.iter().any(|f| f.path.contains("fetch.lua")));
     }
 }

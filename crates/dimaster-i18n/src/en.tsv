@@ -236,7 +236,7 @@ dimaster.command("insert_date", dimaster.tr("Вставить сегодняшн
 -- Отсутствующий файл просто пропускается, ошибка внутри файла — показывается.	-- A missing file is skipped, an error inside a file is reported.
 -- Глобальная таблица dimaster даёт контекст: hostname, desktop, session,	-- The global dimaster table gives context: hostname, desktop, session,
 -- базовые настройки, по одному файлу на тему	-- base settings, one file per topic
-  -- вид интерфейса: профили, хост и local.lua могут его перекрыть	  -- interface looks: profiles, host and local.lua may override them
+  -- вид интерфейса: сначала settings/ui.lua, затем прежний ui.lua в корне	  -- interface looks: settings/ui.lua first, then legacy ui.lua at root
   -- окружение: композитор, дисплейный сервер, удалённая сессия	  -- environment: compositor, display server, remote session
   -- явный выбор: DIMASTER_PROFILE=presentation dimaster	  -- explicit choice: DIMASTER_PROFILE=presentation dimaster
   -- конкретная машина и личные правки — самые сильные	  -- this machine and personal edits win

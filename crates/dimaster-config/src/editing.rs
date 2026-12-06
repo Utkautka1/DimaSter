@@ -105,7 +105,7 @@ impl Default for Editing {
             extra_dirs: Vec::new(),
             skip: words(&["backups"]),
             depth: 4,
-            binds_file: "binds.lua".to_owned(),
+            binds_file: "settings/binds.lua".to_owned(),
             cancel_key: "escape".to_owned(),
             clear_key: "backspace".to_owned(),
             reset_item: true,
@@ -150,10 +150,15 @@ fn flag<T: mlua::FromLua>(found: &Table, key: &str, target: &mut T) -> Result<()
     Ok(())
 }
 
-// имя файла не выходит из каталога настроек
+// путь к файлу клавиш не должен выходить за каталог настроек
 fn file_name(found: &Table, target: &mut String) -> Result<(), ConfigError> {
     flag(found, "binds_file", target)?;
-    let bad = target.is_empty() || target.contains(['/', '\\']) || target.starts_with('.');
+    let bad = target.is_empty()
+        || target.contains('\\')
+        || target.starts_with(['/', '.'])
+        || target
+            .split('/')
+            .any(|p| p.is_empty() || p == "." || p == "..");
     match bad {
         true => Err(ConfigError::new("editing.binds_file", target)),
         false => Ok(()),

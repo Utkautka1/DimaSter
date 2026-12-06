@@ -249,10 +249,11 @@ fn record(lua: &Lua, row: &[(&str, String)]) -> mlua::Result<Table> {
 }
 
 impl Viewer {
-    /// `view.lua` из каталога настроек; без файла — значения по умолчанию.
+    /// `tools/view.lua` или `view.lua` из каталога настроек; без файла — значения по умолчанию.
     pub fn load() -> Result<Self, ConfigError> {
-        let path = config_dir().map(|d| d.join("view.lua"));
-        match path.filter(|p| p.is_file()) {
+        let path =
+            config_dir().and_then(|d| crate::resolve_config_file(&d, "tools/view.lua", "view.lua"));
+        match path {
             Some(path) => Self::read(&path),
             None => Ok(Self::default()),
         }

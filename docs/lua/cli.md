@@ -9,7 +9,7 @@
 | `dimaster` | окно с вашим shell |
 | `dimaster -e htop` | окно с программой; интеграция shell подключается, только если это сам shell без аргументов |
 | `dimaster --class имя …` | свой app_id окна; должен идти первым |
-| `dimaster --setup` | мастер настройки; изменённые файлы копируются в `backups/` |
+| `dimaster --setup [--full]` | мастер настройки (`--full` развернёт все шаблоны в `ui/`, `tools/`, `profiles/`) |
 | `dimaster --headless команда` | выполнить без окна и напечатать получившийся экран |
 | `dimaster top`, `dimaster mon` | [монитор процессов](settings/monitor.md) |
 | `dimaster help` | список команд |

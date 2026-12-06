@@ -35,7 +35,8 @@ impl ToolsLua {
     }
 
     pub fn load(directory: &Path) -> Option<Self> {
-        let source = std::fs::read_to_string(directory.join("tools.lua")).ok()?;
+        let path = crate::resolve_config_file(directory, "tools/tools.lua", "tools.lua")?;
+        let source = std::fs::read_to_string(path).ok()?;
         match Self::from_source(&source, Some(directory)) {
             Ok(t) => Some(t),
             Err(e) => {

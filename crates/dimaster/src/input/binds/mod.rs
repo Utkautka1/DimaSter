@@ -17,5 +17,12 @@ use dimaster_config::{Editing, config_dir};
 
 /// Путь файла с клавишами для имени из `editing.binds_file`.
 pub(crate) fn path(editing: &Editing) -> Option<PathBuf> {
-    Some(config_dir()?.join(&editing.binds_file))
+    let dir = config_dir()?;
+    if editing.binds_file == Editing::default().binds_file
+        && let Some(found) =
+            dimaster_config::resolve_config_file(&dir, "settings/binds.lua", "binds.lua")
+    {
+        return Some(found);
+    }
+    Some(dir.join(&editing.binds_file))
 }

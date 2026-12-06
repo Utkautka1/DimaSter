@@ -340,8 +340,9 @@ fn apply_smart_env(config: &Config, env: &mut Vec<(String, String)>) {
 pub(crate) fn shell_env(config: &Config) -> Vec<(String, String)> {
     let mut env = config.env.clone();
     if !env.iter().any(|(k, _)| k == "STARSHIP_CONFIG")
-        && let Some(starship) = config_dir().map(|d| d.join("starship.toml"))
-        && starship.is_file()
+        && let Some(starship) = config_dir().and_then(|d| {
+            dimaster_config::resolve_config_file(&d, "ui/starship.toml", "starship.toml")
+        })
     {
         env.push((
             "STARSHIP_CONFIG".to_owned(),

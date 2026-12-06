@@ -30,18 +30,18 @@
 | ключ `limits` | [Защитные пределы и размеры отрисовки](settings/limits.md) |
 | `snippets` и списки SSH, Docker | [Списки](settings/lists.md) |
 | `settings/keys.lua` | [Клавиши и действия](settings/keys.md) |
-| `ui.lua` | [Вид интерфейса](interface/ui.md) |
-| `draw.lua` | [Свободное рисование](interface/draw.md) |
-| `statusbar.lua` | [Строка статуса и виджеты](interface/statusbar.md) |
+| `settings/ui.lua` (или `ui.lua`) | [Вид интерфейса](interface/ui.md) |
+| `ui/draw.lua` (или `draw.lua`) | [Свободное рисование](interface/draw.md) |
+| `ui/statusbar.lua` (или `statusbar.lua`) | [Строка статуса и виджеты](interface/statusbar.md) |
 | ключи `programs`, `bell` | [Программы и звонок](settings/programs.md) |
 | ключ `cursor` | [Курсор](interface/cursor.md) |
 | `Ctrl+Shift+K` | [Витрина скинов](themes/skins.md) |
 | `themes/*.lua` | [Темы](themes/themes.md) |
 | `lang/*.lua` | [Языки](lang/lang.md) |
 | `plugins/*.lua` | [Плагины](plugins/plugins.md) |
-| `fetch.lua` | [fetch](fetch/fetch.md) |
-| `view.lua` | [Просмотр таблиц](view.md) |
-| `docker.lua` | [Контейнеры](docker.md) |
+| `tools/fetch.lua` (или `fetch.lua`) | [fetch](fetch/fetch.md) |
+| `tools/view.lua` (или `view.lua`) | [Просмотр таблиц](view.md) |
+| `tools/docker.lua` (или `docker.lua`) | [Контейнеры](docker.md) |
 
 ## Где что лежит
 
@@ -59,25 +59,28 @@
 | `themes/<имя>.lua` | цветовые темы | только `imported.lua` |
 | `profiles/...` | настройки по обстоятельствам | нет |
 | `hosts/<имя машины>.lua` | настройки одной машины | нет |
-| `ui.lua` | вид интерфейса поверх терминала | нет |
+| `settings/ui.lua` | вид интерфейса поверх терминала (с фоллбэком на `ui.lua`) | нет |
+| `settings/binds.lua` | свои сочетания клавиш из меню | нет |
 | `lang/<код>.lua` | свои переводы | нет |
 | `local.lua` | ваши правки, самый сильный слой | нет |
 | `plugins/*.lua` | плагины | нет |
 | `styles/*.lua` | пользовательские стили витрины | нет |
-| `top.lua` | хуки монитора процессов `dimaster top` | нет |
-| `tools.lua` | хуки утилит `list`, `show`, `find`, `trash` | нет |
-| `fetch.lua` | оформление `dimaster fetch` | нет |
-| `statusbar.lua` | строка статуса | нет |
+| `tools/top.lua` | хуки монитора процессов `dimaster top` | нет |
+| `tools/tools.lua` | хуки утилит `list`, `show`, `find`, `trash` | нет |
+| `tools/fetch.lua` | оформление `dimaster fetch` | нет |
+| `ui/statusbar.lua` | строка статуса | нет |
+| `ui/draw.lua` | свободное рисование поверх терминала | нет |
+| `ui/starship.toml` | настройки приглашения starship | нет |
 
-Перед перезаписью изменённого файла мастер (`dimaster --setup`) кладёт копию в `backups/<время>/`.
+Перед перезаписью изменённого файла мастер (`dimaster --setup`) кладёт копию в `backups/<время>/`, а прежние `*.bak*` и корневые файлы при обновлении переносятся в `backups/legacy/` и подпапки `settings/`, `ui/`, `tools/`. По умолчанию `dimaster --setup` создаёт только минимальный набор (`init.lua`, `local.lua`, `lib/`, `settings/*`); для всех шаблонов используйте `dimaster --setup --full`.
 
-Изменения настроек, тем и плагинов применяются на лету. `fetch.lua` читается при каждом запуске `dimaster fetch`.
+Изменения настроек, тем и плагинов применяются на лету. `tools/fetch.lua` читается при каждом запуске `dimaster fetch`.
 
 Свои правки пишите в `local.lua`: так повторный запуск мастера их не затронет.
 
 ## Как складываются настройки
 
-1. Слои читаются по порядку: `settings/*` → `ui.lua` → `profiles/` → `hosts/` → `local.lua`; поверх — то, что ставят плагины через `dimaster.set`.
+1. Слои читаются по порядку: `settings/*` → `settings/ui.lua` (или `ui.lua`) → `profiles/` → `hosts/` → `local.lua`; поверх — то, что ставят плагины через `dimaster.set`.
 2. Таблицы с именованными ключами объединяются: `{ tuning = { multi_click = 300 } }` меняет один ключ.
 3. Списки заменяются целиком (`help.skip`, `tuning.picker_skip`).
 4. `keys` из всех слоёв складываются.

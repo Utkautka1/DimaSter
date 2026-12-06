@@ -12,8 +12,12 @@ local SETTINGS = { "appearance", "font", "window", "effects", "behavior", "keys"
 local function names(context)
   local list = {}
   for _, name in ipairs(SETTINGS) do list[#list + 1] = "settings." .. name end
-  -- вид интерфейса: профили, хост и local.lua могут его перекрыть
-  list[#list + 1] = "ui"
+  -- вид интерфейса: сначала settings/ui.lua, затем прежний ui.lua в корне
+  if package.searchpath("settings.ui", package.path) then
+    list[#list + 1] = "settings.ui"
+  else
+    list[#list + 1] = "ui"
+  end
   -- окружение: композитор, дисплейный сервер, удалённая сессия
   if context.desktop ~= "" then list[#list + 1] = "profiles.desktop." .. context.desktop end
   if context.session ~= "" then list[#list + 1] = "profiles.session." .. context.session end

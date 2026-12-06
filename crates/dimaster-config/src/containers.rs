@@ -134,10 +134,11 @@ fn settings(root: &Table) -> mlua::Result<DockerSettings> {
 }
 
 impl Docker {
-    /// `docker.lua` из каталога настроек; без файла — значения по умолчанию.
+    /// `tools/docker.lua` или `docker.lua` из каталога настроек; без файла — значения по умолчанию.
     pub fn load() -> Result<Self, ConfigError> {
-        let path = config_dir().map(|d| d.join("docker.lua"));
-        let Some(path) = path.filter(|p| p.is_file()) else {
+        let path = config_dir()
+            .and_then(|d| crate::resolve_config_file(&d, "tools/docker.lua", "docker.lua"));
+        let Some(path) = path else {
             return Ok(Self::default());
         };
         let source = std::fs::read_to_string(path)

@@ -56,6 +56,16 @@ pub fn config_dir() -> Option<PathBuf> {
     Some(base.join("dimaster"))
 }
 
+/// Ищет файл сначала по новому пути в подпапке, затем по прежнему в корне.
+pub fn resolve_config_file(directory: &Path, preferred: &str, legacy: &str) -> Option<PathBuf> {
+    let sub = directory.join(preferred);
+    if sub.is_file() {
+        return Some(sub);
+    }
+    let old = directory.join(legacy);
+    old.is_file().then_some(old)
+}
+
 /// Читает файл; отсутствие файла — не ошибка, а настройки по умолчанию.
 pub fn load(path: &Path) -> Result<Config, ConfigError> {
     load_with(path, &[])
