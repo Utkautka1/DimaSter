@@ -28,7 +28,7 @@
 
 A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kitty keyboard and graphics protocols**, **color emoji**, **shell integration**, **vi mode**, a **command palette** and a **status bar**. No shell plugins needed.
 
-<sub>Screenshots with a translucent window were taken with `renderer = "gpu"`; the default CPU renderer draws an opaque window.</sub>
+<sub>The demo animation and the screenshots with a translucent window were taken with `renderer = "gpu"`; the default CPU renderer draws an opaque window.</sub>
 
 ![DimaSter in 20 seconds: typo advice, history by prefix with Up, Tab completion menu, abbreviation, suggestion and command palette](assets/screenshots/demo.gif)
 
@@ -244,7 +244,7 @@ Details (in Russian): [project](docs/lua/settings/project.md).
 
 `Ctrl+Alt+M`, the `mon` command or `dimaster top`: CPU cores, memory, network, disks and a process table with tree, search, signals, priority and details (ports, open files). Keys, columns, labels, sizes and colors are configurable in Lua. Linux only.
 
-![Process monitor with demo tasks](assets/screenshots/monitor.png)
+![Process monitor](assets/screenshots/monitor.png)
 
 Details (in Russian): [monitor](docs/lua/settings/monitor.md).
 
