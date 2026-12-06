@@ -51,7 +51,22 @@ impl View {
         self.open_list(Kind::Snippets, items, values);
     }
 
+    // команды берутся из локальной папки, а набрались бы они на сервере
+    fn remote_program(&self) -> Option<String> {
+        let shell = self.session.as_ref()?.pid();
+        let remote = &self.config.project.remote_programs;
+        let running = crate::sensors::running_programs(shell);
+        running.into_iter().find(|name| remote.contains(name))
+    }
+
     pub(crate) fn open_project(&mut self) {
+        if let Some(program) = self.remote_program() {
+            let note = t!(
+                "сеанс на сервере ({program}): команды локальной папки скрыты",
+                program = program
+            );
+            return self.open_list(Kind::Project, vec![note], Vec::new());
+        }
         let directory = self.term.cwd().map(std::path::PathBuf::from);
         let directory = directory.or_else(|| self.shell_directory());
         let (found, missing) =

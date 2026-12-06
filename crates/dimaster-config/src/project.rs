@@ -26,6 +26,8 @@ pub struct Project {
     pub loose_max: usize,
     /// Не показывать команды программ, которых нет в системе.
     pub hide_missing: bool,
+    /// Пока на переднем плане одна из этих программ, локальные команды не предлагаются.
+    pub remote_programs: Vec<String>,
     /// Имена файлов рецептов и целей и чем их запускать.
     pub just_files: Vec<String>,
     pub just_run: String,
@@ -59,6 +61,7 @@ impl Default for Project {
             loose: loose_files(),
             loose_max: 100,
             hide_missing: true,
+            remote_programs: names(&["ssh", "mosh-client", "telnet", "et"]),
         }
     }
 }
@@ -131,6 +134,7 @@ pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigEr
     set(table, "parsers", &mut project.parsers)?;
     set(table, "loose_max", &mut project.loose_max)?;
     set(table, "hide_missing", &mut project.hide_missing)?;
+    set(table, "remote_programs", &mut project.remote_programs)?;
     merge(table, "loose", &mut project.loose)?;
     Ok(merge(table, "files", &mut project.files)?)
 }

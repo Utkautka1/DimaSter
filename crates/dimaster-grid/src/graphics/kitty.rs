@@ -368,10 +368,10 @@ impl State {
             return;
         }
         let cells = self.image_cells(&picture, size(b'c'), size(b'r'), crop);
-        if command.number(b'C') == 1 {
-            self.place(picture, cells, id, crop);
-        } else {
-            self.place_and_advance(picture, cells, id, crop);
+        self.place(picture, cells, id, crop);
+        self.keep_under_text();
+        if command.number(b'C') != 1 {
+            self.advance_past(cells);
         }
     }
 

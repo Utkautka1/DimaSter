@@ -166,3 +166,17 @@ fn unwrapped_lines_are_clipped_and_restored() {
     term.resize(Size { rows: 4, cols: 5 });
     assert_eq!(texts(&term)[..2], ["abcde", "fghij"]);
 }
+
+// 20x6 sixel-пикселей: картинка в две колонки и одну строку
+const SIXEL: &str = "\x1bPq#0;2;100;0;0#0!20~\x1b\\";
+
+#[test]
+fn text_over_sixel_removes_it_but_not_kitty() {
+    let sixel = |after: &str| images(&run(6, 20, &format!("{SIXEL}{after}"))).len();
+    assert_eq!(sixel(""), 1);
+    assert_eq!(sixel("\x1b[1;10Hmore"), 1);
+    assert_eq!(sixel("\x1b[1;2H "), 0);
+    assert_eq!(sixel("\x1b[1;1H\x1b[2X"), 0);
+    let kitty = run(6, 20, &format!("{}\x1b[1;1Htext", rgba("a=T,i=7")));
+    assert_eq!(images(&kitty).len(), 1);
+}

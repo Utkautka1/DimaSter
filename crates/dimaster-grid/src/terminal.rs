@@ -60,6 +60,8 @@ pub(crate) struct State {
     pub(crate) keyboard: KeyboardStack,
     // ширина и высота ячейки в пикселях, задаёт окно
     pub(crate) cell_pixels: (usize, usize),
+    // показывалась ли картинка, которую стирает текст: без них печать не тратит время
+    pub(crate) overwritable_images: bool,
     pub(crate) colors: DefaultColors,
     pub(crate) overrides: ColorOverrides,
     pub(crate) commands: Commands,
@@ -324,6 +326,7 @@ impl State {
             last_char: None,
             keyboard: KeyboardStack::default(),
             cell_pixels: (0, 0),
+            overwritable_images: false,
             colors: DefaultColors::default(),
             overrides: ColorOverrides::default(),
             commands: Commands::default(),
@@ -422,6 +425,7 @@ impl State {
         let (row, col) = (self.cursor.row, self.cursor.col);
         let end = col + chunk.len();
         self.split_wide(row, col, end);
+        self.overwrite_images(row, col..end);
         if end == self.screen.cols() {
             self.screen.rows[row].wrapped = false;
         }
@@ -451,6 +455,7 @@ impl State {
     fn write_cell(&mut self, ch: char, width: usize) {
         let (row, col) = (self.cursor.row, self.cursor.col);
         self.split_wide(row, col, col + width);
+        self.overwrite_images(row, col..col + width);
         if col + width == self.screen.cols() {
             self.screen.rows[row].wrapped = false;
         }

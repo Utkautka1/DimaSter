@@ -85,8 +85,10 @@ impl State {
             rows,
             picture,
             id,
+            under_text: false,
             crop,
         });
+        self.overwritable_images = true;
         self.enforce_image_budget();
     }
 
@@ -99,10 +101,38 @@ impl State {
         crop: Option<[u32; 4]>,
     ) {
         self.place(picture, cells, id, crop);
+        self.advance_past(cells);
+    }
+
+    /// Только что показанная картинка принадлежит Kitty: текст её не стирает.
+    pub(crate) fn keep_under_text(&mut self) {
+        if let Some(image) = self.screen.rows[self.cursor.row].images.last_mut() {
+            image.under_text = true;
+        }
+    }
+
+    pub(crate) fn advance_past(&mut self, cells: (usize, usize)) {
         let col = self.cursor.col + cells.0;
         // line_feed прокручивает экран, и якорь уезжает вместе с текстом
         (1..cells.1).for_each(|_| self.line_feed());
         self.set_col(col);
+    }
+
+    /// Как в xterm: запись в ячейки убирает накрывающие их Sixel и iTerm.
+    /// Без этого файловые менеджеры не могут стереть превью пробелами.
+    pub(crate) fn overwrite_images(&mut self, row: usize, columns: std::ops::Range<usize>) {
+        if !self.overwritable_images {
+            return;
+        }
+        let first = row.saturating_sub(dimaster_limits::IMAGE_ROWS.size());
+        for (anchor, line) in self.screen.rows[first..=row].iter_mut().enumerate() {
+            let below = row - first - anchor;
+            line.images.retain(|p| {
+                let covers =
+                    p.rows > below && p.col < columns.end && p.col + p.cols > columns.start;
+                p.under_text || !covers
+            });
+        }
     }
 
     pub(crate) fn remove_images(&mut self, doomed: impl Fn(&Placement) -> bool) {

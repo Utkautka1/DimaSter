@@ -96,6 +96,7 @@ impl State {
         let row = self.cursor.row;
         let end = end.min(self.screen.cols());
         self.split_wide(row, start, end);
+        self.overwrite_images(row, start..end);
         let fill = self.blank();
         self.screen.rows[row].cells[start..end].fill(fill);
         self.screen.rows[row]
@@ -112,7 +113,11 @@ impl State {
     }
 
     fn erase_rows(&mut self, range: std::ops::Range<usize>) {
-        let blank = Row::new(self.screen.cols(), &self.blank());
+        let cols = self.screen.cols();
+        range
+            .clone()
+            .for_each(|row| self.overwrite_images(row, 0..cols));
+        let blank = Row::new(cols, &self.blank());
         self.screen.rows[range].fill(blank);
     }
 

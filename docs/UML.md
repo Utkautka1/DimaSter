@@ -104,7 +104,7 @@ classDiagram
     class SlowImage { +decode() DecodedImage }
     State o-- SlowImage : deferred
     class Picture { serial; animation; started; generation; playback }
-    class Placement { col; cols; rows; picture; crop }
+    class Placement { col; cols; rows; picture; crop; under_text }
     class VirtualPlacement { picture; cols; rows }
     class PackedRow { wrapped; mark; images; text; runs; extras }
     class Textures { +prepare(images) +get(image) }

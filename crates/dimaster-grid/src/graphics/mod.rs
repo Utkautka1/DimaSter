@@ -113,6 +113,8 @@ pub struct Placement {
     pub picture: Arc<Picture>,
     // номера картинки и размещения из протокола; (0, 0) — безымянное
     pub(crate) id: (u32, u32),
+    // картинка Kitty остаётся под текстом; Sixel и iTerm текст стирает
+    pub(crate) under_text: bool,
     /// Обрезка исходника в пикселях `[x, y, w, h]`.
     pub crop: Option<[u32; 4]>,
 }

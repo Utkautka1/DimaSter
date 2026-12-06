@@ -60,6 +60,21 @@ fn process(pid: &str) -> Option<Process> {
     parse_stat(&std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
 }
 
+/// Имена самой оболочки и всех программ, занимающих сейчас терминал.
+pub(crate) fn running_programs(shell: u32) -> Vec<String> {
+    let Some(own) = process(&shell.to_string()) else {
+        return Vec::new();
+    };
+    let group = own.foreground;
+    let entries = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    let members = entries
+        .filter_map(|e| process(e.file_name().to_str()?))
+        .filter(|p| p.group == group);
+    std::iter::once(own.name)
+        .chain(members.map(|p| p.name))
+        .collect()
+}
+
 // процессы группы, занимающей терминал
 fn foreground(shell: u32) -> Option<(String, u64, u64)> {
     let own = process(&shell.to_string())?;
