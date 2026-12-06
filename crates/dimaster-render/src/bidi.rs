@@ -19,26 +19,47 @@ pub(crate) fn visual_columns(cells: &[Cell]) -> Option<Vec<usize>> {
     }
     let text: String = cells.iter().map(|c| c.ch).collect();
     let info = BidiInfo::new(&text, Some(Level::ltr()));
-    let paragraph = info.paragraphs.first()?;
-    let (levels, runs) = info.visual_runs(paragraph, paragraph.range.clone());
     let starts: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
     let mut columns: Vec<usize> = (0..cells.len()).collect();
     let mut visual = 0;
-    for run in runs {
-        let first = starts.partition_point(|&at| at < run.start);
-        let last = starts.partition_point(|&at| at < run.end);
-        let reversed = levels[run.start].is_rtl();
-        for offset in 0..last - first {
-            let logical = if reversed {
-                last - 1 - offset
-            } else {
-                first + offset
-            };
-            columns[logical] = visual;
-            visual += 1;
+    for paragraph in &info.paragraphs {
+        let (levels, runs) = info.visual_runs(paragraph, paragraph.range.clone());
+        for run in runs {
+            let first = starts.partition_point(|&at| at < run.start);
+            let last = starts.partition_point(|&at| at < run.end);
+            let reversed = levels[run.start].is_rtl();
+            assign_run(cells, &mut columns, first..last, reversed, &mut visual);
         }
     }
     Some(columns)
+}
+
+fn assign_run(
+    cells: &[Cell],
+    columns: &mut [usize],
+    range: std::ops::Range<usize>,
+    reversed: bool,
+    visual: &mut usize,
+) {
+    let mut i = if reversed { range.end } else { range.start };
+    while if reversed { i > range.start } else { i < range.end } {
+        if reversed {
+            i -= 1;
+            // Широкий символ [WIDE, WIDE_TAIL] в RTL не должен переворачивать пару ячеек.
+            if i > range.start && cells[i].style.flags.contains(dimaster_grid::Flags::WIDE_TAIL) {
+                i -= 1;
+                columns[i] = *visual;
+                columns[i + 1] = *visual + 1;
+                *visual += 2;
+                continue;
+            }
+        }
+        columns[i] = *visual;
+        *visual += 1;
+        if !reversed {
+            i += 1;
+        }
+    }
 }
 
 #[cfg(test)]

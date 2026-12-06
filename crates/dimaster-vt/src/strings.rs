@@ -26,10 +26,17 @@ impl Default for StringBuf {
     }
 }
 
+const RETAIN_STRING_BYTES: usize = 64 * 1024;
+
 impl StringBuf {
     pub(crate) fn open(&mut self, kind: StringKind) {
         self.kind = kind;
-        self.data.clear();
+        // После крупного OSC/APC не держим многомегабайтный буфер до конца сеанса.
+        if self.data.capacity() > RETAIN_STRING_BYTES {
+            self.data = Vec::new();
+        } else {
+            self.data.clear();
+        }
     }
 
     pub(crate) fn push(&mut self, byte: u8) {

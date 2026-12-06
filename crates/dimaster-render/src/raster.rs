@@ -147,6 +147,9 @@ impl Canvas<'_> {
     // непрозрачный фон ячеек — самый частый случай, заливаем строками
     fn fill(&mut self, quad: &Quad) {
         let columns = covered(quad.position[0], quad.size[0], self.width);
+        if columns.start >= columns.end {
+            return;
+        }
         for y in self.lines(quad) {
             let start = y * self.width;
             self.pixels[start + columns.start..start + columns.end].fill(solid_pixel(quad.color));

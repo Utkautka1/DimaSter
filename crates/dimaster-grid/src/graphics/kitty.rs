@@ -20,6 +20,7 @@ use crate::terminal::State;
 pub(crate) struct Pending {
     keys: HashMap<u8, String>,
     data: Vec<u8>,
+    overflowed: bool,
 }
 
 impl Pending {
@@ -48,11 +49,13 @@ fn parse(data: &[u8]) -> Pending {
     let keys = header
         .split(',')
         .filter_map(|pair| pair.split_once('='))
-        .filter_map(|(k, v)| Some((k.bytes().next()?, v.to_owned())))
+        .filter(|(k, _)| k.len() == 1)
+        .map(|(k, v)| (k.as_bytes()[0], v.to_owned()))
         .collect();
     Pending {
         keys,
         data: data.get(split + 1..).unwrap_or_default().to_vec(),
+        overflowed: false,
     }
 }
 
@@ -125,7 +128,7 @@ fn read_shm(name: &[u8]) -> Option<Vec<u8>> {
     let c_name = CString::new(format!("/{clean}")).ok()?;
     // SAFETY: `c_name` — валидная C-строка без внутренних NUL-байтов;
     // дескриптор сразу оборачивается в `File`, а имя удаляется через `shm_unlink`.
-    let fd = unsafe { libc::shm_open(c_name.as_ptr(), libc::O_RDONLY, 0) };
+    let fd = unsafe { libc::shm_open(c_name.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC, 0) };
     if fd < 0 {
         return None;
     }
@@ -156,10 +159,15 @@ fn raw_pixels(command: &Pending, data: Vec<u8>, depth: usize) -> Option<Animatio
     let (width, height) = (command.number(b's') as usize, command.number(b'v') as usize);
     let sizes = (1..=dimaster_limits::KITTY_IMAGE_SIDE.size()).contains(&width)
         && (1..=dimaster_limits::KITTY_IMAGE_SIDE.size()).contains(&height);
-    if !sizes || data.len() < width * height * depth {
+    let needed = width.checked_mul(height)?.checked_mul(depth)?;
+    let rgba_bytes = width.checked_mul(height)?.checked_mul(4)?;
+    if !sizes
+        || rgba_bytes > dimaster_limits::IMAGE_DECODE_BYTES.size()
+        || data.len() < needed
+    {
         return None;
     }
-    let pixels = data[..width * height * depth]
+    let pixels = data[..needed]
         .chunks(depth)
         .flat_map(|p| [p[0], p[1], p[2], p.get(3).copied().unwrap_or(255)])
         .collect();
@@ -281,16 +289,23 @@ impl State {
         // у продолжений есть только m, ключи берутся из первой части
         let mut command = match self.graphics.pending.take() {
             Some(mut first) => {
-                first.data.extend_from_slice(&part.data);
+                if !first.overflowed {
+                    first.data.extend_from_slice(&part.data);
+                }
                 first
             }
             None => part,
         };
         if command.data.len() > dimaster_limits::KITTY_PAYLOAD_BYTES.size() {
-            return;
+            command.overflowed = true;
+            command.data = Vec::new();
         }
         if more {
             self.graphics.pending = Some(command);
+            return;
+        }
+        if command.overflowed {
+            self.kitty_reply(&command, false);
             return;
         }
         command.keys.remove(&b'm');
@@ -357,6 +372,9 @@ impl State {
         let crop = crop_rect(command, &picture);
         let size = |key| Some(command.number(key) as usize);
         if command.number(b'U') == 1 {
+            if id.0 == 0 {
+                return;
+            }
             let (pw, ph) = picture.dimensions();
             let (cols, rows) = self.raw_image_cells(pw.max(1), ph.max(1), size(b'c'), size(b'r'));
             let placement = VirtualPlacement {
@@ -434,7 +452,9 @@ impl State {
                 .iter()
                 .map(|f| u64::from(f.delay))
                 .sum();
-            *picture.started.write() = Instant::now() - Duration::from_millis(offset);
+            *picture.started.write() = Instant::now()
+                .checked_sub(Duration::from_millis(offset))
+                .unwrap_or_else(Instant::now);
         }
     }
 

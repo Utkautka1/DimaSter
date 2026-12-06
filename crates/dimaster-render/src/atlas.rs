@@ -62,7 +62,9 @@ impl Atlas {
         }
         let bitmap = fonts.glyph(id, cells);
         if bitmap.data.is_empty() {
-            self.slots.insert(key, None);
+            if self.slots.len() < 16_384 {
+                self.slots.insert(key, None);
+            }
             return None;
         }
         let slot = self.place(bitmap);
@@ -74,7 +76,8 @@ impl Atlas {
                 });
                 self.slots.insert(key, Some(slot));
             }
-            None => self.full = true,
+            None if self.x > 0 || self.y > 0 => self.full = true,
+            None => {}
         }
         slot
     }

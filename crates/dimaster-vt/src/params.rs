@@ -31,6 +31,10 @@ impl Params {
         }
     }
 
+    pub(crate) fn is_touched(&self) -> bool {
+        self.touched
+    }
+
     pub(crate) fn clear(&mut self) {
         self.values.clear();
         self.starts.clear();

@@ -137,8 +137,12 @@ impl Screen {
     pub(crate) fn resize(&mut self, size: Size) {
         self.rows
             .resize(size.rows, Row::new(size.cols, &Cell::default()));
-        self.rows.iter_mut().for_each(|r| r.resize(size.cols));
+        self.rows.iter_mut().for_each(|r| {
+            r.resize(size.cols);
+            r.images.retain(|p| p.col < size.cols);
+        });
         self.top = 0;
         self.bottom = size.rows - 1;
+        self.reset_margins();
     }
 }

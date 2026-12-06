@@ -85,6 +85,9 @@ impl Vi {
 
     fn line_by(&mut self, delta: i64, term: &Terminal) {
         let range = term.line_range();
+        if range.is_empty() {
+            return;
+        }
         let line = self.cursor.line.saturating_add_signed(delta);
         self.cursor.line = line.clamp(range.start, range.end - 1);
     }
@@ -135,7 +138,7 @@ impl Vi {
         let offset = match key {
             VimKey::ScreenTop => 0,
             VimKey::ScreenMiddle => rows / 2,
-            _ => rows - 1,
+            _ => rows.saturating_sub(1),
         };
         self.cursor.line = term.visible_line(scroll) + offset;
         self.line_by(0, term);
@@ -143,7 +146,11 @@ impl Vi {
 
     fn column(&mut self, key: VimKey, term: &Terminal) {
         let text = chars(term, self.cursor.line);
-        let last = term.screen().rows()[0].cells.len() - 1;
+        let last = term
+            .screen()
+            .rows()
+            .first()
+            .map_or(0, |r| r.cells.len().saturating_sub(1));
         self.cursor.col = match key {
             VimKey::Left => self.cursor.col.saturating_sub(1),
             VimKey::Right => (self.cursor.col + 1).min(last),

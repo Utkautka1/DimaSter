@@ -4,9 +4,12 @@
 //! состояния вызываются при отрисовке. Дальше этого модуля уходят только
 //! готовые строки и цвета.
 
+use std::cell::Cell;
 use std::path::Path;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
-use mlua::{Function, Lua, Table, Value};
+use mlua::{Function, HookTriggers, Lua, Table, Value, VmState};
 
 use crate::{ConfigError, config_dir, parse_color};
 
@@ -95,7 +98,7 @@ const CLICK: [&str; 18] = [
 #[derive(Default)]
 pub struct Viewer {
     pub settings: ViewSettings,
-    script: Option<(Lua, Table)>,
+    script: Option<(Lua, Table, Rc<Cell<Instant>>)>,
 }
 
 const NAMES: [&str; 8] = [
@@ -264,10 +267,12 @@ impl Viewer {
     /// Разбирает текст `view.lua`.
     pub fn parse(source: &str) -> Result<Self, ConfigError> {
         let lua = Lua::new();
+        let deadline = Rc::new(Cell::new(Instant::now() + Duration::from_millis(1000)));
+        set_viewer_hook(&lua, deadline.clone())?;
         let root: Table = lua.load(source).set_name("view.lua").eval()?;
         Ok(Self {
             settings: settings(&root)?,
-            script: Some((lua, root)),
+            script: Some((lua, root, deadline)),
         })
     }
 
@@ -293,8 +298,9 @@ impl Viewer {
         value: &str,
         row: &[(&str, String)],
     ) -> Option<Result<(String, Option<ViewColor>), String>> {
-        let (lua, root) = self.script.as_ref()?;
+        let (lua, root, deadline) = self.script.as_ref()?;
         let format: Function = field(&rule_sets(root, table), name, "format")?;
+        deadline.set(Instant::now() + Duration::from_millis(100));
         let called =
             record(lua, row).and_then(|row| format.call::<(Option<String>, Value)>((value, row)));
         Some(match called {
@@ -305,11 +311,25 @@ impl Viewer {
 
     /// Своя строка состояния из функции `status`.
     pub fn status(&self, info: &[(&str, String)]) -> Option<Result<String, String>> {
-        let (lua, root) = self.script.as_ref()?;
+        let (lua, root, deadline) = self.script.as_ref()?;
         let format = root.get::<Function>("status").ok()?;
+        deadline.set(Instant::now() + Duration::from_millis(100));
         let called = record(lua, info).and_then(|i| format.call::<String>(i));
         Some(called.map_err(|e| e.to_string()))
     }
+}
+
+fn set_viewer_hook(lua: &Lua, deadline: Rc<Cell<Instant>>) -> mlua::Result<()> {
+    let triggers = HookTriggers {
+        every_nth_instruction: Some(10_000),
+        ..HookTriggers::default()
+    };
+    lua.set_global_hook(triggers, move |_, _| {
+        if Instant::now() > deadline.get() {
+            return Err(mlua::Error::runtime("view.lua timeout"));
+        }
+        Ok(VmState::Continue)
+    })
 }
 
 #[cfg(test)]

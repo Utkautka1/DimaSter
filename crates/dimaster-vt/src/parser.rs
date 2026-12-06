@@ -17,8 +17,12 @@ enum State {
     Ground,
     Escape,
     Csi,
+    /// Некорректная CSI-последовательность: ждём финальный байт и отбрасываем.
+    CsiIgnore,
     /// Параметры DCS до финального байта.
     DcsEntry,
+    /// Некорректная DCS-последовательность: ждём финальный байт и глушим тело.
+    DcsIgnore,
     /// Сбор тела OSC/DCS/APC.
     Str,
     /// ESC внутри строки: ждём `\` (терминатор ST).
@@ -97,6 +101,7 @@ impl Parser {
             _ => match self.state {
                 State::Ground => self.ground(p, byte),
                 State::Escape => self.escape(p, byte),
+                State::CsiIgnore | State::DcsIgnore => self.ignore_byte(byte),
                 _ => self.sequence(p, byte),
             },
         }
@@ -145,12 +150,32 @@ impl Parser {
 
     /// Общая часть CSI и DCS: параметры, префиксы, финальный байт.
     fn sequence<P: Perform>(&mut self, p: &mut P, byte: u8) {
+        let has_inter = self.intermediates.iter().any(|b| (0x20..=0x2F).contains(b));
         match byte {
-            b'0'..=b';' => self.params.feed(byte),
-            0x20..=0x2F | 0x3C..=0x3F => self.collect(byte),
+            b'0'..=b';' if !has_inter => self.params.feed(byte),
+            0x3C..=0x3F if self.intermediates.is_empty() && !self.params.is_touched() => {
+                self.collect(byte);
+            }
+            0x20..=0x2F => self.collect(byte),
             0x40..=0x7E => self.finish_sequence(p, byte),
-            _ => self.state = State::Ground,
+            _ => self.enter_ignore(),
         }
+    }
+
+    fn ignore_byte(&mut self, byte: u8) {
+        if (0x40..=0x7E).contains(&byte) {
+            match self.state {
+                State::DcsIgnore => self.open_string(StringKind::Ignored),
+                _ => self.state = State::Ground,
+            }
+        }
+    }
+
+    fn enter_ignore(&mut self) {
+        self.state = match self.state {
+            State::DcsEntry | State::DcsIgnore => State::DcsIgnore,
+            _ => State::CsiIgnore,
+        };
     }
 
     fn finish_sequence<P: Perform>(&mut self, p: &mut P, byte: u8) {
@@ -175,6 +200,8 @@ impl Parser {
     fn collect(&mut self, byte: u8) {
         if self.intermediates.len() < MAX_INTERMEDIATES {
             self.intermediates.push(byte);
+        } else if matches!(self.state, State::Csi | State::DcsEntry) {
+            self.enter_ignore();
         }
     }
 

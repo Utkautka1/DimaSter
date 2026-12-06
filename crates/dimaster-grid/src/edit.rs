@@ -44,6 +44,15 @@ impl State {
         self.set_col((left + col).min(right));
     }
 
+    pub(crate) fn set_row(&mut self, row: usize) {
+        let (base, last) = match self.modes.origin {
+            true => (self.screen.top, self.screen.bottom),
+            false => (0, self.screen.rows.len() - 1),
+        };
+        self.cursor.row = (base + row).min(last);
+        self.cursor.pending_wrap = false;
+    }
+
     pub(crate) fn set_col(&mut self, col: usize) {
         self.cursor.col = col.min(self.screen.cols() - 1);
         self.cursor.pending_wrap = false;
@@ -68,13 +77,13 @@ impl State {
     }
 
     pub(crate) fn tab(&mut self, count: usize, forward: bool) {
+        let (left, right) = (self.left_edge(), self.right_edge());
         let mut col = self.cursor.col;
         for _ in 0..count.min(self.tabs.len()) {
             col = if forward {
-                let last = self.tabs.len() - 1;
-                (col + 1..last).find(|&c| self.tabs[c]).unwrap_or(last)
+                (col + 1..right).find(|&c| self.tabs[c]).unwrap_or(right)
             } else {
-                (0..col).rev().find(|&c| self.tabs[c]).unwrap_or(0)
+                (left..col).rev().find(|&c| self.tabs[c]).unwrap_or(left)
             };
         }
         self.set_col(col);
@@ -168,7 +177,9 @@ impl State {
         let fill = self.blank();
         self.split_wide(row, col, end - count);
         self.split_wide(row, end, end);
-        let cells = &mut self.screen.rows[row].cells[col..end];
+        let target = &mut self.screen.rows[row];
+        shift_row_images(&mut target.images, col, end, count as isize);
+        let cells = &mut target.cells[col..end];
         cells.rotate_right(count);
         cells[..count].fill(fill);
     }
@@ -180,7 +191,9 @@ impl State {
         let fill = self.blank();
         self.split_wide(row, col, col + count);
         self.split_wide(row, end, end);
-        let cells = &mut self.screen.rows[row].cells[col..end];
+        let target = &mut self.screen.rows[row];
+        shift_row_images(&mut target.images, col, end, -(count as isize));
+        let cells = &mut target.cells[col..end];
         cells.rotate_left(count);
         let tail = cells.len() - count;
         cells[tail..].fill(fill);
@@ -243,9 +256,42 @@ impl State {
         std::mem::swap(&mut self.screen, &mut self.other);
         self.alternate = on;
         if on {
+            self.screen.top = 0;
+            self.screen.bottom = self.screen.rows.len() - 1;
+            self.screen.reset_margins();
             self.entered_full_screen();
             let count = self.screen.rows.len();
             self.erase_rows(0..count);
+        } else {
+            // При выходе освобождаем картинки, ссылки и extra с альтернативного экрана.
+            let blank = Row::new(self.other.cols(), &Cell::default());
+            self.other.rows.fill(blank);
         }
+    }
+}
+
+fn shift_row_images(images: &mut Vec<crate::Placement>, col: usize, end: usize, delta: isize) {
+    if delta >= 0 {
+        let shift = delta as usize;
+        images.retain_mut(|p| {
+            if (col..end).contains(&p.col) {
+                p.col += shift;
+                p.col < end
+            } else {
+                true
+            }
+        });
+    } else {
+        let shift = (-delta) as usize;
+        images.retain_mut(|p| {
+            if (col..col + shift).contains(&p.col) {
+                false
+            } else {
+                if (col + shift..end).contains(&p.col) {
+                    p.col -= shift;
+                }
+                true
+            }
+        });
     }
 }

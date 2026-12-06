@@ -35,11 +35,29 @@ fn tree(all: &[Process], sorted: &[usize]) -> Vec<Row> {
         }
     }
     let mut stack: Vec<Row> = roots.into_iter().rev().map(|i| (i, 0)).collect();
+    walk_tree(all, sorted, &mut children, &mut stack)
+}
+
+fn walk_tree(
+    all: &[Process],
+    sorted: &[usize],
+    children: &mut HashMap<i32, Vec<usize>>,
+    stack: &mut Vec<Row>,
+) -> Vec<Row> {
     let mut rows = Vec::with_capacity(sorted.len());
-    while let Some((index, depth)) = stack.pop() {
-        rows.push((index, depth));
-        let below = children.remove(&all[index].pid).unwrap_or_default();
-        stack.extend(below.into_iter().rev().map(|i| (i, depth + 1)));
+    loop {
+        while let Some((index, depth)) = stack.pop() {
+            rows.push((index, depth));
+            let below = children.remove(&all[index].pid).unwrap_or_default();
+            stack.extend(below.into_iter().rev().map(|i| (i, depth + 1)));
+        }
+        // Если гонка в /proc дала цикл родителей, оставшиеся узлы выводим как корни.
+        let Some(&next) = sorted.iter().find(|&&i| children.contains_key(&all[i].parent)) else {
+            break;
+        };
+        if let Some(group) = children.remove(&all[next].parent) {
+            stack.extend(group.into_iter().rev().map(|i| (i, 0)));
+        }
     }
     rows
 }

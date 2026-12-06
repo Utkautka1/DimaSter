@@ -100,7 +100,13 @@ fn layout(key: &str, value: &str, config: &mut Config) {
         "font-family-bold" => config.font_styles[0] = Some(value.to_owned()),
         "font-family-italic" => config.font_styles[1] = Some(value.to_owned()),
         "font-family-bold-italic" => config.font_styles[2] = Some(value.to_owned()),
-        "font-size" => config.font_size = value.parse().unwrap_or(config.font_size),
+        "font-size" => {
+            if let Ok(v) = value.parse::<f32>()
+                && v.is_finite()
+            {
+                config.font_size = v.clamp(4.0, 200.0);
+            }
+        }
         "font-feature" => config.font_features.push(value.to_owned()),
         "minimum-contrast" => {
             if let Ok(v) = value.parse::<f32>() {
@@ -113,12 +119,19 @@ fn layout(key: &str, value: &str, config: &mut Config) {
     }
 }
 
+fn parse_cells(value: &str, min: u32) -> Option<u32> {
+    value
+        .parse::<u32>()
+        .ok()
+        .map(|v| v.clamp(min, dimaster_limits::WINDOW_CELLS_MAX.u32()))
+}
+
 fn window_and_behavior(key: &str, value: &str, config: &mut Config) {
     match key {
         "window-padding-x" => config.padding.0 = value.parse().unwrap_or(config.padding.0),
         "window-padding-y" => config.padding.1 = value.parse().unwrap_or(config.padding.1),
-        "window-width" => config.window.columns = value.parse().ok(),
-        "window-height" => config.window.rows = value.parse().ok(),
+        "window-width" => config.window.columns = parse_cells(value, 2),
+        "window-height" => config.window.rows = parse_cells(value, 1),
         "background-opacity" => {
             config.window.opacity = value
                 .parse::<f32>()

@@ -44,6 +44,7 @@ struct Gpu {
     pipeline: Pipeline,
     textures: Textures,
     instances: wgpu::Buffer,
+    scratch: Vec<Quad>,
 }
 
 impl Gpu {
@@ -96,6 +97,7 @@ impl Gpu {
             pipeline,
             textures: Textures::default(),
             instances,
+            scratch: Vec::new(),
         }
     }
 
@@ -116,17 +118,18 @@ impl Gpu {
 
     // порядок в буфере: текст, картинки (обои первыми), панели
     fn write_instances(&mut self, scene: &Scene) {
-        let images = scene.images.quads.iter().map(|i| i.quad);
-        let text = scene.quads.iter().copied();
-        let all: Vec<Quad> = text
-            .chain(images)
-            .chain(scene.overlay.iter().copied())
-            .collect();
-        if self.instances.size() < size_of_val(all.as_slice()) as u64 {
-            self.instances = instance_buffer(&self.device, all.len().next_power_of_two());
+        self.scratch.clear();
+        self.scratch.extend_from_slice(&scene.quads);
+        self.scratch.extend(scene.images.quads.iter().map(|i| i.quad));
+        self.scratch.extend_from_slice(&scene.overlay);
+        let needed = self.scratch.len().next_power_of_two().max(4096);
+        let bytes = size_of_val(self.scratch.as_slice()) as u64;
+        let current = self.instances.size();
+        if current < bytes || (current > (needed * size_of::<Quad>()) as u64 * 4) {
+            self.instances = instance_buffer(&self.device, needed);
         }
         self.queue
-            .write_buffer(&self.instances, 0, bytemuck::cast_slice(&all));
+            .write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.scratch));
     }
 
     fn draw_images(

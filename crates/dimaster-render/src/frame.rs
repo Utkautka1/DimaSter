@@ -211,7 +211,7 @@ impl Builder<'_> {
             if !cell.style.flags.contains(Flags::HIDDEN) {
                 // значку Nerd Font перед пробелом можно занять и его
                 let icon = matches!(cell.ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}');
-                let roomy = icon && row.cells.get(col + 1).is_none_or(|next| next.ch == ' ');
+                let roomy = icon && row.cells.get(col + 1).is_some_and(|next| next.ch == ' ');
                 self.text_cell(&mut run, cell, fg, (index, column), roomy);
                 self.lines(origin, cell, fg);
             }

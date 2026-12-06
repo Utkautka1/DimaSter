@@ -88,6 +88,9 @@ pub(crate) fn html(text: &str) -> Vec<Table> {
         collector.tag(&name.to_ascii_lowercase());
         collector.text(rest);
     }
+    if !collector.rows.is_empty() {
+        collector.tag("/table");
+    }
     collector.tables
 }
 

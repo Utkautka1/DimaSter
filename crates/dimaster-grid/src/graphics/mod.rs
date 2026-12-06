@@ -10,7 +10,9 @@ mod diacritics;
 mod fit;
 mod iterm;
 mod kitty;
+mod own;
 mod place;
+mod sixel;
 mod store;
 
 use dimaster_i18n::t;
@@ -18,7 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use dimaster_image::{Animation, decode_base64, decode_sixel};
+use dimaster_image::Animation;
 use parking_lot::RwLock;
 
 pub(crate) use defer::Then;
@@ -135,65 +137,5 @@ impl State {
             Some((b'D', rest)) => self.own_protocol(rest),
             _ => log::debug!("{}", t!("неизвестный APC")),
         }
-    }
-
-    /// `ESC _ D a=show,c=<колонки>,r=<строки>;<base64 файла> ESC \`:
-    /// терминал сам декодирует любой формат, включая анимацию.
-    fn own_protocol(&mut self, data: &[u8]) {
-        let Some(split) = data.iter().position(|&b| b == b';') else {
-            return;
-        };
-        let header = String::from_utf8_lossy(&data[..split]).into_owned();
-        if !header.split(',').any(|p| p == "a=show") {
-            return;
-        }
-        if let Some(file) = decode_base64(&data[split + 1..]) {
-            self.decode_or_defer(file, Then::Own(header));
-        }
-    }
-
-    fn show_own(&mut self, header: &str, animation: Option<Animation>) {
-        let Some(animation) = animation else { return };
-        let value = |key: &str| {
-            header
-                .split(',')
-                .find_map(|p| p.strip_prefix(key)?.strip_prefix('=')?.parse().ok())
-        };
-        let picture = self.graphics.picture(animation);
-        let mode = header.split(',').find_map(|p| p.strip_prefix("fit="));
-        let (cells, crop) = self.own_cells(&picture, mode, (value("c"), value("r")));
-        if value("C") == Some(1) {
-            self.place(picture, cells, (0, 0), crop);
-        } else {
-            self.place_and_advance(picture, cells, (0, 0), crop);
-        }
-    }
-
-    // `fit` имеет смысл, только когда рамка задана обеими сторонами
-    fn own_cells(
-        &self,
-        picture: &Picture,
-        mode: Option<&str>,
-        size: (Option<usize>, Option<usize>),
-    ) -> fit::Fitted {
-        match (mode, size) {
-            (Some(mode), (Some(c), Some(r))) => {
-                fit::fit(mode, picture.dimensions(), (c, r), self.cell_size())
-            }
-            (_, (c, r)) => (self.image_cells(picture, c, r, None), None),
-        }
-    }
-
-    /// DCS `q`: после картинки курсор встаёт в начало следующей строки.
-    pub(crate) fn sixel(&mut self, data: &[u8]) {
-        let Some(image) = decode_sixel(data) else {
-            return;
-        };
-        let animation = Animation::still(image.width, image.height, image.pixels);
-        let picture = self.graphics.picture(animation);
-        let cells = self.image_cells(&picture, None, None, None);
-        self.place_and_advance(picture, cells, (0, 0), None);
-        self.set_col(0);
-        self.line_feed();
     }
 }

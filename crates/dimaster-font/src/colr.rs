@@ -28,7 +28,8 @@ pub(crate) fn render(
     let root = Transform::new(scale, 0.0, 0.0, -scale, ox, oy);
     let mut painter = ColrPainter::new(face, w, h, root);
     face.paint_color_glyph(glyph, 0, RgbaColor::new(255, 255, 255, 255), &mut painter)?;
-    let data = painter.layers.into_iter().next().unwrap_or_default();
+    let mut data = painter.layers.into_iter().next().unwrap_or_default();
+    unpremultiply(&mut data);
     Some(Bitmap {
         left: 0,
         top: metrics.baseline,
@@ -148,15 +149,23 @@ impl<'a> Painter<'a> for ColrPainter<'a> {
         let t = self.current_transform();
         let corners = [
             transform_pt(t, clipbox.x_min, clipbox.y_min),
+            transform_pt(t, clipbox.x_min, clipbox.y_max),
+            transform_pt(t, clipbox.x_max, clipbox.y_min),
             transform_pt(t, clipbox.x_max, clipbox.y_max),
         ];
-        let x0 = corners[0].0.min(corners[1].0).floor().max(0.0) as usize;
-        let x1 = (corners[0].0.max(corners[1].0).ceil() as usize).min(self.width);
-        let y0 = corners[0].1.min(corners[1].1).floor().max(0.0) as usize;
-        let y1 = (corners[0].1.max(corners[1].1).ceil() as usize).min(self.height);
+        let min_x = corners.iter().map(|c| c.0).fold(f32::INFINITY, f32::min);
+        let max_x = corners.iter().map(|c| c.0).fold(f32::NEG_INFINITY, f32::max);
+        let min_y = corners.iter().map(|c| c.1).fold(f32::INFINITY, f32::min);
+        let max_y = corners.iter().map(|c| c.1).fold(f32::NEG_INFINITY, f32::max);
+        let x0 = min_x.floor().clamp(0.0, self.width as f32) as usize;
+        let x1 = max_x.ceil().clamp(0.0, self.width as f32) as usize;
+        let y0 = min_y.floor().clamp(0.0, self.height as f32) as usize;
+        let y1 = max_y.ceil().clamp(0.0, self.height as f32) as usize;
         let mut mask = vec![0u8; self.width * self.height];
         for y in y0..y1 {
-            mask[y * self.width + x0..y * self.width + x1].fill(255);
+            if x0 < x1 {
+                mask[y * self.width + x0..y * self.width + x1].fill(255);
+            }
         }
         self.clips.push(mask);
     }
@@ -356,16 +365,33 @@ fn composite_layer(base: &mut [u8], top: &[u8], mode: CompositeMode) {
     let (dst_chunks, _) = base.as_chunks_mut::<4>();
     let (src_chunks, _) = top.as_chunks::<4>();
     for (dst, src) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
-        let s = match mode {
-            CompositeMode::Multiply => [
-                ((u16::from(dst[0]) * u16::from(src[0])) / 255) as u8,
-                ((u16::from(dst[1]) * u16::from(src[1])) / 255) as u8,
-                ((u16::from(dst[2]) * u16::from(src[2])) / 255) as u8,
-                src[3],
-            ],
-            _ => [src[0], src[1], src[2], src[3]],
-        };
-        blend_over(dst, s, 255);
+        let (sa, inv_sa, inv_da) = (
+            u16::from(src[3]),
+            255 - u16::from(src[3]),
+            255 - u16::from(dst[3]),
+        );
+        for i in 0..3 {
+            let (d, s) = (u16::from(dst[i]), u16::from(src[i]));
+            dst[i] = match mode {
+                CompositeMode::Multiply => {
+                    ((d * s + d * inv_sa + s * inv_da) / 255).min(255) as u8
+                }
+                _ => (s + (d * inv_sa) / 255).min(255) as u8,
+            };
+        }
+        dst[3] = dst[3].saturating_add(((sa * inv_da) / 255) as u8);
+    }
+}
+
+fn unpremultiply(pixels: &mut [u8]) {
+    let (chunks, _) = pixels.as_chunks_mut::<4>();
+    for p in chunks {
+        let a = u16::from(p[3]);
+        if a > 0 && a < 255 {
+            for c in &mut p[..3] {
+                *c = ((u16::from(*c) * 255) / a).min(255) as u8;
+            }
+        }
     }
 }
 

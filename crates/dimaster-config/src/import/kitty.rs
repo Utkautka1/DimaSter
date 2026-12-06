@@ -50,10 +50,18 @@ fn setting(key: &str, value: &str, config: &mut Config) {
     }
 }
 
+fn parse_font_size(value: &str, current: f32) -> f32 {
+    value
+        .parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map_or(current, |v| v.clamp(4.0, 200.0))
+}
+
 fn layout(key: &str, value: &str, config: &mut Config) {
     match key {
         "font_family" if value != "monospace" => config.font_family = Some(family(value)),
-        "font_size" => config.font_size = value.parse().unwrap_or(config.font_size),
+        "font_size" => config.font_size = parse_font_size(value, config.font_size),
         "window_padding_width" => {
             // kitty задаёт отступ в пунктах, у нас пиксели
             if let Ok(points) = value.parse::<f32>() {
@@ -68,13 +76,19 @@ fn layout(key: &str, value: &str, config: &mut Config) {
                 .max(dimaster_limits::opacity_range().0)
                 .min(dimaster_limits::opacity_range().1);
         }
-        "scrollback_lines" => config.scrollback = value.parse().unwrap_or(config.scrollback),
+        "scrollback_lines" => config.scrollback = parse_scrollback(value, config.scrollback),
         "cursor_shape" => config.cursor = CursorStyle::parse(value).unwrap_or(config.cursor),
         "shell" if value != "." => {
             config.shell = value.split_whitespace().map(str::to_owned).collect();
         }
         _ => {}
     }
+}
+
+fn parse_scrollback(value: &str, current: usize) -> usize {
+    value
+        .parse::<usize>()
+        .map_or(current, |v| v.min(dimaster_limits::SCROLLBACK_MAX.size()))
 }
 
 // kitty пишет начертание в конце имени, а нам нужно только семейство

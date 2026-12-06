@@ -82,6 +82,13 @@ fn broken_utf8_does_not_eat_next_byte() {
     assert_eq!(parse(&[b"\xd0A"]), ["print \u{fffd}", "print A"]);
 }
 
+#[test]
+fn malformed_csi_and_dcs_do_not_leak_to_ground() {
+    assert_eq!(parse(&[b"\x1b[1?2mOK"]), ["print O", "print K"]);
+    assert_eq!(parse(&[b"\x1b[1\x80;2mOK"]), ["print O", "print K"]);
+    assert_eq!(parse(&[b"\x1bP1?2qbody\x1b\\OK"]), ["print O", "print K"]);
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(2000))]
 

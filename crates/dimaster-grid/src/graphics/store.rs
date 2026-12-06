@@ -17,6 +17,14 @@ pub(crate) struct Store {
 }
 
 impl Store {
+    pub(crate) fn serial(&self) -> u64 {
+        self.serial
+    }
+
+    pub(crate) fn keep_serial(&mut self, serial: u64) {
+        self.serial = serial;
+    }
+
     pub(crate) fn picture(&mut self, animation: Animation) -> Arc<Picture> {
         self.serial += 1;
         Arc::new(Picture::new(self.serial, animation))

@@ -107,9 +107,10 @@ fn visible(sheet: &mut Sheet, widths: &[usize], gap: usize, screen: usize) -> Ve
 
 /// Выравнивание вправо только для того, что помещается целиком.
 pub fn aligned(text: &str, width: usize, right: bool) -> String {
-    match right && size(text) < width {
-        true => " ".repeat(width - size(text)) + &fitted(text, size(text)),
-        false => fitted(text, width),
+    let clean = fitted(text, width);
+    match right && size(&clean) < width {
+        true => " ".repeat(width - size(&clean)) + &clean,
+        false => clean,
     }
 }
 
@@ -253,21 +254,43 @@ fn grid(app: &mut App, screen: usize, rows: usize) -> Vec<String> {
 // запись столбиком или объектом JSON
 fn record(app: &App, as_json: bool, screen: usize) -> Vec<String> {
     let pairs = app.sheets[app.active].record(&app.db);
-    let quoted = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
     if as_json {
-        let body = pairs
-            .iter()
-            .map(|(k, v)| format!("  {}: {}", quoted(k), quoted(v)));
-        let mut out = vec!["{".to_owned()];
-        out.extend(body.map(|l| fitted(&(l + ","), screen)));
-        out.push("}".to_owned());
-        return out;
+        return json_record(&pairs, screen);
     }
     let mut out = Vec::new();
     for (name, value) in pairs {
         out.push(format!("\x1b[1;34m{}{RESET}", fitted(name, screen)));
         out.extend(value.lines().map(|l| fitted(&format!("  {l}"), screen)));
     }
+    out
+}
+
+fn json_record(pairs: &[(&str, String)], screen: usize) -> Vec<String> {
+    let mut out = vec!["{".to_owned()];
+    for (i, (k, v)) in pairs.iter().enumerate() {
+        let comma = if i + 1 < pairs.len() { "," } else { "" };
+        let line = format!("  {}: {}{comma}", json_str(k), json_str(v));
+        out.push(fitted(&line, screen));
+    }
+    out.push("}".to_owned());
+    out
+}
+
+fn json_str(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() => out.push_str(&format!("\\u{:04x}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
     out
 }
 

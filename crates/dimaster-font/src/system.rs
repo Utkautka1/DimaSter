@@ -54,8 +54,10 @@ pub struct FontSystem {
     pub(crate) fallbacks: HashMap<(char, bool), Option<ID>>,
     // результат шейпинга по тексту, жирности и курсиву
     pub(crate) shaped: HashMap<(String, bool, bool), Rc<[ShapedGlyph]>>,
+    pub(crate) shaped_bytes: usize,
     // растры по глифу и числу занимаемых ячеек
     glyphs: HashMap<(GlyphId, u32), Bitmap>,
+    glyph_bytes: usize,
 }
 
 impl FontSystem {
@@ -105,7 +107,9 @@ impl FontSystem {
             metrics,
             fallbacks,
             shaped,
+            shaped_bytes: 0,
             glyphs,
+            glyph_bytes: 0,
         }
     }
 
@@ -124,8 +128,8 @@ impl FontSystem {
         if let Some(Some(metrics)) = metrics {
             self.size = size;
             self.metrics = spaced(metrics, self.line_height);
-            self.glyphs.clear();
-            self.shaped.clear();
+            self.clear_glyphs();
+            self.clear_shaped();
         }
     }
 
@@ -139,15 +143,26 @@ impl FontSystem {
     /// Дополнительные OpenType-фичи (например `"-calt"`, `"ss01"`).
     pub fn set_features(&mut self, list: &[String]) {
         self.features = list.iter().filter_map(|s| s.parse().ok()).collect();
-        self.shaped.clear();
+        self.clear_shaped();
     }
 
     /// Отдельные семейства: жирный, курсив, жирный курсив. `None` — то же
     /// семейство, что и у обычного текста.
     pub fn set_style_families(&mut self, families: [Option<String>; 3]) {
         self.styles = families;
+        self.clear_glyphs();
+        self.clear_shaped();
+    }
+
+    /// Освобождает кэш растров (вызывается при сбросе GPU/CPU-атласа).
+    pub fn clear_glyphs(&mut self) {
         self.glyphs.clear();
+        self.glyph_bytes = 0;
+    }
+
+    pub(crate) fn clear_shaped(&mut self) {
         self.shaped.clear();
+        self.shaped_bytes = 0;
     }
 
     pub(crate) fn face_of_style(&self, bold: bool, italic: bool) -> Option<ID> {
@@ -164,7 +179,11 @@ impl FontSystem {
     /// Растр глифа; `cells` нужен цветным эмодзи, чтобы вписаться в ячейки.
     pub fn glyph(&mut self, id: GlyphId, cells: u32) -> &Bitmap {
         if !self.glyphs.contains_key(&(id, cells)) {
+            if self.glyph_bytes >= 16 * 1024 * 1024 || self.glyphs.len() >= 8192 {
+                self.clear_glyphs();
+            }
             let bitmap = self.render(id, cells).unwrap_or_default();
+            self.glyph_bytes += bitmap.data.len();
             self.glyphs.insert((id, cells), bitmap);
         }
         &self.glyphs[&(id, cells)]
@@ -181,7 +200,7 @@ impl FontSystem {
             if let Some(bitmap) = color::render(&face, glyph, cells, self.metrics) {
                 return Some(bitmap);
             }
-            let scale = self.size / f32::from(face.units_per_em());
+            let scale = self.size / f32::from(face.units_per_em().max(1));
             let bitmap = outline(&face, glyph, scale);
             let room = (cells * self.metrics.cell_width) as usize;
             if !id.fit || bitmap.width <= room + 1 {
@@ -237,11 +256,12 @@ fn spaced(metrics: Metrics, factor: f32) -> Metrics {
 }
 
 fn measure(face: &Face<'_>, size: f32) -> Metrics {
-    let scale = size / f32::from(face.units_per_em());
+    let upem = face.units_per_em().max(1);
+    let scale = size / f32::from(upem);
     let advance = face
         .glyph_index('M')
         .and_then(|g| face.glyph_hor_advance(g))
-        .unwrap_or(face.units_per_em() / 2);
+        .unwrap_or(upem / 2);
     let ascender = f32::from(face.ascender()) * scale;
     let descender = f32::from(face.descender()) * scale;
     let gap = f32::from(face.line_gap()) * scale;

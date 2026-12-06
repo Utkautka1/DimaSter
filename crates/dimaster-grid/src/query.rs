@@ -97,19 +97,4 @@ impl State {
             }
         }
     }
-
-    /// DECSTR: режимы и оформление по умолчанию, экран не очищается.
-    pub(crate) fn soft_reset(&mut self) {
-        self.modes.insert = false;
-        self.modes.origin = false;
-        self.modes.autowrap = true;
-        self.modes.cursor_visible = true;
-        self.modes.app_cursor = false;
-        self.modes.app_keypad = false;
-        self.cursor.style = Style::default();
-        self.cursor.pending_wrap = false;
-        self.screen.top = 0;
-        self.screen.bottom = self.screen.rows.len() - 1;
-        self.saved = Default::default();
-    }
 }

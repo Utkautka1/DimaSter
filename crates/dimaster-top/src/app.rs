@@ -65,7 +65,10 @@ pub struct App {
 fn sysconf(name: libc::c_int, fallback: u64) -> u64 {
     // SAFETY: sysconf только читает системную настройку
     let value = unsafe { libc::sysconf(name) };
-    u64::try_from(value).unwrap_or(fallback)
+    u64::try_from(value)
+        .ok()
+        .filter(|&v| v > 0)
+        .unwrap_or(fallback)
 }
 
 impl App {

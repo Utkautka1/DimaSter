@@ -247,9 +247,33 @@ impl App {
         let (Some(command), Some(item)) = (found, self.current()) else {
             return false;
         };
-        let fill = |a: &String| a.replace("{id}", &item.id).replace("{name}", &item.name);
-        let args = command.args.iter().map(fill).collect();
+        let args = command
+            .args
+            .iter()
+            .map(|a| replace_pair(a, &item.id, &item.name))
+            .collect();
         self.perform(Task::Show(args));
         true
     }
+}
+
+fn replace_pair(text: &str, id: &str, name: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        rest = &rest[open..];
+        if let Some(tail) = rest.strip_prefix("{id}") {
+            out.push_str(id);
+            rest = tail;
+        } else if let Some(tail) = rest.strip_prefix("{name}") {
+            out.push_str(name);
+            rest = tail;
+        } else {
+            out.push('{');
+            rest = &rest[1..];
+        }
+    }
+    out.push_str(rest);
+    out
 }

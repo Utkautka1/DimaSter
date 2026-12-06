@@ -10,7 +10,10 @@ use crate::terminal::State;
 
 impl State {
     pub(crate) fn answer(&mut self, text: String) {
-        self.reply.extend_from_slice(text.as_bytes());
+        let limit = dimaster_limits::REPLY_BACKLOG_BYTES.size();
+        if self.reply.len().saturating_add(text.len()) <= limit {
+            self.reply.extend_from_slice(text.as_bytes());
+        }
     }
 
     /// DECRQM: 1 — режим включён, 2 — выключен, 0 — неизвестен.

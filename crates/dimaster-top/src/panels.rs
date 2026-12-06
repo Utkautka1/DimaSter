@@ -18,7 +18,11 @@ fn share(now: CpuTicks, before: Option<&CpuTicks>) -> f64 {
 
 // `имя [||||   ] значение` ровно в `width` знакомест
 fn meter(app: &App, name: &str, part: f64, value: &str, width: usize) -> String {
-    let bar = width.saturating_sub(value.chars().count() + 8).max(4);
+    let label_cols = value.chars().count() + 8;
+    if width <= label_cols {
+        return fitted(&format!("{name} {value}"), width);
+    }
+    let bar = width - label_cols;
     let filled = (part.clamp(0.0, 1.0) * bar as f64).round() as usize;
     let reached = |name: &str| part * 100.0 >= app.config.size(name) as f64;
     let color = match part {

@@ -145,8 +145,16 @@ impl Pen {
 
     // где обрывается полоса двойной линии: у внутреннего угла — раньше
     fn stop(center: usize, gap: usize, same: bool, other: bool, forward: bool) -> usize {
-        let near = if forward { center - gap } else { center + gap };
-        let far = if forward { center + gap } else { center - gap };
+        let near = if forward {
+            center.saturating_sub(gap)
+        } else {
+            center + gap
+        };
+        let far = if forward {
+            center + gap
+        } else {
+            center.saturating_sub(gap)
+        };
         match (same, other) {
             (true, _) => near,
             (false, true) => far,
@@ -157,7 +165,7 @@ impl Pen {
     fn double_horizontal(&self, canvas: &mut Canvas, arms: Arms) {
         let (gap, t) = (self.light + 1, self.light);
         let (up, down) = (arms.up == 3, arms.down == 3);
-        for (offset_up, y) in [(true, self.cy - gap), (false, self.cy + gap)] {
+        for (offset_up, y) in [(true, self.cy.saturating_sub(gap)), (false, self.cy + gap)] {
             let (same, other) = if offset_up { (up, down) } else { (down, up) };
             let y = Self::start(y, t);
             if arms.left == 3 {
@@ -174,7 +182,7 @@ impl Pen {
     fn double_vertical(&self, canvas: &mut Canvas, arms: Arms) {
         let (gap, t) = (self.light + 1, self.light);
         let (left, right) = (arms.left == 3, arms.right == 3);
-        for (offset_left, x) in [(true, self.cx - gap), (false, self.cx + gap)] {
+        for (offset_left, x) in [(true, self.cx.saturating_sub(gap)), (false, self.cx + gap)] {
             let (same, other) = if offset_left {
                 (left, right)
             } else {

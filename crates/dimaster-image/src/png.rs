@@ -1,14 +1,6 @@
 //! Декодер PNG в RGBA: 8 бит на канал и палитры 1–8 бит, без интерлейса.
 
-use crate::inflate;
-
-/// Картинка в RGBA без предумножения альфы.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Image {
-    pub width: usize,
-    pub height: usize,
-    pub pixels: Vec<u8>,
-}
+use crate::{Image, inflate};
 
 #[derive(Default)]
 struct Chunks {
@@ -31,7 +23,11 @@ impl Header {
         let (width, height) = (side(0)? as usize, side(4)? as usize);
         let (depth, color, interlace) = (usize::from(*raw.get(8)?), *raw.get(9)?, *raw.get(12)?);
         let sizes = (1..=dimaster_limits::PNG_SIDE.size()).contains(&width)
-            && (1..=dimaster_limits::PNG_SIDE.size()).contains(&height);
+            && (1..=dimaster_limits::PNG_SIDE.size()).contains(&height)
+            && width
+                .checked_mul(height)
+                .and_then(|p| p.checked_mul(4))
+                .is_some_and(|b| b <= dimaster_limits::IMAGE_DECODE_BYTES.size());
         let depth_ok = depth == 8 || color == 3 && matches!(depth, 1 | 2 | 4);
         (sizes && depth_ok && interlace == 0).then_some(Self {
             width,
@@ -103,13 +99,14 @@ fn unfilter(filter: u8, line: &mut [u8], previous: &[u8], step: usize) -> Option
 }
 
 fn scanlines(header: &Header, data: &[u8]) -> Option<Vec<u8>> {
-    let bits = header.channels()? * header.depth;
-    let stride = (header.width * bits).div_ceil(8);
-    let raw = inflate::zlib(data, (stride + 1) * header.height)?;
-    if raw.len() != (stride + 1) * header.height {
+    let bits = header.channels()?.checked_mul(header.depth)?;
+    let stride = header.width.checked_mul(bits)?.div_ceil(8);
+    let expected = stride.checked_add(1)?.checked_mul(header.height)?;
+    let raw = inflate::zlib(data, expected)?;
+    if raw.len() != expected {
         return None;
     }
-    let mut out = Vec::with_capacity(stride * header.height);
+    let mut out = Vec::with_capacity(stride.checked_mul(header.height)?);
     let mut previous = vec![0; stride];
     for row in raw.chunks(stride + 1) {
         let mut line = row[1..].to_vec();

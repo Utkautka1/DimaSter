@@ -170,7 +170,7 @@ fn table(app: &mut App, width: usize, height: usize) -> Vec<String> {
     let mut out = panels::lines(app, width);
     // под таблицу остаётся хотя бы три строки
     out.truncate(height.saturating_sub(5));
-    app.page = height.saturating_sub(out.len() + 2);
+    app.page = height.saturating_sub(out.len() + 2).max(1);
     app.scroll = app
         .scroll
         .clamp((app.selected + 1).saturating_sub(app.page), app.selected);

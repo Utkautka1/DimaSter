@@ -3,12 +3,16 @@
 pub(crate) mod hint;
 pub(crate) mod history;
 pub(crate) mod launch;
+pub(crate) mod launcher;
 pub(crate) mod minimap;
 pub(crate) mod palette;
+pub(crate) mod palette_menu;
 pub(crate) mod paste;
 pub(crate) mod picker;
 pub(crate) mod search;
+pub(crate) mod settings_menu;
 pub(crate) mod skins;
+pub(crate) mod sources;
 pub(crate) mod vi;
 
 use winit::keyboard::{Key, ModifiersState, NamedKey};

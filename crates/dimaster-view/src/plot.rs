@@ -63,7 +63,11 @@ pub(crate) fn parse(
 
 // наименьшее и наибольшее; отрезок никогда не бывает пустым
 fn bounds(values: impl Iterator<Item = f64>) -> (f64, f64) {
-    let (low, high) = values.fold((f64::MAX, f64::MIN), |(l, h), v| (l.min(v), h.max(v)));
+    let mut finite = values.filter(|v| v.is_finite());
+    let Some(first) = finite.next() else {
+        return (0.0, 1.0);
+    };
+    let (low, high) = finite.fold((first, first), |(l, h), v| (l.min(v), h.max(v)));
     match high > low {
         true => (low, high),
         false => (low, low + 1.0),
@@ -72,7 +76,10 @@ fn bounds(values: impl Iterator<Item = f64>) -> (f64, f64) {
 
 // номер деления для значения на отрезке из `count` делений
 fn place(value: f64, (low, high): (f64, f64), count: usize) -> usize {
-    let share = (value - low) / (high - low);
+    if !value.is_finite() {
+        return 0;
+    }
+    let share = ((value - low) / (high - low)).clamp(0.0, 1.0);
     ((share * count as f64) as usize).min(count - 1)
 }
 

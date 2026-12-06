@@ -27,8 +27,8 @@ pub(crate) enum Outcome {
 }
 
 // если целей больше букв, все метки двухбуквенные — иначе выбор неоднозначен
-fn label(index: usize, total: usize, letters: &[u8]) -> String {
-    let letter = |i: usize| char::from(letters[i % letters.len()]);
+fn label(index: usize, total: usize, letters: &[char]) -> String {
+    let letter = |i: usize| letters[i % letters.len()];
     match total > letters.len() {
         true => [letter(index / letters.len()), letter(index)]
             .iter()
@@ -39,7 +39,10 @@ fn label(index: usize, total: usize, letters: &[u8]) -> String {
 
 impl Hints {
     pub(crate) fn collect(term: &Terminal, scroll: usize, letters: &str) -> Self {
-        let letters = letters.as_bytes();
+        let letters: Vec<char> = letters.chars().collect();
+        if letters.is_empty() {
+            return Self::default();
+        }
         let first = term.visible_line(scroll);
         let lines = first..first + term.screen().rows().len() as u64;
         let mut found = term.links_in(lines);
@@ -49,7 +52,7 @@ impl Hints {
             .into_iter()
             .enumerate()
             .map(|(i, (range, text))| Target {
-                label: label(i, total, letters),
+                label: label(i, total, &letters),
                 at: range.start,
                 text,
             })
@@ -112,6 +115,7 @@ mod tests {
             hints.press(Press::Char('a')),
             Outcome::Open("https://a.example".into())
         );
-        assert_eq!(label(27, 40, LETTERS.as_bytes()), "ss");
+        let chars: Vec<char> = LETTERS.chars().collect();
+        assert_eq!(label(27, 40, &chars), "ss");
     }
 }

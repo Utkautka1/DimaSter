@@ -71,11 +71,13 @@ pub(crate) fn apply(text: &str, config: &mut Config) {
         config.font_family = Some(family.to_owned());
     }
     let size = find(&table, &["font", "size"]);
-    if let Some(size) = size.and_then(|v| v.as_float().or(v.as_integer().map(|i| i as f64))) {
-        config.font_size = size as f32;
+    if let Some(size) = size.and_then(|v| v.as_float().or(v.as_integer().map(|i| i as f64)))
+        && size.is_finite()
+    {
+        config.font_size = (size as f32).clamp(4.0, 200.0);
     }
     let lines = find(&table, &["scrolling", "history"]).and_then(Value::as_integer);
     if let Some(lines) = lines.and_then(|v| usize::try_from(v).ok()) {
-        config.scrollback = lines;
+        config.scrollback = lines.min(dimaster_limits::SCROLLBACK_MAX.size());
     }
 }

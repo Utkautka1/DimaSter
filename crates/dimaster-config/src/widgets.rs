@@ -49,6 +49,10 @@ pub(crate) fn apply(table: &Table, widgets: &mut Widgets) -> Result<(), ConfigEr
     set(table, "monitor", &mut widgets.monitor)?;
     set(table, "minimap", &mut widgets.minimap)?;
     // чаще раза в секунду опрашивать незачем, реже минуты — бессмысленно
-    widgets.interval = widgets.interval.clamp(1.0, 60.0);
+    widgets.interval = if widgets.interval.is_finite() {
+        widgets.interval.clamp(1.0, 60.0)
+    } else {
+        Widgets::default().interval
+    };
     Ok(())
 }

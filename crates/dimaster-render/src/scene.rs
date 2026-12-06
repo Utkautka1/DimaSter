@@ -53,6 +53,7 @@ impl Scene {
         if self.atlas.full {
             log::warn!("{}", t!("Атлас глифов переполнен — очищаем"));
             self.atlas.clear();
+            fonts.clear_glyphs();
             self.build(term, fonts, view, window);
         }
     }

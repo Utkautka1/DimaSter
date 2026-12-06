@@ -51,6 +51,7 @@ fn shift(old: &[Band], next: &[Band]) -> isize {
     let limit = next.len() as isize;
     (1..limit)
         .flat_map(|n| [n, -n])
+        .filter(|by| matches(by) > 0)
         .max_by_key(matches)
         .unwrap_or(0)
 }

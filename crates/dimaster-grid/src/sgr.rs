@@ -19,7 +19,7 @@ pub(crate) fn apply(style: &mut Style, params: &Params) {
                 set_color(style, *target, color);
             }
             [target @ (38 | 48 | 58), sub @ ..] => set_color(style, *target, colon_color(sub)),
-            [4, kind] => style.underline = underline(*kind),
+            [4, kind, ..] => style.underline = underline(*kind),
             [code, ..] => apply_code(style, *code),
             [] => {}
         }

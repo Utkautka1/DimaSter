@@ -22,6 +22,7 @@ impl Screen {
             None => vec![fill.clone(); right - left + 1],
         };
         self.rows[to].cells[left..=right].clone_from_slice(&span);
+        self.rows[to].images.retain(|p| !(left..=right).contains(&p.col));
         self.rows[to].wrapped = false;
     }
 

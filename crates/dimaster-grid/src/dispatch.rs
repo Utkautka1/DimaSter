@@ -151,14 +151,21 @@ impl State {
         self.keep_from(old);
     }
 
-    // настройки окна, неотправленные ответы и история переживают сброс
+    // настройки окна, политика безопасности, неотправленные ответы и история переживают сброс
     fn keep_from(&mut self, old: Self) {
         (self.cell_pixels, self.colors) = (old.cell_pixels, old.colors);
         self.default_cursor = old.default_cursor;
         self.modes.cursor_shape = old.default_cursor;
+        self.policy = old.policy;
         self.screen.limit = old.screen.limit;
         self.screen.keep_images = old.screen.keep_images;
+        self.screen.clip_unwrapped = old.screen.clip_unwrapped;
+        self.screen.evicted = old.screen.evicted;
         self.screen.history = old.screen.history;
+        self.commands.options = old.commands.options;
+        self.commands.limits = old.commands.limits;
+        // serial должен оставаться монотонным, пока старые картинки лежат в history
+        self.graphics.keep_serial(old.graphics.serial());
         // ячейки истории хранят номера: без прежней таблицы они сменят адрес
         self.links = old.links;
         self.reply = old.reply;
@@ -196,9 +203,16 @@ impl State {
                 self.move_vertical(if seq.action == b'E' { delta } else { -delta });
                 self.carriage_return();
             }
-            b'G' | b'`' => self.set_col(n - 1),
+            b'G' | b'`' => {
+                let (left, right) = if self.modes.origin {
+                    (self.screen.left, self.screen.right)
+                } else {
+                    (0, self.screen.cols() - 1)
+                };
+                self.set_col((left + n - 1).min(right));
+            }
             b'H' | b'f' => self.goto(n - 1, usize::from(seq.params.get_or(1, 1)) - 1),
-            b'd' => self.goto(n - 1, self.cursor.col),
+            b'd' => self.set_row(n - 1),
             _ => {}
         }
     }
@@ -235,12 +249,11 @@ impl State {
             b'g' => self.clear_tabs(seq.params.get_or(0, 0)),
             b'h' | b'l' if seq.params.get_or(0, 0) == 4 => self.modes.insert = seq.action == b'h',
             b'r' => {
-                let rows = self.screen.rows.len() as u16;
-                let bottom = usize::from(seq.params.get_or(1, rows));
-                self.set_scroll_region(n - 1, bottom - 1);
+                let bottom = param_or(seq, 1, self.screen.rows.len());
+                self.set_scroll_region(n - 1, bottom.max(1) - 1);
             }
             b's' if self.modes.margins => {
-                let right = usize::from(seq.params.get_or(1, self.screen.cols() as u16));
+                let right = param_or(seq, 1, self.screen.cols());
                 self.set_margins(n - 1, right.max(1) - 1);
             }
             b's' => self.save_cursor(),
@@ -348,4 +361,13 @@ impl State {
             _ => self.modes.set_private(mode, on),
         }
     }
+}
+
+fn param_or(seq: &Sequence<'_>, index: usize, default: usize) -> usize {
+    seq.params
+        .groups()
+        .nth(index)
+        .and_then(|g| g.first().copied())
+        .filter(|&v| v != 0)
+        .map_or(default, usize::from)
 }

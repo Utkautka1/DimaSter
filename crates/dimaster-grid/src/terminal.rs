@@ -235,11 +235,13 @@ impl Terminal {
     pub fn prompt_line(&self, line: u64, forward: bool) -> Option<u64> {
         let range = self.line_range();
         let is_prompt = |at: &u64| {
-            let mark = self.line(*at).and_then(|r| r.mark);
-            matches!(mark, Some(PromptMark::Prompt | PromptMark::Failed))
+            matches!(
+                self.line_mark(*at),
+                Some(PromptMark::Prompt | PromptMark::Failed)
+            )
         };
         match forward {
-            true => (line + 1..range.end).find(is_prompt),
+            true => (line.saturating_add(1)..range.end).find(is_prompt),
             false => (range.start..line).rev().find(is_prompt),
         }
     }

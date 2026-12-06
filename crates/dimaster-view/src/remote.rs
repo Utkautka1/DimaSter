@@ -7,6 +7,8 @@
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 const PREFIX: &str = "dimaster-view-";
@@ -23,14 +25,17 @@ impl Request {
     }
 }
 
-/// Слушающий сокет; файл удаляется вместе с ним.
+/// Слушающий сокет; файл удаляется вместе с ним, а accept-поток останавливается.
 pub(crate) struct Server {
     path: PathBuf,
+    stop: Arc<AtomicBool>,
     pub(crate) requests: Receiver<Request>,
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        let _ = UnixStream::connect(&self.path);
         let _ = std::fs::remove_file(&self.path);
     }
 }
@@ -40,29 +45,42 @@ fn runtime() -> io::Result<PathBuf> {
     directory.ok_or_else(|| io::Error::other("XDG_RUNTIME_DIR"))
 }
 
-fn receive(stream: UnixStream, requests: &Sender<Request>) -> io::Result<()> {
+fn receive(stream: UnixStream, requests: &Sender<Request>) -> Result<bool, ()> {
     // молчащий клиент не должен останавливать остальных
-    stream.set_read_timeout(Some(dimaster_limits::VIEW_CONNECT_SECS.secs()))?;
+    let _ = stream.set_read_timeout(Some(dimaster_limits::VIEW_CONNECT_SECS.secs()));
+    let limit = dimaster_limits::VIEW_COMMAND_BYTES.get();
     let mut line = String::new();
-    BufReader::new((&stream).take(dimaster_limits::VIEW_COMMAND_BYTES.get()))
-        .read_line(&mut line)?;
+    let Ok(_) = BufReader::new((&stream).take(limit + 1)).read_line(&mut line) else {
+        return Ok(true);
+    };
+    if line.len() as u64 > limit {
+        return Ok(true);
+    }
     let request = Request {
         line: line.trim_end().to_owned(),
         reply: stream,
     };
-    requests.send(request).map_err(io::Error::other)
+    requests.send(request).map(|()| true).map_err(|_| ())
 }
 
 fn listen_at(path: PathBuf) -> io::Result<Server> {
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path)?;
     let (sender, requests) = channel();
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let _ = receive(stream, &sender);
+            if flag.load(Ordering::Acquire) || receive(stream, &sender).is_err() {
+                break;
+            }
         }
     });
-    Ok(Server { path, requests })
+    Ok(Server {
+        path,
+        stop,
+        requests,
+    })
 }
 
 pub(crate) fn listen() -> io::Result<Server> {

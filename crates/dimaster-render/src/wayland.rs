@@ -132,10 +132,11 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Shm<D, W> {
         })
     }
 
-    // свободный буфер нужного размера; ждёт композитор, если заняты все
+    // свободный буфер нужного размера; не зависаем навечно, если композитор скрыл окно
     fn acquire(&mut self, size: (u32, u32)) -> Option<usize> {
         self.queue.dispatch_pending(&mut State).ok()?;
         self.buffers.retain(|b| b.size == size);
+        let mut rounds = 0u8;
         loop {
             let free = |b: &Buffer| b.free.load(Ordering::Acquire);
             if let Some(index) = self.buffers.iter().position(free) {
@@ -144,8 +145,10 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Shm<D, W> {
             if self.buffers.len() < BUFFERS {
                 let buffer = Buffer::new(&self.shm, &self.queue.handle(), size)?;
                 self.buffers.push(buffer);
+            } else if rounds >= 3 || self.queue.roundtrip(&mut State).is_err() {
+                return None;
             } else {
-                self.queue.blocking_dispatch(&mut State).ok()?;
+                rounds += 1;
             }
         }
     }
@@ -189,6 +192,13 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Shm<D, W> {
         };
         paint(canvas, buffer.age);
         self.show(index)
+    }
+}
+
+impl<D, W> Drop for Shm<D, W> {
+    fn drop(&mut self) {
+        self.buffers.clear();
+        let _ = self.connection.flush();
     }
 }
 

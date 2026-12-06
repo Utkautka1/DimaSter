@@ -42,10 +42,19 @@ pub(crate) fn socket(name: &str) -> Option<PathBuf> {
     }
 }
 
-// `user@host:port` — порт `ssh` принимает только отдельным ключом
+// `user@host:port` или `[::1]:port` — порт `ssh` принимает только отдельным ключом
 fn destination(name: &str) -> (&str, Option<&str>) {
+    if let Some((host, port)) = name
+        .strip_prefix('[')
+        .and_then(|s| s.split_once("]:"))
+        .filter(|(_, p)| p.parse::<u16>().is_ok())
+    {
+        return (host, Some(port));
+    }
     match name.rsplit_once(':') {
-        Some((host, port)) if port.parse::<u16>().is_ok() => (host, Some(port)),
+        Some((host, port)) if !host.contains(':') && port.parse::<u16>().is_ok() => {
+            (host, Some(port))
+        }
         _ => (name, None),
     }
 }
@@ -123,14 +132,17 @@ pub(crate) fn ensure(name: &str) {
         return;
     }
     let tunnel = open(name).unwrap_or_else(|| Tunnel::Failed(Instant::now()));
-    // прежний, оборвавшийся процесс нужно дождаться
-    if let Some(Tunnel::Open { mut child, .. }) = tunnels().insert(name.to_owned(), tunnel) {
+    // прежний, оборвавшийся процесс нужно дождаться, а старый сокет убрать
+    if let Some(Tunnel::Open { mut child, socket }) = tunnels().insert(name.to_owned(), tunnel) {
+        let _ = child.kill();
         let _ = child.wait();
+        let _ = std::fs::remove_file(socket);
     }
 }
 
 /// Закрывает все соединения при выходе.
 pub(crate) fn close_all() {
+    let _one = OPENING.lock().unwrap_or_else(PoisonError::into_inner);
     for tunnel in std::mem::take(&mut *tunnels()).into_values() {
         if let Tunnel::Open { mut child, socket } = tunnel {
             let _ = child.kill();

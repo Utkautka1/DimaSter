@@ -85,7 +85,14 @@ impl Sheet {
     }
 
     fn show(&mut self, db: &Database, data: Rows, sql: String) -> Result<(), DataError> {
-        self.sample = sample(db, &data)?;
+        let next = match sample(db, &data) {
+            Ok(sample) => sample,
+            Err(e) => {
+                db.close(data);
+                return Err(e);
+            }
+        };
+        self.sample = next;
         db.close(std::mem::replace(&mut self.data, data));
         self.sql = sql;
         (self.row, self.column, self.top, self.left) = (0, 0, 0, 0);

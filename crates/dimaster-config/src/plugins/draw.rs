@@ -73,6 +73,7 @@ fn points(table: &Table) -> Vec<(f32, f32)> {
         .iter()
         .take(dimaster_limits::PLUGIN_POINTS.size());
     pairs
+        .filter(|p| p[0].is_finite() && p[1].is_finite())
         .map(|p| (p[0].clamp(-LIMIT, LIMIT), p[1].clamp(-LIMIT, LIMIT)))
         .collect()
 }
@@ -117,13 +118,13 @@ fn collect(table: &Table, depth: u8, out: &mut Vec<Shape>) {
         return;
     }
     for value in table.sequence_values::<Value>().flatten() {
-        match value {
-            Value::Table(inner)
-                if depth < 4 && out.len() < dimaster_limits::PLUGIN_SHAPES.size() =>
-            {
-                collect(&inner, depth + 1, out)
-            }
-            _ => {}
+        if out.len() >= dimaster_limits::PLUGIN_SHAPES.size() {
+            break;
+        }
+        if let Value::Table(inner) = value
+            && depth < 4
+        {
+            collect(&inner, depth + 1, out);
         }
     }
 }

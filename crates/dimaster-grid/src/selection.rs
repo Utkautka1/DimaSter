@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use crate::{Flags, Placement, Row, Terminal};
+use crate::{Cell, Flags, Placement, PromptMark, Row, Terminal};
 
 /// Клетка в постоянных координатах.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -90,6 +90,15 @@ impl Terminal {
         }
     }
 
+    pub(crate) fn line_mark(&self, line: u64) -> Option<PromptMark> {
+        let screen = self.screen();
+        let index = usize::try_from(line.checked_sub(screen.evicted)?).ok()?;
+        match screen.history.get(index) {
+            Some(row) => row.mark,
+            None => screen.rows.get(index - screen.history.len())?.mark,
+        }
+    }
+
     /// Картинки строки без распаковки истории: рендер опрашивает их каждый кадр.
     pub fn line_images(&self, line: u64) -> &[Placement] {
         let screen = self.screen();
@@ -132,20 +141,15 @@ impl Terminal {
         let Some(row) = self.line(from.line) else {
             return from.col;
         };
-        let word = |col: usize| {
-            row.cells
-                .get(col)
-                .is_some_and(|c| c.style.flags.contains(Flags::WIDE_TAIL) || is_word(c.ch))
-        };
         let mut col = from.col;
-        if !word(col) {
+        if !is_word_cell(&row.cells, col) {
             return col;
         }
         while let Some(next) = if forward {
             col.checked_add(1)
         } else {
             col.checked_sub(1)
-        } && word(next)
+        } && is_word_cell(&row.cells, next)
         {
             col = next;
         }
@@ -155,8 +159,14 @@ impl Terminal {
     /// Текст выделения; мягкие переносы не превращаются в переводы строк.
     pub fn selected_text(&self, selection: Selection) -> String {
         let span = self.span(selection);
+        let range = self.line_range();
+        if range.is_empty() {
+            return String::new();
+        }
+        let first_line = span.start.line.max(range.start);
+        let last_line = span.end.line.min(range.end - 1);
         let mut out = String::new();
-        for line in span.start.line..=span.end.line {
+        for line in first_line..=last_line {
             let Some(row) = self.line(line) else { continue };
             let (first, last) = span.columns(line);
             let text = row.slice_text(first, last);
@@ -168,4 +178,17 @@ impl Terminal {
         }
         out
     }
+}
+
+fn is_word_cell(cells: &[Cell], col: usize) -> bool {
+    let Some(cell) = cells.get(col) else {
+        return false;
+    };
+    if cell.style.flags.contains(Flags::WIDE_TAIL) {
+        return col
+            .checked_sub(1)
+            .and_then(|c| cells.get(c))
+            .is_some_and(|c| is_word(c.ch));
+    }
+    is_word(cell.ch)
 }

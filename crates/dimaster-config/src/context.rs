@@ -42,7 +42,23 @@ fn build(lua: &Lua, directory: &Path) -> mlua::Result<Table> {
 pub(crate) fn install(lua: &Lua, directory: &Path) -> mlua::Result<()> {
     let package: Table = lua.globals().get("package")?;
     let root = directory.to_string_lossy();
-    // только каталог настроек: системные модули Lua здесь не нужны
+    // только каталог настроек: системные модули и нативные библиотеки Lua здесь не нужны
     package.set("path", format!("{root}/?.lua;{root}/?/init.lua"))?;
+    package.set("cpath", "")?;
     lua.globals().set("dimaster", build(lua, directory)?)
+}
+
+/// Защищает одноразовый разбор Lua от зависания и бесконечного цикла.
+pub(crate) fn guard_lua(lua: &Lua, ms: u64) -> mlua::Result<()> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(ms);
+    let triggers = mlua::HookTriggers {
+        every_nth_instruction: Some(10_000),
+        ..mlua::HookTriggers::default()
+    };
+    lua.set_global_hook(triggers, move |_, _| {
+        if std::time::Instant::now() > deadline {
+            return Err(mlua::Error::runtime(tr("сценарий выполняется слишком долго")));
+        }
+        Ok(mlua::VmState::Continue)
+    })
 }

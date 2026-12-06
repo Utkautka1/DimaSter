@@ -78,6 +78,13 @@ impl Pty {
     }
 }
 
+impl Drop for Pty {
+    fn drop(&mut self) {
+        // Не оставляем зомби, если процесс уже завершился к моменту закрытия PTY.
+        let _ = self.child.try_wait();
+    }
+}
+
 impl Read for Pty {
     /// Возвращает 0, когда процесс закрыл терминал (Linux сообщает это как EIO).
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
@@ -106,6 +113,37 @@ fn check(result: libc::c_int) -> io::Result<()> {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn open_pair(size: WindowSize) -> io::Result<(OwnedFd, OwnedFd)> {
+    // Открываем оба конца сразу с O_CLOEXEC без окна гонки для других потоков.
+    // SAFETY: posix_openpt и unlockpt вызываются на валидном master-дескрипторе.
+    let master = unsafe {
+        let fd = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
+        if fd == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        OwnedFd::from_raw_fd(fd)
+    };
+    // SAFETY: master открыт; grantpt/unlockpt и TIOCGPTPEER валидны для PTY master.
+    unsafe {
+        check(libc::grantpt(master.as_raw_fd()))?;
+        check(libc::unlockpt(master.as_raw_fd()))?;
+        let slave_fd = libc::ioctl(
+            master.as_raw_fd(),
+            libc::TIOCGPTPEER,
+            libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC,
+        );
+        if slave_fd == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        let slave = OwnedFd::from_raw_fd(slave_fd);
+        let raw = size.raw();
+        check(libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ, &raw))?;
+        Ok((master, slave))
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
 fn open_pair(size: WindowSize) -> io::Result<(OwnedFd, OwnedFd)> {
     let (mut master, mut slave) = (0, 0);
     let raw = size.raw();
@@ -114,15 +152,23 @@ fn open_pair(size: WindowSize) -> io::Result<(OwnedFd, OwnedFd)> {
     check(unsafe { libc::openpty(&mut master, &mut slave, name, termios, &raw) })?;
     // SAFETY: дескрипторы только что созданы и больше никому не принадлежат
     let pair = unsafe { (OwnedFd::from_raw_fd(master), OwnedFd::from_raw_fd(slave)) };
-    // дочерний процесс не должен унаследовать лишние копии
     set_cloexec(&pair.0)?;
     set_cloexec(&pair.1)?;
     Ok(pair)
 }
 
+#[cfg(not(target_os = "linux"))]
 fn set_cloexec(fd: &OwnedFd) -> io::Result<()> {
-    // SAFETY: дескриптор открыт на всё время вызова
-    check(unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) })
+    // SAFETY: дескриптор открыт на всё время вызова; сохраняем существующие флаги.
+    unsafe {
+        let flags = libc::fcntl(fd.as_raw_fd(), libc::F_GETFD);
+        check(flags)?;
+        check(libc::fcntl(
+            fd.as_raw_fd(),
+            libc::F_SETFD,
+            flags | libc::FD_CLOEXEC,
+        ))
+    }
 }
 
 fn make_controlling_tty() -> io::Result<()> {

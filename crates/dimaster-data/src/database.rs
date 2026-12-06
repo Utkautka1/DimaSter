@@ -98,6 +98,10 @@ impl Database {
         let stem = path
             .file_stem()
             .map_or_else(|| "data".into(), |s| s.to_string_lossy());
+        let cap = self.limits.bytes as u64;
+        if format != Some(Format::Sqlite) && std::fs::metadata(path)?.len() > cap.saturating_mul(4) {
+            return Err(DataError::TooLarge);
+        }
         match format.ok_or(DataError::UnknownFormat)? {
             Format::Sqlite => self.copy(path),
             Format::Sql => self.script(&std::fs::read_to_string(path)?),
@@ -222,7 +226,8 @@ impl Database {
                 quote(&name),
                 quote(&original)
             );
-            self.connection.execute(&create, [])?;
+            let _watchdog = Watchdog::start(&self.connection, self.limits.time);
+            self.connection.execute(&create, []).map_err(crate::rows::too_large)?;
         }
         Ok(())
     }

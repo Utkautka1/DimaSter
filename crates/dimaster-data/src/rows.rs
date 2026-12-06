@@ -48,7 +48,7 @@ fn is_select(sql: &str) -> bool {
     word.eq_ignore_ascii_case("select") || word.eq_ignore_ascii_case("with")
 }
 
-fn too_large(error: rusqlite::Error) -> DataError {
+pub(crate) fn too_large(error: rusqlite::Error) -> DataError {
     match error.sqlite_error_code() {
         Some(ErrorCode::DiskFull) => DataError::TooLarge,
         _ => error.into(),
@@ -80,8 +80,17 @@ impl Database {
         let watchdog = Watchdog::start(&self.connection, self.limits.time);
         self.connection.execute(&create, []).map_err(too_large)?;
         drop(watchdog);
-        let stored = self.stored(&table, columns, true)?;
-        stored.ok_or(DataError::Empty)
+        match self.stored(&table, columns, true) {
+            Ok(Some(rows)) => Ok(rows),
+            Ok(None) => {
+                let _ = self.connection.execute(&format!("DROP TABLE IF EXISTS {table}"), []);
+                Err(DataError::Empty)
+            }
+            Err(e) => {
+                let _ = self.connection.execute(&format!("DROP TABLE IF EXISTS {table}"), []);
+                Err(e)
+            }
+        }
     }
 
     fn in_memory(&self, sql: &str) -> Result<Rows, DataError> {

@@ -64,11 +64,25 @@ pub fn tr(text: &str) -> String {
     found.map_or(text, String::as_str).to_owned()
 }
 
-/// Перевод с подстановкой значений вместо `{имя}`.
+/// Перевод с подстановкой значений вместо `{имя}` за один проход.
 pub fn trf(text: &str, values: &[(&str, &str)]) -> String {
-    values.iter().fold(tr(text), |text, (name, value)| {
-        text.replace(&format!("{{{name}}}"), value)
-    })
+    let translated = tr(text);
+    let mut out = String::with_capacity(translated.len());
+    let mut rest = translated.as_str();
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        rest = &rest[open + 1..];
+        if let Some(close) = rest.find('}')
+            && let Some((_, val)) = values.iter().find(|&&(k, _)| k == &rest[..close])
+        {
+            out.push_str(val);
+            rest = &rest[close + 1..];
+        } else {
+            out.push('{');
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// `t!("Фон {path}: {error}", path = p, error = e)` — перевод с подстановкой.

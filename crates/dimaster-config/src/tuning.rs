@@ -148,6 +148,11 @@ fn limits(table: &Table, tuning: &mut Tuning) -> mlua::Result<()> {
     set(table, "picker_depth", &mut tuning.picker_depth)?;
     set(table, "picker_skip", &mut tuning.picker_skip)?;
     set(table, "presentation_zoom", &mut tuning.presentation_zoom)?;
+    if !tuning.presentation_zoom.is_finite() {
+        tuning.presentation_zoom = Tuning::default().presentation_zoom;
+    } else {
+        tuning.presentation_zoom = tuning.presentation_zoom.clamp(0.1, 10.0);
+    }
     set(table, "restored_marker", &mut tuning.restored_marker)
 }
 

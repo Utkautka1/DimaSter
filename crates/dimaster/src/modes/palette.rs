@@ -4,7 +4,7 @@ use dimaster_config::Action;
 use dimaster_i18n::tr;
 
 use super::Press;
-use crate::palette_menu::Entry;
+use crate::modes::palette_menu::Entry;
 
 const COMMANDS: [(&str, Action); 35] = [
     ("Скины: витрина цветов", Action::Skins),
@@ -102,7 +102,7 @@ mod tests {
     use dimaster_config::Config;
 
     use super::*;
-    use crate::palette_menu::build;
+    use crate::modes::palette_menu::build;
 
     #[test]
     fn filters_and_runs() {

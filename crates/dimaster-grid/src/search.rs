@@ -4,6 +4,8 @@
 //! на границе строки не нашёлся бы. Движок `regex` работает за линейное время,
 //! поэтому неудачный шаблон не может подвесить терминал.
 
+use std::sync::LazyLock;
+
 use regex::{Regex, RegexBuilder};
 
 use crate::{Flags, Point, Terminal};
@@ -40,10 +42,7 @@ impl Logical {
 
 /// `example.com/путь` без схемы: открывается в браузере.
 pub fn is_web_address(text: &str) -> bool {
-    let Ok(pattern) = Regex::new(LINK) else {
-        return false;
-    };
-    let whole = pattern
+    let whole = LINK_RE
         .find(text)
         .is_some_and(|m| m.range() == (0..text.len()));
     whole && !text.starts_with(['/', '.', '~'])
@@ -79,6 +78,11 @@ const WORD: &str = r#"(?:\\ |[^\s<>"'`|])+"#;
 // знаки в конце предложения не входят в адрес
 const TRAILING: [char; 7] = ['.', ',', ':', ';', ')', ']', '}'];
 
+static LINK_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(LINK).expect("встроенное регулярное выражение LINK валидно"));
+static WORD_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(WORD).expect("встроенное регулярное выражение WORD валидно"));
+
 impl Terminal {
     /// Номер первой и следующей за последней строки (с историей).
     pub fn line_range(&self) -> std::ops::Range<u64> {
@@ -99,6 +103,9 @@ impl Terminal {
                         .points
                         .push((logical.text.len(), Point { line, col }));
                     logical.text.push(cell.ch);
+                    if let Some(extra) = &cell.extra {
+                        logical.text.push_str(extra);
+                    }
                 }
             }
             line += 1;
@@ -133,19 +140,17 @@ impl Terminal {
 
     /// Все ссылки и пути в логических строках, задевающих `lines`.
     pub fn links_in(&self, lines: std::ops::Range<u64>) -> Vec<(Match, String)> {
-        let Ok(pattern) = Regex::new(LINK) else {
-            return Vec::new();
-        };
         let mut found = self.hyperlinks_in(lines.clone());
         let mut line = self.logical_start(lines.start);
         while line < lines.end.min(self.line_range().end) {
             let (logical, next) = self.logical(line);
-            found.extend(pattern.find_iter(&logical.text).filter_map(|hit| {
+            found.extend(LINK_RE.find_iter(&logical.text).filter_map(|hit| {
                 let text = hit.as_str().trim_end_matches(TRAILING);
                 let range = logical.matched(hit.start(), hit.start() + text.len())?;
                 // текст внутри гиперссылки OSC 8 не повторяется отдельной целью
                 let fresh = self.link_number(range.start) == 0;
-                (fresh && lines.contains(&range.start.line)).then(|| (range, text.to_owned()))
+                let touches = range.end.line >= lines.start && range.start.line < lines.end;
+                (fresh && touches).then(|| (range, text.to_owned()))
             }));
             line = next.max(line + 1);
         }
@@ -160,15 +165,16 @@ impl Terminal {
 
     // гиперссылка OSC 8 под точкой: все соседние клетки с тем же номером
     fn hyperlink_at(&self, point: Point) -> Option<(Match, String)> {
-        let number = self.link_number(point);
+        let row = self.line(point.line)?;
+        let number = row.cells.get(point.col)?.style.link;
         let uri = self.state.links.uri(number)?.to_owned();
-        let same = |col| self.link_number(Point { col, ..point }) == number;
+        let same = |col: usize| row.cells.get(col).is_some_and(|c| c.style.link == number);
         let first = (0..point.col)
             .rev()
             .take_while(|&c| same(c))
             .last()
             .unwrap_or(point.col);
-        let last = (point.col + 1..)
+        let last = (point.col + 1..row.cells.len())
             .take_while(|&c| same(c))
             .last()
             .unwrap_or(point.col);
@@ -206,16 +212,15 @@ impl Terminal {
         if let Some(link) = self.hyperlink_at(point) {
             return Some(link);
         }
-        self.match_at(LINK, point)
+        self.match_at(&LINK_RE, point)
     }
 
     /// Любое слово под клеткой: вдруг это имя существующего файла.
     pub fn word_at(&self, point: Point) -> Option<(Match, String)> {
-        self.match_at(WORD, point)
+        self.match_at(&WORD_RE, point)
     }
 
-    fn match_at(&self, pattern: &str, point: Point) -> Option<(Match, String)> {
-        let pattern = Regex::new(pattern).ok()?;
+    fn match_at(&self, pattern: &Regex, point: Point) -> Option<(Match, String)> {
         let (logical, _) = self.logical(self.logical_start(point.line));
         pattern.find_iter(&logical.text).find_map(|found| {
             let text = found.as_str().trim_end_matches(TRAILING);

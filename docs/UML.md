@@ -450,3 +450,18 @@ classDiagram
     Worker ..> Host
     Worker ..> Kind
 ```
+
+## Модули бинарника (dimaster)
+
+```mermaid
+flowchart TB
+    main["main.rs"] --> app["app/ (окно, сессия, view)"]
+    main --> commands["commands/ (CLI-утилиты)"]
+    main --> integration["integration/ (shell, host, remote, плагины)"]
+    main --> storage["storage/ (настройки, история, watch)"]
+    app --> ui["ui/ (сцена, виджеты, фото)"]
+    app --> input["input/ (клавиатура, мышь, буфер)"]
+    app --> modes["modes/ (vi, палитра, поиск, лаунчер)"]
+    app --> assist["assist/ (подсказки, датчики, статус)"]
+    assist --> project["project/ (детекторы проектов)"]
+```

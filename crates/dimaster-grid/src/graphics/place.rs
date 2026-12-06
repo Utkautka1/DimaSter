@@ -127,11 +127,13 @@ impl State {
         let first = row.saturating_sub(dimaster_limits::IMAGE_ROWS.size());
         for (anchor, line) in self.screen.rows[first..=row].iter_mut().enumerate() {
             let below = row - first - anchor;
-            line.images.retain(|p| {
-                let covers =
-                    p.rows > below && p.col < columns.end && p.col + p.cols > columns.start;
-                p.under_text || !covers
-            });
+            retain_non_overlapping(&mut line.images, below, &columns);
+        }
+        // Картинки, начавшиеся в истории и свисающие на видимый экран.
+        let hist_limit = dimaster_limits::IMAGE_ROWS.size().saturating_sub(row + 1);
+        for (dist, line) in self.screen.history.iter_mut().rev().take(hist_limit).enumerate() {
+            let below = row + 1 + dist;
+            retain_non_overlapping(&mut line.images, below, &columns);
         }
     }
 
@@ -139,13 +141,7 @@ impl State {
         for row in &mut self.screen.rows {
             row.images.retain(|p| !doomed(p));
         }
-        for row in self
-            .screen
-            .history
-            .iter_mut()
-            .rev()
-            .take(dimaster_limits::IMAGE_ROWS.size())
-        {
+        for row in &mut self.screen.history {
             row.images.retain(|p| !doomed(p));
         }
     }
@@ -159,4 +155,15 @@ impl State {
             row.images.retain(|p| p.rows <= distance + 1);
         }
     }
+}
+
+fn retain_non_overlapping(
+    images: &mut Vec<Placement>,
+    below: usize,
+    columns: &std::ops::Range<usize>,
+) {
+    images.retain(|p| {
+        let covers = p.rows > below && p.col < columns.end && p.col + p.cols > columns.start;
+        p.under_text || !covers
+    });
 }

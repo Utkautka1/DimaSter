@@ -4,6 +4,23 @@
 use crate::terminal::{State, Terminal};
 
 impl State {
+    /// DECSTR: режимы и оформление по умолчанию, экран не очищается.
+    pub(crate) fn soft_reset(&mut self) {
+        self.modes.insert = false;
+        self.modes.origin = false;
+        self.modes.autowrap = true;
+        self.modes.cursor_visible = true;
+        self.modes.app_cursor = false;
+        self.modes.app_keypad = false;
+        self.cursor.style = crate::Style::default();
+        self.cursor.charsets = Default::default();
+        self.cursor.pending_wrap = false;
+        self.screen.top = 0;
+        self.screen.bottom = self.screen.rows.len() - 1;
+        self.screen.reset_margins();
+        self.saved = Default::default();
+    }
+
     /// Режимы, которые программа могла оставить включёнными. `bracketed paste`
     /// возвращается к тому, что выставил shell, когда ждал ввод.
     pub(crate) fn reset_program_modes(&mut self) {
@@ -76,6 +93,19 @@ mod tests {
             ..Default::default()
         });
         term.advance(b"\x1b]133;A\x07");
+        assert_eq!(term.modes().mouse, 0);
+    }
+
+    #[test]
+    fn full_reset_keeps_evicted_counter_and_smart_options() {
+        let mut term = Terminal::new(Size { rows: 2, cols: 10 });
+        term.set_smart_options(crate::SmartOptions {
+            reset_on_prompt: true,
+            ..Default::default()
+        });
+        term.state.screen.evicted = 7;
+        term.advance(b"\x1bc\x1b[?1000h\x1b]133;A\x07");
+        assert_eq!(term.state.screen.evicted, 7);
         assert_eq!(term.modes().mouse, 0);
     }
 }

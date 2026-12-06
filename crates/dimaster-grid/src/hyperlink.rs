@@ -49,8 +49,13 @@ impl Links {
 
     fn sweep(&mut self, used: &HashSet<u16>) {
         self.numbers.retain(|_, number| used.contains(number));
-        let unused = (1..=self.uris.len() as u16).filter(|n| !used.contains(n));
-        self.free = unused.collect();
+        let unused: Vec<u16> = (1..=self.uris.len() as u16)
+            .filter(|n| !used.contains(n))
+            .collect();
+        for &n in &unused {
+            self.uris[usize::from(n) - 1] = String::new();
+        }
+        self.free = unused;
         if self.free.len() < dimaster_limits::HYPERLINK_SWEEP_PAUSE.size() / 4 {
             self.pause = dimaster_limits::HYPERLINK_SWEEP_PAUSE.size();
         }
@@ -67,11 +72,16 @@ impl State {
     // номера, на которые ещё ссылаются экраны, история и курсоры
     fn used_links(&self) -> HashSet<u16> {
         let screens = [&self.screen, &self.other];
-        let cells = screens.iter().flat_map(|s| &s.rows).flat_map(|r| &r.cells);
+        let rows = screens.iter().flat_map(|s| &s.rows);
+        let cells = rows.clone().flat_map(|r| &r.cells);
+        let clipped = rows
+            .flat_map(|r| r.clip.iter().flatten())
+            .map(|c| c.style.link);
         let history = screens.iter().flat_map(|s| &s.history);
         let cursors = self.saved.iter().chain([&self.cursor]);
         cells
             .map(|c| c.style.link)
+            .chain(clipped)
             .chain(history.flat_map(|r| r.links()))
             .chain(cursors.map(|c| c.style.link))
             .collect()

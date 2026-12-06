@@ -8,6 +8,7 @@ use crate::Chord;
 impl Plugins {
     /// Нажатия, привязанные через `dimaster.bind`, в порядке регистрации.
     pub fn keys(&self) -> Vec<Chord> {
+        self.refresh_budget();
         let list = self
             .registry
             .get::<Function>("keys")
@@ -35,6 +36,7 @@ impl Plugins {
 
     /// Периоды таймеров `dimaster.every` в секундах.
     pub fn timers(&self) -> Vec<f64> {
+        self.refresh_budget();
         let list = self
             .registry
             .get::<Function>("intervals")

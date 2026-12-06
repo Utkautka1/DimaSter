@@ -46,13 +46,21 @@ fn work(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
-/// Показывает монитор до выхода; терминал восстанавливается и после ошибки.
+struct RawGuard;
+
+impl Drop for RawGuard {
+    fn drop(&mut self) {
+        let mut out = io::stdout();
+        let _ = execute!(out, cursor::Show, LeaveAlternateScreen);
+        let _ = terminal::disable_raw_mode();
+    }
+}
+
+/// Показывает монитор до выхода; терминал восстанавливается и после паники или ошибки.
 pub fn run(mut app: App) -> io::Result<()> {
     let mut out = io::stdout().lock();
     terminal::enable_raw_mode()?;
-    let entered = execute!(out, EnterAlternateScreen, cursor::Hide);
-    let result = entered.and_then(|()| work(&mut app, &mut out));
-    let restored = execute!(out, cursor::Show, LeaveAlternateScreen);
-    terminal::disable_raw_mode()?;
-    result.and(restored)
+    let _guard = RawGuard;
+    execute!(out, EnterAlternateScreen, cursor::Hide)?;
+    work(&mut app, &mut out)
 }

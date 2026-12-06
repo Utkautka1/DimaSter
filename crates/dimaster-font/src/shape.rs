@@ -62,11 +62,16 @@ impl FontSystem {
             }
             self.shape_segment(face, &text[start..end], start, &mut glyphs);
         }
-        if self.shaped.len() >= dimaster_limits::SHAPE_CACHE.size() {
-            self.shaped.clear();
+        if self.shaped.len() >= dimaster_limits::SHAPE_CACHE.size()
+            || self.shaped_bytes >= 4 * 1024 * 1024
+        {
+            self.clear_shaped();
         }
         let glyphs: Rc<[ShapedGlyph]> = glyphs.into();
-        self.shaped.insert(key, glyphs.clone());
+        if text.len() <= 4096 {
+            self.shaped_bytes += key.0.len() + glyphs.len() * size_of::<ShapedGlyph>();
+            self.shaped.insert(key, glyphs.clone());
+        }
         glyphs
     }
 
@@ -82,7 +87,7 @@ impl FontSystem {
             let emoji = discover::is_emoji(ch) || text[end..].starts_with('\u{fe0f}');
             let face = match segments.last() {
                 _ if sprite::is_sprite(ch) => ID::dummy(),
-                Some(&(face, ..)) if joins_previous(ch) => face,
+                Some(&(face, ..)) if face != ID::dummy() && joins_previous(ch) => face,
                 _ => self.face_for(primary, ch, emoji),
             };
             match segments.last_mut() {
@@ -96,6 +101,9 @@ impl FontSystem {
     fn face_for(&mut self, primary: ID, ch: char, emoji: bool) -> ID {
         if !emoji && (ch.is_ascii() || discover::has_char(&self.db, primary, ch)) {
             return primary;
+        }
+        if self.fallbacks.len() >= 8192 {
+            self.fallbacks.clear();
         }
         let db = &self.db;
         let found = self.fallbacks.entry((ch, emoji)).or_insert_with(|| {
@@ -120,7 +128,7 @@ impl FontSystem {
             };
             features.extend_from_slice(&self.features);
             let shaped = rustybuzz::shape(&face, &features, buffer);
-            let scale = self.size / face.units_per_em() as f32;
+            let scale = self.size / face.units_per_em().max(1) as f32;
             let first = out.len();
             collect(id, &shaped, scale, offset, out);
             for glyph in &mut out[first..] {
@@ -132,15 +140,18 @@ impl FontSystem {
 
 // свои символы: вместо номера глифа — код самого символа
 fn sprites(text: &str, offset: usize, out: &mut Vec<ShapedGlyph>) {
-    out.extend(text.char_indices().map(|(at, ch)| ShapedGlyph {
-        id: GlyphId {
-            face: ID::dummy(),
-            glyph: u32::from(ch) as u16,
-            fit: false,
-        },
-        cluster: offset + at,
-        x: 0.0,
-        y: 0.0,
+    out.extend(text.char_indices().filter_map(|(at, ch)| {
+        let glyph = u16::try_from(u32::from(ch)).ok()?;
+        Some(ShapedGlyph {
+            id: GlyphId {
+                face: ID::dummy(),
+                glyph,
+                fit: false,
+            },
+            cluster: offset + at,
+            x: 0.0,
+            y: 0.0,
+        })
     }));
 }
 

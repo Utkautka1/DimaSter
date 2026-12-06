@@ -8,9 +8,11 @@ use crate::text::Run;
 
 // раскладывает набранное по клеткам теми же правилами ширины, что и терминал
 fn layout(text: &str, cols: usize) -> (Row, usize) {
-    let mut grid = Terminal::new(Size { rows: 1, cols });
+    // Запас ширины не даёт однострочному терминалу прокрутить начало длинного текста.
+    let wide = cols.max(text.chars().count() * 2).clamp(2, 4096);
+    let mut grid = Terminal::new(Size { rows: 1, cols: wide });
     grid.advance(text.replace(char::is_control, "").as_bytes());
-    let width = grid.cursor().col.max(1);
+    let width = grid.cursor().col.min(cols).max(1);
     (grid.screen().rows()[0].clone(), width)
 }
 
@@ -18,7 +20,10 @@ impl Builder<'_> {
     /// Призрачный суффикс автоподсказки справа от курсора в цвете `ansi[8]`.
     pub(crate) fn ghost(&mut self, term: &Terminal, text: &str) {
         let cursor = term.cursor();
-        let cols = term.screen().rows()[0].cells.len();
+        let Some(first) = term.screen().rows().first() else {
+            return;
+        };
+        let cols = first.cells.len();
         if cursor.col >= cols || text.is_empty() {
             return;
         }
@@ -42,7 +47,13 @@ impl Builder<'_> {
 
     pub(crate) fn preedit(&mut self, term: &Terminal, text: &str) {
         let cursor = term.cursor();
-        let cols = term.screen().rows()[0].cells.len();
+        let Some(first) = term.screen().rows().first() else {
+            return;
+        };
+        let cols = first.cells.len();
+        if cols == 0 {
+            return;
+        }
         let (row, width) = layout(text, cols);
         // у правого края сдвигаем влево, чтобы набор был виден целиком
         let start = cursor.col.min(cols.saturating_sub(width));

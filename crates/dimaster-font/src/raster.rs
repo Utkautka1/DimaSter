@@ -61,8 +61,11 @@ impl Outline {
             return Bitmap::default();
         };
         let (left, top) = (min.0.floor(), max.1.ceil());
-        let width = (max.0.ceil() - left) as usize;
-        let height = (top - min.1.floor()) as usize;
+        let width = ((max.0.ceil() - left).clamp(0.0, 4096.0)) as usize;
+        let height = ((top - min.1.floor()).clamp(0.0, 4096.0)) as usize;
+        if width == 0 || height == 0 || !left.is_finite() || !top.is_finite() {
+            return Bitmap::default();
+        }
         let mut area = Area::new(width, height);
         for &(from, to) in &self.lines {
             // переносим в координаты растра: начало сверху слева, ось Y вниз
@@ -158,14 +161,19 @@ impl Area {
         } else {
             (-1.0, to, from)
         };
-        let slope = (bottom.0 - top.0) / (bottom.1 - top.1);
+        let (dy, slope) = (bottom.1 - top.1, (bottom.0 - top.0) / (bottom.1 - top.1));
+        if !dy.is_finite() || dy < 1e-6 || !slope.is_finite() {
+            return;
+        }
         let last = (bottom.1.ceil() as usize).min(self.height);
         for row in top.1.max(0.0) as usize..last {
             let y0 = top.1.max(row as f32);
             let y1 = bottom.1.min(row as f32 + 1.0);
             let x0 = top.0 + slope * (y0 - top.1);
             let x1 = top.0 + slope * (y1 - top.1);
-            self.span(row, (x0.min(x1), x0.max(x1)), sign * (y1 - y0));
+            if x0.is_finite() && x1.is_finite() {
+                self.span(row, (x0.min(x1), x0.max(x1)), sign * (y1 - y0));
+            }
         }
     }
 

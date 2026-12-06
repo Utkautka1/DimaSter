@@ -208,8 +208,7 @@ impl<'a> Decoder<'a> {
         let (width, height) = (reader.word()?, reader.word()?);
         let flags = reader.byte()?;
         reader.take(2)?;
-        let sizes = (1..=dimaster_limits::GIF_SIDE.size()).contains(&width)
-            && (1..=dimaster_limits::GIF_SIDE.size()).contains(&height);
+        let sizes = within_gif_limits(width, height);
         if !signature.starts_with(b"GIF8") || !sizes {
             return None;
         }
@@ -264,14 +263,28 @@ impl<'a> Decoder<'a> {
     fn image(&mut self) -> Option<()> {
         let (area, palette) = self.area()?;
         let minimum = u32::from(self.reader.byte()?);
-        let indices = unpack(&self.reader.blocks()?, minimum, area.width * area.height)?;
+        if !self.fits_budget() {
+            return None;
+        }
+        let area_px = area.width.checked_mul(area.height)?;
+        let indices = unpack(&self.reader.blocks()?, minimum, area_px)?;
         let control = std::mem::take(&mut self.control);
         let before = (control.disposal == 3).then(|| self.canvas.clone());
+        self.push_frame(area, &indices, palette, control);
+        match before {
+            Some(canvas) => self.canvas = canvas,
+            None if control.disposal == 2 => self.clear(area),
+            None => {}
+        }
+        Some(())
+    }
+
+    fn push_frame(&mut self, area: Area, indices: &[u8], palette: &[u8], control: Control) {
         draw(
             &mut self.canvas,
             self.animation.width,
             area,
-            &indices,
+            indices,
             palette,
             control.transparent,
         );
@@ -279,12 +292,12 @@ impl<'a> Decoder<'a> {
             pixels: self.canvas.clone(),
             delay: control.delay,
         });
-        match before {
-            Some(canvas) => self.canvas = canvas,
-            None if control.disposal == 2 => self.clear(area),
-            None => {}
-        }
-        Some(())
+    }
+
+    fn fits_budget(&self) -> bool {
+        let extra = if self.control.disposal == 3 { 2 } else { 1 };
+        let needed = self.canvas.len().saturating_mul(extra);
+        self.animation.bytes().saturating_add(needed) <= dimaster_limits::GIF_BYTES.size()
     }
 
     fn clear(&mut self, area: Area) {
@@ -312,4 +325,15 @@ impl<'a> Decoder<'a> {
 
 pub fn decode_gif(data: &[u8]) -> Option<Animation> {
     Decoder::open(data)?.run()
+}
+
+fn within_gif_limits(width: usize, height: usize) -> bool {
+    let side = 1..=dimaster_limits::GIF_SIDE.size();
+    let Some(bytes) = width.checked_mul(height).and_then(|p| p.checked_mul(4)) else {
+        return false;
+    };
+    side.contains(&width)
+        && side.contains(&height)
+        && bytes <= dimaster_limits::GIF_BYTES.size()
+        && bytes <= dimaster_limits::IMAGE_DECODE_BYTES.size()
 }

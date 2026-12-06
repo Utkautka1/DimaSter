@@ -147,28 +147,18 @@ impl Plugins {
     pub fn load(directory: &Path) -> mlua::Result<(Self, Vec<String>)> {
         let lua = Lua::new();
         context::install(&lua, directory)?;
-        let shared = Rc::new(Shared::default());
-        let deadline = Rc::new(Cell::new(allowance()));
+        let (shared, deadline) = (Rc::new(Shared::default()), Rc::new(Cell::new(allowance())));
         limit_time(&lua, deadline.clone())?;
         api::install(&lua, &shared)?;
-        let registry: Table = lua
-            .load(include_str!("prelude.lua"))
-            .set_name("prelude")
-            .eval()?;
+        let registry: Table = lua.load(include_str!("prelude.lua")).set_name("prelude").eval()?;
         let mut errors = run_scripts(&lua, directory, &deadline);
         deadline.set(allowance());
         errors.extend(run_statusbar(&lua, directory).err());
+        deadline.set(allowance());
         errors.extend(run_draw(&lua, directory).err());
-        Ok((
-            Self {
-                registry,
-                shared,
-                deadline,
-                lua,
-                directory: directory.to_path_buf(),
-            },
-            errors,
-        ))
+        let _ = shared.effects.take();
+        let directory = directory.to_path_buf();
+        Ok((Self { registry, shared, deadline, lua, directory }, errors))
     }
 
     /// Заменяет строку статуса сценарием; `None` — вернуть `statusbar.lua`.
@@ -185,10 +175,14 @@ impl Plugins {
         }
     }
 
+    pub(crate) fn refresh_budget(&self) {
+        self.deadline.set(allowance());
+    }
+
     // свежий снимок и новый запас времени перед вызовом Lua
     fn prepare_call(&self, snapshot: Snapshot) {
         *self.shared.snapshot.borrow_mut() = snapshot;
-        self.deadline.set(allowance());
+        self.refresh_budget();
     }
 
     fn call(&self, method: &str, arguments: impl mlua::IntoLuaMulti, snapshot: Snapshot) {
@@ -215,6 +209,7 @@ impl Plugins {
 
     /// Команды плагинов: имя и название для палитры.
     pub fn commands(&self) -> Vec<(String, String)> {
+        self.refresh_budget();
         let list = self
             .registry
             .get::<Function>("list")

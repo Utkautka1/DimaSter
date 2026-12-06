@@ -48,7 +48,8 @@ fn percent(value: u32) -> u32 {
 
 // цвет в HLS по соглашению DEC: тон 0 — синий
 fn from_hls(hue: u32, lightness: u32, saturation: u32) -> u32 {
-    let h = ((hue + 240) % 360) as f32 / 60.0;
+    let h = ((hue % 360) + 240) % 360;
+    let h = h as f32 / 60.0;
     let (l, s) = (
         lightness.min(100) as f32 / 100.0,
         saturation.min(100) as f32 / 100.0,
@@ -117,10 +118,10 @@ impl Canvas {
             b'"' => {
                 if let [_, _, width, height] = numbers(data)[..] {
                     let clamp = |v: u32| (v as usize).min(dimaster_limits::SIXEL_SIDE.size());
-                    self.size = (
-                        self.size.0.max(clamp(width)),
-                        self.size.1.max(clamp(height)),
-                    );
+                    let (w, h) = (self.size.0.max(clamp(width)), self.size.1.max(clamp(height)));
+                    if within_sixel_budget(w, h) {
+                        self.size = (w, h);
+                    }
                 }
             }
             b'$' => self.x = 0,
@@ -132,7 +133,7 @@ impl Canvas {
 
     fn finish(self) -> Option<Image> {
         let (width, height) = self.size;
-        if width == 0 || height == 0 {
+        if width == 0 || height == 0 || !within_sixel_budget(width, height) {
             return None;
         }
         let mut pixels = vec![0; width * height * 4];
@@ -148,6 +149,17 @@ impl Canvas {
             pixels,
         })
     }
+}
+
+fn within_sixel_budget(width: usize, height: usize) -> bool {
+    let Some(px) = width.checked_mul(height) else {
+        return false;
+    };
+    let Some(bytes) = px.checked_mul(4) else {
+        return false;
+    };
+    px <= dimaster_limits::SIXEL_PIXELS.size()
+        && bytes <= dimaster_limits::IMAGE_DECODE_BYTES.size()
 }
 
 /// `data` — тело DCS после буквы `q`. Незакрашенные пиксели прозрачны.

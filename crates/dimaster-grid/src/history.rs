@@ -66,9 +66,11 @@ impl PackedRow {
 
     /// Номера гиперссылок, встречающиеся в строке.
     pub(crate) fn links(&self) -> impl Iterator<Item = u16> + '_ {
-        self.runs.iter().map(|run| match run {
+        let run_links = self.runs.iter().map(|run| match run {
             CellRun::Repeat { style, .. } | CellRun::Text { style, .. } => style.link,
-        })
+        });
+        let clip_links = self.clip.iter().flatten().map(|c| c.style.link);
+        run_links.chain(clip_links)
     }
 
     /// Текст строки без распаковки всех ячеек.
@@ -161,8 +163,10 @@ fn pack_text_run(
             break;
         }
         text.push(slice[count].ch);
-        if let Some(extra) = slice[count].extra.take() {
-            extras.push(((base_col + count) as u16, extra.into_boxed_str()));
+        if let Some(extra) = slice[count].extra.take()
+            && let Ok(col) = u16::try_from(base_col + count)
+        {
+            extras.push((col, extra.into_boxed_str()));
         }
         slice[count] = Cell::default();
         count += 1;

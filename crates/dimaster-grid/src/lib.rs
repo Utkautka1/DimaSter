@@ -12,7 +12,6 @@ mod cursor;
 mod dispatch;
 mod edit;
 mod extensions;
-mod failed;
 mod graphics;
 mod history;
 mod hyperlink;

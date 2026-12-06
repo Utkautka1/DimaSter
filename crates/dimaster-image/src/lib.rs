@@ -14,8 +14,16 @@ mod sixel;
 pub use animation::{Animation, Decoding, Frame, decode, decode_external, decode_native};
 pub use base64::{decode_base64, encode_base64};
 pub use gif::decode_gif;
-pub use png::{Image, decode_png};
+pub use png::decode_png;
 pub use sixel::decode_sixel;
+
+/// Картинка в RGBA без предумножения альфы.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Image {
+    pub width: usize,
+    pub height: usize,
+    pub pixels: Vec<u8>,
+}
 
 /// Распаковывает zlib-поток не длиннее `limit` байт.
 pub fn inflate_zlib(data: &[u8], limit: usize) -> Option<Vec<u8>> {
