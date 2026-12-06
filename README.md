@@ -165,13 +165,13 @@ Press `Ctrl+Shift+K` to browse 800+ built-in color schemes and 8 complete looks 
 
 A look changes more than colors: the status bar and its contents, widgets, window frame, cursor, panels, starship prompt and a procedurally drawn background.
 
-![Four of the eight built-in looks: Neon, Sunset, Night city, Petals](assets/screenshots/styles.png)
+![All eight built-in looks: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.png)
 
 Your own pictures become looks too: drop them into `~/.local/share/dimaster/backgrounds/` and the colors are taken from the image.
 
 22 wallpaper looks come built in (`Ctrl+Shift+K`); they are not covered by the MIT license, see [assets/backgrounds](assets/backgrounds/README.md).
 
-![Four of the built-in wallpaper looks](assets/screenshots/backgrounds.jpg)
+![All 22 built-in wallpaper looks](assets/screenshots/backgrounds.jpg)
 
 <sub>The wallpapers are not covered by the MIT license; rights belong to their authors.</sub>
 

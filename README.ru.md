@@ -130,13 +130,13 @@ cd DimaSter
 
 `Ctrl+Shift+K` открывает витрину: 800+ цветовых схем и 8 готовых стилей с живым предпросмотром. Стиль меняет не только цвета: строку статуса, виджеты, рамку окна, курсор, панели, приглашение starship и фон.
 
-![Четыре из восьми стилей: Neon, Sunset, Night city, Petals](assets/screenshots/styles.png)
+![Все восемь стилей: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.png)
 
 Свои картинки тоже становятся стилями: положите их в `~/.local/share/dimaster/backgrounds/`, цвета возьмутся из изображения.
 
 22 стиля с обоями есть сразу после установки (`Ctrl+Shift+K`). Лицензия MIT на картинки не распространяется: см. [assets/backgrounds](assets/backgrounds/README.md).
 
-![Четыре встроенных стиля с обоями](assets/screenshots/backgrounds.jpg)
+![Все 22 стиля с обоями](assets/screenshots/backgrounds.jpg)
 
 <sub>Лицензия MIT на обои не распространяется; права принадлежат их авторам.</sub>
 
