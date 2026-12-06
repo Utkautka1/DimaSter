@@ -1,6 +1,6 @@
 # Что изменилось в DimaSter
 
-## [Unreleased]
+## 1.2.4 — 6 декабря 2026
 
 - **Чистая раскладка `~/.config/dimaster/`:** `dimaster --setup` по умолчанию создаёт только минимальный стартовый набор (`init.lua`, `local.lua`, `lib/`, `settings/*`), флаг `--setup --full` разворачивает остальные шаблоны, файлы утилит и оформления перенесены в `settings/` (`ui.lua`, `binds.lua`), `ui/` (`statusbar.lua`, `draw.lua`, `starship.toml`) и `tools/` (`fetch.lua`, `view.lua`, `docker.lua`, `top.lua`, `tools.lua`) с фоллбэком на прежний корень, а [`migrate`](crates/dimaster-config/src/migrate.rs) переносит старые `*.bak*` в `backups/legacy/` и раскладывает корневые файлы при запуске.
 

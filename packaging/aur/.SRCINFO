@@ -1,6 +1,6 @@
 pkgbase = dimaster
 	pkgdesc = Linux terminal emulator with Lua configuration and graphics protocols
-	pkgver = 1.2.3
+	pkgver = 1.2.4
 	pkgrel = 1
 	url = https://github.com/Utkautka1/DimaSter
 	arch = x86_64
@@ -14,7 +14,7 @@ pkgbase = dimaster
 	depends = libxcb
 	depends = vulkan-icd-loader
 	optdepends = ffmpeg: video and extra image formats in icat / Kitty protocol
-	source = dimaster-1.2.3.tar.gz::https://github.com/Utkautka1/DimaSter/archive/refs/tags/v1.2.3.tar.gz
+	source = dimaster-1.2.4.tar.gz::https://github.com/Utkautka1/DimaSter/archive/refs/tags/v1.2.4.tar.gz
 	sha256sums = SKIP
 
 pkgname = dimaster
