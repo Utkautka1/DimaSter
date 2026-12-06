@@ -4,7 +4,7 @@
 
 `Ctrl+Shift+Y` (действие `view_output`) открывает данные из вывода в [`dimaster view`](../view.md) в новом окне: сортировка, поиск, SQL и графики вместо цепочек `awk`, `sed` и `jq`.
 
-![Таблица из вывода в просмотрщике](../../../assets/screenshots/view-output.png)
+![Таблица из вывода в просмотрщике](../../../assets/screenshots/view-output.webp)
 
 Что открывается:
 

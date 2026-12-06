@@ -11,7 +11,7 @@
 | строгий (по умолчанию) | только `y`; `Enter` не подтверждает: `mkfs`, `dd` на устройство, `curl \| sh`, форк-бомба, `rm -r` корня, дома, `*`, `..` и системных каталогов |
 | мягкий (`level = "warn"`) | и `Enter`: `rm -r` обычной папки, `git push --force`, `git reset --hard`, `DROP TABLE` |
 
-![Подтверждение вставки](../../../assets/screenshots/paste-guard.png)
+![Подтверждение вставки](../../../assets/screenshots/paste-guard.webp)
 
 ## Что ловится по умолчанию
 

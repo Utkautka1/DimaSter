@@ -32,11 +32,11 @@
 
 ![DimaSter за 20 секунд: совет при опечатке, история стрелкой, меню по Tab, сокращение, подсказка и палитра команд](assets/screenshots/demo.gif)
 
-![DimaSter: fetch, список файлов и подсветка кода в стиле Glass](assets/screenshots/main.png)
+![DimaSter: fetch, список файлов и подсветка кода в стиле Glass](assets/screenshots/main.webp)
 
 | `dimaster docker` | `dimaster view services.csv` |
 |---|---|
-| ![Экран контейнеров: состояние, CPU и память](assets/screenshots/docker.png) | ![Просмотр таблицы с цветными колонками](assets/screenshots/view.png) |
+| ![Экран контейнеров: состояние, CPU и память](assets/screenshots/docker.webp) | ![Просмотр таблицы с цветными колонками](assets/screenshots/view.webp) |
 
 ## Возможности
 
@@ -130,7 +130,7 @@ cd DimaSter
 
 `Ctrl+Shift+K` открывает витрину: 800+ цветовых схем и 8 готовых стилей с живым предпросмотром. Стиль меняет не только цвета: строку статуса, виджеты, рамку окна, курсор, панели, приглашение starship и фон.
 
-![Все восемь стилей: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.png)
+![Все восемь стилей: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.webp)
 
 Свои картинки тоже становятся стилями: положите их в `~/.local/share/dimaster/backgrounds/`, цвета возьмутся из изображения.
 
@@ -142,7 +142,7 @@ cd DimaSter
 
 | Витрина скинов (`Ctrl+Shift+K`) | Палитра команд (`Ctrl+Shift+P`) |
 |---|---|
-| ![Витрина скинов](assets/screenshots/skins.png) | ![Палитра команд](assets/screenshots/palette.png) |
+| ![Витрина скинов](assets/screenshots/skins.webp) | ![Палитра команд](assets/screenshots/palette.webp) |
 
 Подробнее: [скины](docs/lua/themes/skins.md).
 
@@ -150,7 +150,7 @@ cd DimaSter
 
 В тайловых композиторах (Hyprland, niri, Sway, i3 и других) полосы нет, в остальных DimaSter рисует свою: за неё окно перетаскивается, за края меняется размер. У каждого стиля свои SVG-значки и оформление.
 
-![Полоса окна в восьми стилях](assets/screenshots/titlebars.png)
+![Полоса окна в восьми стилях](assets/screenshots/titlebars.webp)
 
 ```lua
 -- ~/.config/dimaster/local.lua
@@ -166,7 +166,7 @@ return {
 
 `Ctrl+Shift+P`: команды собраны в разделы с пояснениями, значками и клавишами. Разделы, названия, пояснения и значки меняются в Lua, лишнее скрывается.
 
-![Палитра команд с разделами](assets/screenshots/palette-sections.png)
+![Палитра команд с разделами](assets/screenshots/palette-sections.webp)
 
 Подробно: [палитра](docs/lua/settings/palette.md).
 
@@ -176,7 +176,7 @@ return {
 
 | Изменить конфиг | Изменение биндов |
 |---|---|
-| ![Список файлов настроек с пояснениями](assets/screenshots/settings-configs.png) | ![Ожидание нового сочетания](assets/screenshots/settings-rebind.png) |
+| ![Список файлов настроек с пояснениями](assets/screenshots/settings-configs.webp) | ![Ожидание нового сочетания](assets/screenshots/settings-rebind.webp) |
 
 Подробно: [editing](docs/lua/settings/editing.md).
 
@@ -189,11 +189,11 @@ return {
 
 | Подтверждение опасной вставки | Полоса ошибки и разбор кода |
 |---|---|
-| ![Подтверждение вставки rm -rf](assets/screenshots/paste-guard.png) | ![Красная полоса у неудачной команды](assets/screenshots/error-block.png) |
+| ![Подтверждение вставки rm -rf](assets/screenshots/paste-guard.webp) | ![Красная полоса у неудачной команды](assets/screenshots/error-block.webp) |
 
 | Сброс состояния | Вывод в просмотрщике |
 |---|---|
-| ![До и после сброса состояния](assets/screenshots/reset-state.png) | ![Таблица из вывода в dimaster view](assets/screenshots/view-output.png) |
+| ![До и после сброса состояния](assets/screenshots/reset-state.webp) | ![Таблица из вывода в dimaster view](assets/screenshots/view-output.webp) |
 
 Подробно: [сброс и ошибки](docs/lua/settings/behavior.md), [вывод в просмотрщике](docs/lua/settings/view_output.md).
 
@@ -201,7 +201,7 @@ return {
 
 `Ctrl+Shift+R` собирает команды из файлов проекта: Makefile, justfile, Taskfile, `package.json` (менеджер по lock-файлу), Cargo (рабочее пространство, бинарники, примеры), Go (`cmd/*`), `pyproject.toml`, Compose по сервисам и признаки 28 языков: Python, JS/TS, C, C++, Java, C#, Go, SQL, Docker, Rust, Kotlin, Swift, PHP, Ruby, Dart, R, Scala, Lua, Shell, MATLAB, Julia, Zig, Objective-C, Perl, Haskell, Solidity, Assembly и Fortran. Команды программ, которых нет в системе, скрыты.
 
-![Команды проекта: рабочее пространство Cargo](assets/screenshots/project-commands.png)
+![Команды проекта: рабочее пространство Cargo](assets/screenshots/project-commands.webp)
 
 Подробно: [project](docs/lua/settings/project.md).
 
@@ -209,7 +209,7 @@ return {
 
 `Ctrl+Alt+M`, команда `mon` или `dimaster top`: ядра, память, сеть, диски и таблица процессов с деревом, поиском, сигналами, приоритетом и подробностями (порты, открытые файлы). Клавиши, колонки, надписи, размеры и цвета настраиваются в Lua. Только Linux.
 
-![Монитор процессов на демонстрационных задачах](assets/screenshots/monitor.png)
+![Монитор процессов на демонстрационных задачах](assets/screenshots/monitor.webp)
 
 Подробно: [монитор](docs/lua/settings/monitor.md).
 
@@ -247,13 +247,13 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 
 | `l`, `tree` | `show` |
 |---|---|
-| ![Список папки со значками и дерево](assets/screenshots/files.png) | ![Подсвеченный код и оформленный Markdown](assets/screenshots/show.png) |
+| ![Список папки со значками и дерево](assets/screenshots/files.webp) | ![Подсвеченный код и оформленный Markdown](assets/screenshots/show.webp) |
 
 | `changes`, `search` | `disks`, `examples`, `usage` |
 |---|---|
-| ![Diff с номерами строк и поиск по тексту](assets/screenshots/changes.png) | ![Место на дисках, примеры tar и размеры папок](assets/screenshots/tools.png) |
+| ![Diff с номерами строк и поиск по тексту](assets/screenshots/changes.webp) | ![Место на дисках, примеры tar и размеры папок](assets/screenshots/tools.webp) |
 
-![Меню команд проекта по Ctrl+Shift+R](assets/screenshots/project.png)
+![Меню команд проекта по Ctrl+Shift+R](assets/screenshots/project.webp)
 
 Подробно и с примерами: [docs/commands.md](docs/commands.md).
 

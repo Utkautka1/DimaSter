@@ -4,7 +4,7 @@
 
 `Ctrl+Shift+R` (действие `project_commands`) показывает команды для текущей папки. `Enter` выполняет, `Shift+Enter` только вставляет. Файлы лишь читаются, ничего не запускается.
 
-![Команды проекта](../../../assets/screenshots/project-commands.png)
+![Команды проекта](../../../assets/screenshots/project-commands.webp)
 
 ## Что понимает
 

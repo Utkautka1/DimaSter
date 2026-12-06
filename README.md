@@ -32,11 +32,11 @@ A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kit
 
 ![DimaSter in 20 seconds: typo advice, history by prefix with Up, Tab completion menu, abbreviation, suggestion and command palette](assets/screenshots/demo.gif)
 
-![DimaSter: fetch, file listing and highlighted code in the Glass look](assets/screenshots/main.png)
+![DimaSter: fetch, file listing and highlighted code in the Glass look](assets/screenshots/main.webp)
 
 | `dimaster docker` | `dimaster view services.csv` |
 |---|---|
-| ![Container screen with states, CPU and memory](assets/screenshots/docker.png) | ![Table viewer with colored columns defined in view.lua](assets/screenshots/view.png) |
+| ![Container screen with states, CPU and memory](assets/screenshots/docker.webp) | ![Table viewer with colored columns defined in view.lua](assets/screenshots/view.webp) |
 
 ## Features
 
@@ -165,7 +165,7 @@ Press `Ctrl+Shift+K` to browse 800+ built-in color schemes and 8 complete looks 
 
 A look changes more than colors: the status bar and its contents, widgets, window frame, cursor, panels, starship prompt and a procedurally drawn background.
 
-![All eight built-in looks: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.png)
+![All eight built-in looks: Glass, Neon, Minimal, Retro, Mac, Sunset, Night city, Petals](assets/screenshots/styles.webp)
 
 Your own pictures become looks too: drop them into `~/.local/share/dimaster/backgrounds/` and the colors are taken from the image.
 
@@ -177,7 +177,7 @@ Your own pictures become looks too: drop them into `~/.local/share/dimaster/back
 
 | Skin gallery (`Ctrl+Shift+K`) | Command palette (`Ctrl+Shift+P`) |
 |---|---|
-| ![Skin gallery with color swatches](assets/screenshots/skins.png) | ![Command palette](assets/screenshots/palette.png) |
+| ![Skin gallery with color swatches](assets/screenshots/skins.webp) | ![Command palette](assets/screenshots/palette.webp) |
 
 In the gallery: `↑`/`↓` or wheel picks a color scheme, `←`/`→` switches the look, typing searches, click or `Enter` keeps the choice, `Esc` reverts. "As configured" brings your own settings back. Details: [docs/lua/themes/skins.md](docs/lua/themes/skins.md).
 
@@ -185,7 +185,7 @@ In the gallery: `↑`/`↓` or wheel picks a color scheme, `←`/`→` switches 
 
 Tiling compositors (Hyprland, niri, Sway, i3 and others) get no title bar; everywhere else DimaSter draws its own: drag it to move the window, drag the edges to resize. Every look has its own SVG icons and styling.
 
-![Window bar in the eight looks](assets/screenshots/titlebars.png)
+![Window bar in the eight looks](assets/screenshots/titlebars.webp)
 
 ```lua
 -- ~/.config/dimaster/local.lua
@@ -201,7 +201,7 @@ Details (in Russian): [window](docs/lua/settings/window.md), [window buttons](do
 
 `Ctrl+Shift+P`: commands are grouped in sections with descriptions, icons and keys. Sections, titles, descriptions and icons are configurable in Lua; anything can be hidden.
 
-![Command palette with sections](assets/screenshots/palette-sections.png)
+![Command palette with sections](assets/screenshots/palette-sections.webp)
 
 Details (in Russian): [palette](docs/lua/settings/palette.md).
 
@@ -211,7 +211,7 @@ The palette (`Ctrl+Shift+P`) has a Settings section: **Edit config** lists every
 
 | Edit config | Change keybindings |
 |---|---|
-| ![Settings files with descriptions](assets/screenshots/settings-configs.png) | ![Waiting for the new shortcut](assets/screenshots/settings-rebind.png) |
+| ![Settings files with descriptions](assets/screenshots/settings-configs.webp) | ![Waiting for the new shortcut](assets/screenshots/settings-rebind.webp) |
 
 Details (in Russian): [editing](docs/lua/settings/editing.md).
 
@@ -224,11 +224,11 @@ Details (in Russian): [editing](docs/lua/settings/editing.md).
 
 | Dangerous paste confirmation | Error bar and exit code explanation |
 |---|---|
-| ![rm -rf paste confirmation](assets/screenshots/paste-guard.png) | ![Red bar next to a failed command](assets/screenshots/error-block.png) |
+| ![rm -rf paste confirmation](assets/screenshots/paste-guard.webp) | ![Red bar next to a failed command](assets/screenshots/error-block.webp) |
 
 | State reset | Output in the viewer |
 |---|---|
-| ![Before and after a state reset](assets/screenshots/reset-state.png) | ![A table from the output in dimaster view](assets/screenshots/view-output.png) |
+| ![Before and after a state reset](assets/screenshots/reset-state.webp) | ![A table from the output in dimaster view](assets/screenshots/view-output.webp) |
 
 Details (in Russian): [reset and errors](docs/lua/settings/behavior.md), [output in the viewer](docs/lua/settings/view_output.md).
 
@@ -236,7 +236,7 @@ Details (in Russian): [reset and errors](docs/lua/settings/behavior.md), [output
 
 `Ctrl+Shift+R` builds the list from project files: Makefile, justfile, Taskfile, `package.json` (manager by lock file), Cargo (workspace, binaries, examples), Go (`cmd/*`), `pyproject.toml`, Compose per service and markers for 28 languages: Python, JS/TS, C, C++, Java, C#, Go, SQL, Docker, Rust, Kotlin, Swift, PHP, Ruby, Dart, R, Scala, Lua, Shell, MATLAB, Julia, Zig, Objective-C, Perl, Haskell, Solidity, Assembly and Fortran. Commands of programs that are not installed are hidden.
 
-![Project commands: a Cargo workspace](assets/screenshots/project-commands.png)
+![Project commands: a Cargo workspace](assets/screenshots/project-commands.webp)
 
 Details (in Russian): [project](docs/lua/settings/project.md).
 
@@ -244,7 +244,7 @@ Details (in Russian): [project](docs/lua/settings/project.md).
 
 `Ctrl+Alt+M`, the `mon` command or `dimaster top`: CPU cores, memory, network, disks and a process table with tree, search, signals, priority and details (ports, open files). Keys, columns, labels, sizes and colors are configurable in Lua. Linux only.
 
-![Process monitor](assets/screenshots/monitor.png)
+![Process monitor](assets/screenshots/monitor.webp)
 
 Details (in Russian): [monitor](docs/lua/settings/monitor.md).
 
@@ -281,13 +281,13 @@ Available in the shell inside a DimaSter window, no extra programs needed. Names
 
 | `l`, `tree` | `show` |
 |---|---|
-| ![Directory listing with icons and a tree](assets/screenshots/files.png) | ![Highlighted code and rendered Markdown](assets/screenshots/show.png) |
+| ![Directory listing with icons and a tree](assets/screenshots/files.webp) | ![Highlighted code and rendered Markdown](assets/screenshots/show.webp) |
 
 | `changes`, `search` | `disks`, `examples`, `usage` |
 |---|---|
-| ![Diff with line numbers and a text search](assets/screenshots/changes.png) | ![Disk space, tar examples and directory sizes](assets/screenshots/tools.png) |
+| ![Diff with line numbers and a text search](assets/screenshots/changes.webp) | ![Disk space, tar examples and directory sizes](assets/screenshots/tools.webp) |
 
-![Project commands menu on Ctrl+Shift+R](assets/screenshots/project.png)
+![Project commands menu on Ctrl+Shift+R](assets/screenshots/project.webp)
 
 Every name, colour and symbol is configurable in Lua. Guide (Russian): [docs/commands.md](docs/commands.md).
 

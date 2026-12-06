@@ -193,7 +193,7 @@ return {
 
 ## Кнопки окна
 
-![Кнопки в восьми стилях](../../../assets/screenshots/titlebars.png)
+![Кнопки в восьми стилях](../../../assets/screenshots/titlebars.webp)
 
 Каждая кнопка в `ui.title.buttons`: `action` (`minimize`, `maximize`, `close`), `icon` — SVG-путь (атрибут `d`) в квадрате 24×24, `color`, `text` — задаёт ширину кнопки в символах и показывается, если `icon` нет. Порядок списка — порядок на полосе.
 
