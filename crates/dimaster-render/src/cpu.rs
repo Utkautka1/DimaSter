@@ -1,4 +1,5 @@
-//! Вывод кадра без видеокарты: атлас в обычной памяти, окно через softbuffer.
+//! Вывод кадра без видеокарты: атлас в обычной памяти, окно в Wayland через
+//! свои буферы с альфа-каналом, в остальных системах окон через softbuffer.
 //!
 //! Vulkan в этом режиме не инициализируется вовсе, поэтому драйвер и `libLLVM`
 //! в процесс не загружаются.
@@ -9,15 +10,22 @@ use wgpu::rwh::{HasDisplayHandle, HasWindowHandle};
 use crate::atlas::{Upload, atlas_size};
 use crate::damage::{self, Damage};
 use crate::gpu::{RenderError, fail};
-use crate::raster::{Canvas, Texture};
+use crate::raster::{Canvas, Texture, premultiplied};
 use crate::scene::Scene;
+use crate::wayland::Shm;
 
 // softbuffer параметризован типами окна — прячем их за трейтом
 trait Target {
+    // доходит ли альфа кадра до композитора
+    fn translucent(&self) -> bool;
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool;
 }
 
 impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, W> {
+    fn translucent(&self) -> bool {
+        false
+    }
+
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
         let (Some(w), Some(h)) = (NonZeroU32::new(size.0), NonZeroU32::new(size.1)) else {
             return true;
@@ -41,6 +49,29 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, 
     }
 }
 
+impl<D: HasDisplayHandle, W: HasWindowHandle> Target for Shm<D, W> {
+    fn translucent(&self) -> bool {
+        true
+    }
+
+    fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
+        self.frame(size, paint)
+    }
+}
+
+fn target<D, W>(display: D, window: W) -> Result<Box<dyn Target>, RenderError>
+where
+    D: HasDisplayHandle + Clone + 'static,
+    W: HasWindowHandle + Clone + 'static,
+{
+    if let Some(shm) = Shm::new(display.clone(), window.clone()) {
+        return Ok(Box::new(shm));
+    }
+    let context = softbuffer::Context::new(display).map_err(fail)?;
+    let surface = softbuffer::Surface::new(&context, window).map_err(fail)?;
+    Ok(Box::new(surface))
+}
+
 /// Поверхность окна и копия атласа глифов.
 pub(crate) struct Cpu {
     target: Box<dyn Target>,
@@ -52,14 +83,12 @@ pub(crate) struct Cpu {
 impl Cpu {
     pub(crate) fn new<D, W>(display: D, window: W, size: (u32, u32)) -> Result<Self, RenderError>
     where
-        D: HasDisplayHandle + 'static,
-        W: HasWindowHandle + 'static,
+        D: HasDisplayHandle + Clone + 'static,
+        W: HasWindowHandle + Clone + 'static,
     {
-        let context = softbuffer::Context::new(display).map_err(fail)?;
-        let surface = softbuffer::Surface::new(&context, window).map_err(fail)?;
         let side = atlas_size() as usize;
         Ok(Self {
-            target: Box::new(surface),
+            target: target(display, window)?,
             atlas: vec![0; side * side * 4],
             damage: Damage::default(),
             size,
@@ -83,6 +112,16 @@ impl Cpu {
         }
     }
 
+    // прозрачность — только там, где вывод умеет альфу
+    fn background(&self, scene: &Scene) -> u32 {
+        let opacity = if self.target.translucent() {
+            scene.look.opacity
+        } else {
+            1.0
+        };
+        premultiplied(scene.background, opacity)
+    }
+
     pub(crate) fn present(&mut self, scene: &Scene) -> bool {
         let side = atlas_size() as usize;
         let atlas = Texture {
@@ -93,12 +132,13 @@ impl Cpu {
         let height = self.size.1 as usize;
         let next = damage::bands(scene, height);
         let history = &self.damage;
+        let background = self.background(scene);
         let shown = self.target.draw(self.size, &mut |mut canvas, age| {
             let plan = history.plan(&next, age);
             shift(&mut canvas, &plan.copies);
             for lines in plan.paint {
                 canvas.clip = lines;
-                paint(&mut canvas, scene, atlas);
+                paint(&mut canvas, scene, atlas, background);
             }
         });
         if shown {
@@ -120,8 +160,8 @@ fn shift(canvas: &mut Canvas<'_>, copies: &[(usize, std::ops::Range<usize>)]) {
 }
 
 // порядок слоёв как в GPU: обои, текст, картинки программ, панели
-fn paint(canvas: &mut Canvas<'_>, scene: &Scene, atlas: Texture<'_>) {
-    canvas.clear(scene.background);
+fn paint(canvas: &mut Canvas<'_>, scene: &Scene, atlas: Texture<'_>, background: u32) {
+    canvas.clear(background);
     images(canvas, scene, 0..scene.wallpaper);
     let quads = scene.quads.iter();
     quads.for_each(|quad| canvas.quad(quad, atlas));

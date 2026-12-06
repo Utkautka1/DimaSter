@@ -210,8 +210,8 @@ impl Renderer {
     /// Рендер процессором: меньше памяти, но без прозрачности окна.
     pub fn cpu<D, W>(display: D, window: W, size: (u32, u32)) -> Result<Self, RenderError>
     where
-        D: HasDisplayHandle + 'static,
-        W: HasWindowHandle + 'static,
+        D: HasDisplayHandle + Clone + 'static,
+        W: HasWindowHandle + Clone + 'static,
     {
         Ok(Self::with(Backend::Cpu(Cpu::new(display, window, size)?)))
     }

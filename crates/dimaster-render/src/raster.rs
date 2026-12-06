@@ -1,13 +1,13 @@
 //! Растеризация списка прямоугольников процессором — то же, что делает `shader.wgsl`.
 //!
 //! Формулы краёв и смешивания повторяют шейдер, чтобы оба рендера выглядели
-//! одинаково. Прозрачности окна нет: softbuffer отдаёт кадр без альфа-канала.
+//! одинаково. Пиксели хранят цвет, уже умноженный на альфу.
 
 use crate::frame::{LINE, Quad, TRANSLUCENT};
 
 const COLOR_GLYPH: u32 = 1 << 24;
 
-/// Кадр в пикселях 0x00RRGGBB.
+/// Кадр в пикселях 0xAARRGGBB с умноженной альфой.
 pub(crate) struct Canvas<'a> {
     pub(crate) pixels: &'a mut [u32],
     pub(crate) width: usize,
@@ -33,16 +33,29 @@ impl Texture<'_> {
     }
 }
 
+// непрозрачный пиксель из цвета, в старшем байте которого лежат флаги
+fn solid_pixel(color: u32) -> u32 {
+    color | 0xff00_0000
+}
+
+/// Фон окна заданной непрозрачности.
+pub(crate) fn premultiplied(color: u32, opacity: f32) -> u32 {
+    let a = (opacity.clamp(0.0, 1.0) * 255.0 + 0.5) as u32;
+    let channel = |shift: u32| ((((color >> shift) & 255) * a + 127) / 255) << shift;
+    (a << 24) | channel(16) | channel(8) | channel(0)
+}
+
 fn blend(under: u32, over: u32, alpha: f32) -> u32 {
     let a = (alpha.clamp(0.0, 1.0) * 255.0 + 0.5) as u32;
+    let over = solid_pixel(over);
     if a == 255 {
-        return over & 0x00ff_ffff;
+        return over;
     }
     let channel = |shift: u32| {
         let (u, o) = ((under >> shift) & 255, (over >> shift) & 255);
         ((u * (255 - a) + o * a + 127) / 255) << shift
     };
-    channel(16) | channel(8) | channel(0)
+    channel(24) | channel(16) | channel(8) | channel(0)
 }
 
 // сглаженный край прямоугольника со скруглёнными углами
@@ -84,7 +97,7 @@ impl Canvas<'_> {
     /// Заливает разрешённые строки фоном.
     pub(crate) fn clear(&mut self, color: u32) {
         let range = self.clip.start * self.width..self.clip.end * self.width;
-        self.pixels[range].fill(color & 0x00ff_ffff);
+        self.pixels[range].fill(color);
     }
 
     // вызывает `shade` для каждого видимого пикселя с позицией внутри прямоугольника
@@ -136,7 +149,7 @@ impl Canvas<'_> {
         let columns = covered(quad.position[0], quad.size[0], self.width);
         for y in self.lines(quad) {
             let start = y * self.width;
-            self.pixels[start + columns.start..start + columns.end].fill(quad.color & 0x00ff_ffff);
+            self.pixels[start + columns.start..start + columns.end].fill(solid_pixel(quad.color));
         }
     }
 
@@ -187,7 +200,7 @@ mod tests {
         let mut quad = Quad::solid([2.0, -1.0], [10.0, 2.0], 0x00ff_0000);
         quad.uv = [-1.0, 0.0];
         canvas.quad(&quad, EMPTY);
-        assert_eq!(&pixels[..4], &[0, 0, 0x00ff_0000, 0x00ff_0000]);
+        assert_eq!(&pixels[..4], &[0, 0, 0xffff_0000, 0xffff_0000]);
         assert!(pixels[4..].iter().all(|&p| p == 0));
     }
 
@@ -201,11 +214,19 @@ mod tests {
             clip: 1..3,
         };
         canvas.quad(&Quad::solid([0.0, 0.0], [1.0, 4.0], 7), EMPTY);
-        assert_eq!(pixels, [0, 7, 7, 0]);
+        assert_eq!(pixels, [0, 0xff00_0007, 0xff00_0007, 0]);
     }
 
     #[test]
     fn half_alpha_mixes_colors() {
-        assert_eq!(blend(0, 0x00ff_ffff, 0.5), 0x0080_8080);
+        assert_eq!(blend(0xff00_0000, 0x00ff_ffff, 0.5), 0xff80_8080);
+    }
+
+    #[test]
+    fn translucent_background_keeps_alpha_under_text() {
+        let background = premultiplied(0x00ff_8000, 0.5);
+        assert_eq!(background, 0x8080_4000);
+        assert_eq!(blend(background, 0x00ff_ffff, 1.0), 0xffff_ffff);
+        assert_eq!(blend(background, 0, 0.0), background);
     }
 }

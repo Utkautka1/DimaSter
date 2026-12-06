@@ -306,6 +306,9 @@ classDiagram
     Scene *-- Atlas
     Cpu ..> Canvas
     Cpu *-- Damage
+    Cpu *-- Target
+    Target <|.. Shm : Wayland, ARGB
+    Target <|.. SoftbufferSurface : X11
     Gpu *-- Pipeline
     Scene ..> Builder
     Builder --> Atlas

@@ -128,7 +128,8 @@ pub(crate) fn bands(scene: &Scene, height: usize) -> Vec<Band> {
     let mut hashers = vec![DefaultHasher::new(); lines.len()];
     // после очистки атласа те же координаты означают другой глиф
     for hasher in &mut hashers {
-        (scene.background, scene.atlas.generation).hash(hasher);
+        let opacity = scene.look.opacity.to_bits();
+        (scene.background, scene.atlas.generation, opacity).hash(hasher);
     }
     for quad in &scene.quads {
         add(&lines, &mut hashers, quad, 0u8);

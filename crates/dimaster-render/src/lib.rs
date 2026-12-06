@@ -24,6 +24,7 @@ mod scenes;
 mod text;
 mod textures;
 mod underline;
+mod wayland;
 
 pub use appearance::{Appearance, CursorLook};
 pub use frame::Viewport;

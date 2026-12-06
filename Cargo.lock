@@ -1464,10 +1464,14 @@ dependencies = [
  "dimaster-i18n",
  "dimaster-limits",
  "log",
+ "memmap2",
  "naga",
  "pollster",
+ "rustix 1.1.6",
  "softbuffer",
  "unicode-bidi",
+ "wayland-backend",
+ "wayland-client",
  "wgpu",
 ]
 

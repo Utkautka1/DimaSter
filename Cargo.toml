@@ -33,6 +33,10 @@ libc = "0.2"
 winit = "0.30"
 wgpu = "30"
 softbuffer = "0.4"
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = "0.31"
+memmap2 = "0.9"
+rustix = { version = "1", features = ["fs"] }
 fontdb = "0.24"
 pollster = "0.4"
 bytemuck = { version = "1", features = ["derive"] }

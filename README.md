@@ -28,7 +28,7 @@
 
 A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kitty keyboard and graphics protocols**, **color emoji**, **shell integration**, **vi mode**, a **command palette** and a **status bar**. No shell plugins needed.
 
-<sub>The demo animation and the screenshots use the default CPU renderer, which draws an opaque window.</sub>
+<sub>The demo animation and the screenshots use the default CPU renderer.</sub>
 
 ![DimaSter in 20 seconds: typo advice, history by prefix with Up, Tab completion menu, abbreviation, suggestion and command palette](assets/screenshots/demo.gif)
 
@@ -72,7 +72,7 @@ return { renderer = "gpu" }   -- default: "cpu"; restart the terminal
 |---|---|---|
 | Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 32 MB | about 80 MB |
 | Vulkan / OpenGL driver | not loaded | loaded |
-| `window.opacity` | ignored, the window is opaque | works |
+| `window.opacity` | works on Wayland; the window is opaque on X11 | works |
 | Large screens and fast scrolling | more CPU time; only changed rows are redrawn | fastest |
 
 Details (in Russian): [renderer](docs/lua/settings/behavior.md#рендер).
