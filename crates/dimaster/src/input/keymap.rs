@@ -161,4 +161,18 @@ mod tests {
         state.used(copy);
         assert!(state.tables.is_empty());
     }
+
+    #[test]
+    fn double_tap_any_key_works() {
+        let cfg = parse(
+            r#"return { clear_default_keys = true, keys = { { key = "j+j", action = "copy" } } }"#,
+            None,
+        )
+        .unwrap();
+        let mut state = KeyState::default();
+        assert_eq!(state.find(&cfg.keys, &press("j", false)), Found::Prefix);
+        state.pending.push((press("j", false), vec![b'j']));
+        let found = state.find(&cfg.keys, &press("j", false));
+        assert!(matches!(found, Found::Binding(b) if b.actions == [Action::Copy]));
+    }
 }

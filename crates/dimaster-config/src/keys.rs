@@ -230,12 +230,16 @@ pub struct Chord {
     pub mods: Mods,
 }
 
-// `key_a` и `KeyA` — одна и та же физическая клавиша
+// `key_a` и `KeyA` — одна и та же физическая клавиша; `control`/`logo` → `ctrl`/`super`
 fn normalized(key: &str) -> String {
     let key = key.trim().to_lowercase();
-    match key.strip_prefix("key_").map(|k| format!("key{k}")) {
-        Some(physical) => physical,
-        None => key.replace("digit_", "digit"),
+    match key.as_str() {
+        "control" => "ctrl".to_owned(),
+        "logo" => "super".to_owned(),
+        _ => match key.strip_prefix("key_").map(|k| format!("key{k}")) {
+            Some(physical) => physical,
+            None => key.replace("digit_", "digit"),
+        },
     }
 }
 
@@ -255,6 +259,20 @@ impl Chord {
         };
         (!key.trim().is_empty()).then_some(())?;
         Some(Self::new(key, Mods::parse(mods)?))
+    }
+
+    /// Один аккорд или повтор той же клавиши: `j+j`, `ctrl+a+a`.
+    pub fn parse_part(text: &str) -> Option<Vec<Self>> {
+        if let Some(one) = Self::parse(text) {
+            return Some(vec![one]);
+        }
+        let (left, right) = text.rsplit_once('+')?;
+        let right_norm = normalized(right);
+        if right_norm.is_empty() {
+            return None;
+        }
+        let left_chord = Self::parse(left)?;
+        (left_chord.key == right_norm).then_some(vec![left_chord.clone(), left_chord])
     }
 }
 

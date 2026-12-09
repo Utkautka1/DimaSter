@@ -113,6 +113,10 @@ impl View {
             .collect();
     }
 
+    pub(crate) fn has_plugin_key(&self, pressed: &[Chord]) -> bool {
+        self.hooks.keys.iter().any(|k| pressed.contains(k))
+    }
+
     pub(crate) fn plugin_key(&mut self, pressed: &[Chord]) -> bool {
         let found = pressed
             .iter()

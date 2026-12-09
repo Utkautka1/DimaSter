@@ -24,18 +24,38 @@ impl View {
         }
     }
 
+    fn pending_rebind_hint(&self) -> Option<String> {
+        let label = self
+            .mod_tracker
+            .pending
+            .as_ref()
+            .map(|p| binds::label(p.kind.name(), &binds::mods_text(p.others)))
+            .or_else(|| {
+                self.mod_tracker
+                    .pending_rebind
+                    .as_ref()
+                    .map(|p| binds::label(&p.pair.0, &p.pair.1))
+            })?;
+        Some(format!(
+            " {label}: {}",
+            tr("ещё раз — пара, пауза — одиночное")
+        ))
+    }
+
     fn rebind_lines(&self, name: &str) -> Vec<String> {
         let editing = &self.config.editing;
         let now = fill(
             &tr(editing.label("capture_now")),
             &[("keys", &self.current_keys(name))],
         );
-        vec![
+        let mut lines = vec![
             format!(" {}", self.action_title(name)),
             format!(" {now}"),
             String::new(),
             format!(" {}", tr(editing.label("capture"))),
-        ]
+        ];
+        lines.extend(self.pending_rebind_hint());
+        lines
     }
 
     pub(crate) fn rebind_panel(&self) -> Drawn {

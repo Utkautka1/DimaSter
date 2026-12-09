@@ -7,6 +7,7 @@ pub(crate) mod clipboard;
 pub(crate) mod guard_submit;
 pub(crate) mod keymap;
 pub(crate) mod keys;
+pub(crate) mod mod_keys;
 pub(crate) mod mouse;
 pub(crate) mod paste_guard;
 pub(crate) mod pointer;
@@ -45,6 +46,7 @@ pub(crate) fn key_name(key: &Key) -> Option<String> {
     match key {
         Key::Character(text) => Some(text.to_lowercase()),
         Key::Named(NamedKey::Space) => Some("space".to_owned()),
+        Key::Named(NamedKey::Control) => Some("ctrl".to_owned()),
         Key::Named(named) => Some(format!("{named:?}").to_lowercase()),
         _ => None,
     }
@@ -65,7 +67,7 @@ pub(crate) fn is_modifier(key: &Key) -> bool {
     matches!(key, Key::Named(Shift | Control | Alt | AltGraph | Super))
 }
 
-fn physical_name(key: PhysicalKey) -> String {
+pub(crate) fn physical_name(key: PhysicalKey) -> String {
     match key {
         PhysicalKey::Code(code) => format!("{code:?}").to_lowercase(),
         PhysicalKey::Unidentified(_) => String::new(),
@@ -88,6 +90,9 @@ impl View {
     pub(crate) fn key(&mut self, event: &KeyEvent) {
         let key = self.layout_independent(event);
         let text = event.text.as_deref();
+        if let Some(kind) = mod_keys::ModKind::from_key(&key) {
+            return self.handle_mod_key(event, &key, text, kind);
+        }
         if !event.state.is_pressed() {
             if matches!(self.mode, crate::modes::Mode::Normal)
                 && let Some(bytes) = self.program_bytes(event, &key, text)
@@ -96,6 +101,7 @@ impl View {
             }
             return;
         }
+        self.mod_tracker.on_non_modifier();
         if !matches!(event.logical_key, Key::Named(NamedKey::Alt)) {
             self.assist.other_key();
         }
@@ -202,7 +208,12 @@ impl View {
     }
 
     // что должна получить программа от нажатия клавиши
-    fn program_bytes(&self, event: &KeyEvent, key: &Key, text: Option<&str>) -> Option<Vec<u8>> {
+    pub(crate) fn program_bytes(
+        &self,
+        event: &KeyEvent,
+        key: &Key,
+        text: Option<&str>,
+    ) -> Option<Vec<u8>> {
         self.encoded(event, key, text)
     }
 
@@ -229,7 +240,7 @@ impl View {
     }
 
     /// `true` — нажатие забрали привязки.
-    fn bound_key(&mut self, pressed: Vec<Chord>, bytes: Vec<u8>) -> bool {
+    pub(crate) fn bound_key(&mut self, pressed: Vec<Chord>, bytes: Vec<u8>) -> bool {
         match self.keymap.find(&self.config.keys, &pressed) {
             Found::Prefix => {
                 self.keymap.pending.push((pressed, bytes));
@@ -247,7 +258,7 @@ impl View {
         }
     }
 
-    fn run_binding(&mut self, binding: &Binding) -> bool {
+    pub(crate) fn run_binding(&mut self, binding: &Binding) -> bool {
         if binding.performable && !binding.actions.iter().all(|a| self.can_perform(a)) {
             self.flush_sequence();
             return false;
@@ -297,7 +308,7 @@ impl View {
     }
 
     // сама по себе клавиша Alt ничего не отправляет
-    fn maybe_double_alt(&mut self, key: &Key) {
+    pub(crate) fn maybe_double_alt(&mut self, key: &Key) {
         let alt = matches!(key, Key::Named(NamedKey::Alt));
         if self.config.smart.double_alt_sudo
             && alt

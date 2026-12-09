@@ -1,6 +1,6 @@
 # Maintainer: Utkautka1 <https://github.com/Utkautka1>
 pkgname=dimaster-bin
-pkgver=1.2.4
+pkgver=1.2.5
 pkgrel=1
 pkgdesc="Linux terminal emulator with Lua configuration and graphics protocols (prebuilt binary)"
 arch=('x86_64')

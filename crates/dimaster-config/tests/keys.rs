@@ -8,6 +8,10 @@ const SOURCE: &str = r#"return { clear_default_keys = true, keys = {
     { key = "unconsumed:performable:ctrl+shift+key_c", action = "copy" },
     { key = "j", table = "move", action = "activate_key_table_once:other" },
     { key = "+", mods = "ctrl", action = "font_increase" },
+    { key = "shift+shift", action = "command_palette" },
+    { key = "ctrl>ctrl", mods = "", action = "copy" },
+    { key = "j+j", action = "scroll_bottom" },
+    { key = "ctrl+a+a", action = "scroll_top" },
 } }"#;
 
 fn names(binding: &Binding) -> Vec<&str> {
@@ -17,7 +21,7 @@ fn names(binding: &Binding) -> Vec<&str> {
 #[test]
 fn sequences_chains_prefixes_and_tables() {
     let keys = parse(SOURCE, None).unwrap().keys;
-    assert_eq!(keys.len(), 5);
+    assert_eq!(keys.len(), 9);
     assert_eq!(names(&keys[0]), ["a", "n"]);
     let chain = [
         Action::ScrollTop,
@@ -31,6 +35,12 @@ fn sequences_chains_prefixes_and_tables() {
         (vec!["keyc"], "move")
     );
     assert_eq!(names(&keys[4]), ["+"]);
+    assert_eq!(names(&keys[5]), ["shift"]);
+    assert!(keys[5].chords[0].mods.shift);
+    assert_eq!(names(&keys[6]), ["ctrl", "ctrl"]);
+    assert_eq!(names(&keys[7]), ["j", "j"]);
+    assert_eq!(names(&keys[8]), ["a", "a"]);
+    assert!(keys[8].chords[0].mods.ctrl && keys[8].chords[1].mods.ctrl);
 }
 
 #[test]

@@ -674,4 +674,5 @@ dimaster.spawn: нужна программа	dimaster.spawn: expected program n
 больше — вывод фонового процесса dimaster.spawn занимает больше памяти	bigger: dimaster.spawn background process output uses more memory
 дольше — фоновый процесс dimaster.spawn может висеть дольше до принудительного завершения	bigger: dimaster.spawn background process can run longer before forced kill
 больше — плагины могут держать больше одновременных фоновых процессов	bigger: plugins can keep more concurrent background processes
+ещё раз — пара, пауза — одиночное	tap again for pair, wait for single
 

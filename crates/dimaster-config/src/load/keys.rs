@@ -26,7 +26,7 @@ fn chords(entry: &Table, binding: &mut Binding) -> Parsed<Vec<Chord>> {
     let key: String = entry.get("key")?;
     let bad = || ConfigError::new("keys.key", &key);
     let mods: Option<String> = entry.get("mods")?;
-    if let Some(mods) = mods {
+    if let Some(mods) = mods.filter(|m| !m.trim().is_empty()) {
         let mods = Mods::parse(&mods).ok_or_else(|| ConfigError::new("mods", &mods))?;
         return Ok(vec![Chord::new(&key, mods)]);
     }
@@ -35,8 +35,11 @@ fn chords(entry: &Table, binding: &mut Binding) -> Parsed<Vec<Chord>> {
     if trigger.chars().count() == 1 {
         return Ok(vec![Chord::new(trigger, Mods::default())]);
     }
-    let parts = trigger.split('>').map(Chord::parse);
-    parts.collect::<Option<_>>().ok_or_else(bad)
+    let mut out = Vec::new();
+    for part in trigger.split('>') {
+        out.extend(Chord::parse_part(part).ok_or_else(bad)?);
+    }
+    Ok(out)
 }
 
 fn action(name: &str) -> Parsed<Action> {

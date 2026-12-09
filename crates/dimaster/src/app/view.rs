@@ -22,6 +22,7 @@ use crate::assist::status::Status;
 use crate::assist::syntax::CommandCache;
 use crate::input::clipboard::{Clipboard, Target};
 use crate::input::keymap::KeyState;
+use crate::input::mod_keys::ModTracker;
 use crate::input::pointer::Pointer;
 use crate::input::select::Selecting;
 use crate::integration::desktop;
@@ -89,6 +90,7 @@ pub(crate) struct View {
     /// Нажата кнопка закрытия своей рамки.
     pub(crate) closing: bool,
     pub(crate) keymap: KeyState,
+    pub(crate) mod_tracker: ModTracker,
     pub(crate) ringer: Ringer,
     pub(crate) assist: Assist,
     pub(crate) status: Status,
@@ -189,6 +191,7 @@ impl View {
             hover_uri: None,
             closing: false,
             keymap: KeyState::default(),
+            mod_tracker: ModTracker::default(),
             ringer: Ringer::default(),
             assist: Assist::default(),
             status: Status::default(),
@@ -369,7 +372,8 @@ impl View {
         let drag = self.drag_scroll_step();
         let sync = self.sync_since.and_then(|_| self.refresh());
         let timers = self.run_timers();
-        [sync, self.animate_at, drag, timers]
+        let mod_tap = self.tick_mod_tap(Instant::now());
+        [sync, self.animate_at, drag, timers, mod_tap]
             .into_iter()
             .flatten()
             .min()
@@ -508,6 +512,9 @@ impl View {
     pub(crate) fn focus(&mut self, focused: bool) {
         self.emit("focus", if focused { "true" } else { "false" });
         self.focused = focused;
+        if !focused {
+            self.mod_tracker.clear();
+        }
         if focused {
             self.assist.glow_since = None;
         }

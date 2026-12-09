@@ -1,5 +1,7 @@
 //! Перепривязка: ждём нажатие и записываем его вместо прежнего сочетания.
 
+use std::time::{Duration, Instant};
+
 use dimaster_config::Action;
 use dimaster_i18n::tr;
 use winit::event::KeyEvent;
@@ -7,6 +9,7 @@ use winit::keyboard::Key;
 
 use crate::app::view::View;
 use crate::input::binds;
+use crate::input::mod_keys::PendingKeyRebind;
 use crate::input::{is_modifier, key_name, mods};
 use crate::modes::Mode;
 use crate::ui::overlay::fill;
@@ -21,6 +24,8 @@ enum Step {
 impl View {
     /// Выбранное в списке: пустое имя — сброс всех клавиш, иначе ждём сочетание.
     pub(crate) fn start_rebind(&mut self, name: String) {
+        self.mod_tracker.pending = None;
+        self.mod_tracker.pending_rebind = None;
         if !name.is_empty() {
             self.mode = Mode::Rebind(name);
             self.window.request_redraw();
@@ -43,8 +48,8 @@ impl View {
         })
     }
 
-    /// Нажатие в режиме перепривязки; модификаторы сами по себе пропускаются.
-    pub(crate) fn capture_bind(&mut self, _event: &KeyEvent, key: &Key) {
+    /// Нажатие обычной клавиши в режиме перепривязки: двойной тап ловится сразу.
+    pub(crate) fn capture_bind(&mut self, event: &KeyEvent, key: &Key) {
         let Mode::Rebind(action) = std::mem::take(&mut self.mode) else {
             return;
         };
@@ -52,18 +57,39 @@ impl View {
             self.mode = Mode::Rebind(action);
             return;
         };
-        let new = match &step {
-            Step::Set(pair) => Some(pair.clone()),
-            _ => None,
-        };
-        if matches!(step, Step::Cancel) {
-            let text = tr(self.config.editing.label("cancelled"));
-            return self.notify(text);
+        match step {
+            Step::Cancel => {
+                self.mod_tracker.pending_rebind = None;
+                self.notify(tr(self.config.editing.label("cancelled")));
+            }
+            Step::Clear => {
+                self.mod_tracker.pending_rebind = None;
+                self.save_bind(&action, None);
+            }
+            Step::Set(pair) if !event.repeat => self.capture_pair_or_wait(action, pair),
+            Step::Set(_) => self.mode = Mode::Rebind(action),
         }
-        self.save_bind(&action, new);
     }
 
-    fn save_bind(&mut self, name: &str, new: Option<binds::Pair>) {
+    fn capture_pair_or_wait(&mut self, action: String, pair: binds::Pair) {
+        let now = Instant::now();
+        let win = Duration::from_millis(self.config.tuning.double_alt);
+        if let Some(prev) = self.mod_tracker.pending_rebind.take()
+            && prev.pair == pair
+            && now < prev.deadline
+        {
+            let spec = binds::chord_spec(&pair.0, &pair.1);
+            return self.save_bind(&action, Some((format!("{spec}>{spec}"), String::new())));
+        }
+        self.mod_tracker.pending_rebind = Some(PendingKeyRebind {
+            pair,
+            deadline: now + win,
+        });
+        self.mode = Mode::Rebind(action);
+        self.window.request_redraw();
+    }
+
+    pub(crate) fn save_bind(&mut self, name: &str, new: Option<binds::Pair>) {
         let old = Action::parse(name)
             .map(|a| binds::chords_of(&self.config.keys, &a))
             .unwrap_or_default();

@@ -266,7 +266,9 @@ classDiagram
     Plugins ..> Shape : draw.lua
     class Binding { chords; actions; unconsumed; performable; table }
     class KeyState { pending; tables; +find(bindings, pressed) }
+    class ModTracker { held; clean_press; last_tap; pending; +on_event() +take_expired() }
     View *-- KeyState
+    View *-- ModTracker
     class Policy { title; colors; cursor_shape; pointer_shape; progress }
     class Programs
     class Bell { flash; attention; notify; command }

@@ -16,8 +16,14 @@ pub(crate) fn mods_text(mods: Mods) -> String {
     on.join("+")
 }
 
-/// `ctrl+shift` и `c` → `Ctrl+Shift+C`.
-pub(crate) fn label(key: &str, mods: &str) -> String {
+pub(crate) fn chord_spec(key: &str, mods: &str) -> String {
+    match mods.is_empty() {
+        true => key.to_owned(),
+        false => format!("{mods}+{key}"),
+    }
+}
+
+fn label_one(key: &str, mods: &str) -> String {
     let big = |word: &str| {
         let mut chars = word.chars();
         chars.next().map_or_else(String::new, |first| {
@@ -28,14 +34,36 @@ pub(crate) fn label(key: &str, mods: &str) -> String {
     parts.map(big).collect::<Vec<_>>().join("+")
 }
 
-/// Одиночные сочетания основной таблицы, на которые назначено действие.
+/// `ctrl+shift` и `c` → `Ctrl+Shift+C`; цепочки `a>a` → `A>A`.
+pub(crate) fn label(key: &str, mods: &str) -> String {
+    if mods.is_empty() && key.contains('>') && key.chars().count() > 1 {
+        return key
+            .split('>')
+            .map(|part| label_one(part, ""))
+            .collect::<Vec<_>>()
+            .join(">");
+    }
+    label_one(key, mods)
+}
+
+/// Сочетания и цепочки основной таблицы, на которые назначено действие.
 pub(crate) fn chords_of(bindings: &[Binding], action: &Action) -> Vec<Pair> {
     let own = |b: &&Binding| {
-        b.table.is_empty() && b.chords.len() == 1 && b.actions.as_slice() == [action.clone()]
+        b.table.is_empty() && !b.chords.is_empty() && b.actions.as_slice() == [action.clone()]
     };
-    let found = bindings.iter().filter(own);
-    found
-        .map(|b| (b.chords[0].key.clone(), mods_text(b.chords[0].mods)))
+    bindings
+        .iter()
+        .filter(own)
+        .map(|b| match b.chords.as_slice() {
+            [one] => (one.key.clone(), mods_text(one.mods)),
+            many => {
+                let parts: Vec<_> = many
+                    .iter()
+                    .map(|c| chord_spec(&c.key, &mods_text(c.mods)))
+                    .collect();
+                (parts.join(">"), String::new())
+            }
+        })
         .collect()
 }
 
