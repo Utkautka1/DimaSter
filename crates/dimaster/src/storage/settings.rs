@@ -64,6 +64,22 @@ pub(crate) fn read_plain(overrides: &[String]) -> Result<Config, String> {
     Ok(config)
 }
 
+/// Читает слои оформления вместе с пользовательскими биндами и переопределениями плагинов.
+pub(crate) fn read_look(
+    look_layers: &[String],
+    editing: &Editing,
+    plugin_overrides: &[String],
+) -> Result<Config, String> {
+    let own = crate::input::binds::path(editing).and_then(|p| crate::input::binds::literal(&p));
+    let stack = look_layers
+        .iter()
+        .cloned()
+        .chain(own)
+        .chain(plugin_overrides.iter().cloned())
+        .collect::<Vec<_>>();
+    read_plain(&stack)
+}
+
 /// При ошибке в конфиге запускаемся с настройками по умолчанию.
 pub(crate) fn read_or_default() -> Config {
     read().unwrap_or_else(|e| {

@@ -190,9 +190,9 @@ impl View {
     }
 
     fn apply_look_layers(&mut self, name: Option<&str>, look: Option<Choice>) {
-        let mut stack = layers(name, look.clone());
-        stack.extend(self.hooks.overrides.iter().cloned());
-        if let Ok(config) = settings::read_plain(&stack) {
+        let stack = layers(name, look.clone());
+        if let Ok(config) = settings::read_look(&stack, &self.config.editing, &self.hooks.overrides)
+        {
             self.look.style = look;
             self.look.painted = name.is_some() || self.look.style.is_some();
             self.apply(config);
@@ -206,9 +206,8 @@ impl View {
     // показывает сочетание палитры и стиля целиком
     fn show_look(&mut self, state: &Skins, skin: usize, look: usize) {
         let (name, look) = picked(state, skin, look);
-        let mut stack = layers(name, look.clone());
-        stack.extend(self.hooks.overrides.iter().cloned());
-        match settings::read_plain(&stack) {
+        let stack = layers(name, look.clone());
+        match settings::read_look(&stack, &self.config.editing, &self.hooks.overrides) {
             Ok(config) => {
                 self.look.style = look;
                 self.look.painted = name.is_some() || self.look.style.is_some();

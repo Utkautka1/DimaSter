@@ -248,6 +248,7 @@ classDiagram
     Style ..> Scene : background
     class Skin { name; theme }
     class Skins { names; query; selected; saved; +press() +click(row) }
+    Skins ..> Config : оформление с пользовательскими биндами и плагинами
     View ..> Skins : gallery
     Skins ..> Skin
     class Picker { kind; items; values; query; +press() }
@@ -387,6 +388,7 @@ sequenceDiagram
 graph LR
     init[init.lua] --> layers[lib/layers.lua] --> merge[lib/merge.lua]
     layers --> s[settings/*] --> p[profiles/*] --> h[hosts/*] --> l[local.lua]
+    skin[слой оформления] --> binds[settings/binds.lua] --> plugins[переопределения плагинов]
 ```
 
 ## Управление из CLI
