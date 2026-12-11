@@ -58,7 +58,7 @@ A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kit
   - **Fuzzy File & Directory Pickers**: built-in `fzf`-style file inserter (`Ctrl+Shift+T`) and `zoxide`-style frequent directory jumper (`Ctrl+Shift+G`), plus fuzzy-searchable command history (`Ctrl+Shift+H`).
 - **Native replacements for shell plugins**: `Tab` completion menu (commands, flags, files), `↑` history search by prefix, abbreviations and cross-shell aliases from Lua ([details](docs/lua/settings/native.md)).
 - **Productivity Modes & Widgets**:
-  - Command Palette (`Ctrl+Shift+P`), Scrollback Search (`Ctrl+Shift+F`), Vi Mode (`Ctrl+Shift+Space`), Link Hints (`Ctrl+Shift+U`), Command History (`Ctrl+Shift+H`, `Ctrl+Y` copies output), File Picker (`Ctrl+Shift+T`), Directory Jumper (`Ctrl+Shift+G`), Minimap (`Ctrl+Shift+M`), Resource Monitor (`Ctrl+Shift+O`), Status Bar (`Ctrl+Shift+B`), Sudo Fix (`Ctrl+Shift+S`), Presentation Mode (`Ctrl+Shift+Z`).
+  - Full Command Palette (`Ctrl+Shift+P`, `Super+Shift+P`; both are rebindable in Change keybindings), Scrollback Search (`Ctrl+Shift+F`), Vi Mode (`Ctrl+Shift+Space`), Link Hints (`Ctrl+Shift+U`), Command History (`Ctrl+Shift+H`, `Ctrl+Y` copies output), File Picker (`Ctrl+Shift+T`), Directory Jumper (`Ctrl+Shift+G`), Minimap (`Ctrl+Shift+M`), Resource Monitor (`Ctrl+Shift+O`), Status Bar (`Ctrl+Shift+B`), Sudo Fix (`Ctrl+Shift+S`), Presentation Mode (`Ctrl+Shift+Z`).
   - Lua plugin API (`~/.config/dimaster/plugins/*.lua`) and CLI remote control (`dimaster ctl`).
 
 ## Renderers
@@ -116,8 +116,8 @@ Prebuilt packages for every major Linux distribution are published on [GitHub Re
 - **Arch Linux / CachyOS (`pacman`)**:
   ```sh
   # Direct pacman install from Release:
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.5-1-x86_64.pkg.tar.zst
-  sudo pacman -U dimaster-1.2.5-1-x86_64.pkg.tar.zst
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1-x86_64.pkg.tar.zst
+  sudo pacman -U dimaster-1.2.6-1-x86_64.pkg.tar.zst
   ```
   Or build locally via AUR-ready `PKGBUILD` ([packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) or prebuilt [packaging/aur/dimaster-bin/PKGBUILD](packaging/aur/dimaster-bin/PKGBUILD)):
   ```sh
@@ -125,14 +125,14 @@ Prebuilt packages for every major Linux distribution are published on [GitHub Re
   ```
 - **Debian / Ubuntu / Linux Mint (`.deb`)**:
   ```sh
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.5_amd64.deb
-  sudo apt install ./dimaster_1.2.5_amd64.deb
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.6_amd64.deb
+  sudo apt install ./dimaster_1.2.6_amd64.deb
   ```
   Or build locally: `./packaging/deb/build-deb.sh`
 - **Fedora / RHEL / openSUSE (`.rpm`)**:
   ```sh
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.5-1.x86_64.rpm
-  sudo dnf install ./dimaster-1.2.5-1.x86_64.rpm
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1.x86_64.rpm
+  sudo dnf install ./dimaster-1.2.6-1.x86_64.rpm
   ```
   Or build locally: `./packaging/rpm/build-rpm.sh`
 

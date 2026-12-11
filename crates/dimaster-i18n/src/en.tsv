@@ -270,7 +270,7 @@ dimaster.command("insert_date", dimaster.tr("Вставить сегодняшн
 -- Действия: copy, paste, paste_primary, scroll_page_up, scroll_page_down,	-- Actions: copy, paste, paste_primary, scroll_page_up, scroll_page_down,
 -- reload_config, search, vi_mode, command_palette, none (отдать программе).	-- reload_config, search, vi_mode, command_palette, none (send to the program).
 -- Стандартные: Ctrl+Shift+C/V, Ctrl+Shift+F (поиск), Ctrl+Shift+Space (vi),	-- Defaults: Ctrl+Shift+C/V, Ctrl+Shift+F (search), Ctrl+Shift+Space (vi),
--- Ctrl+Shift+P (палитра), Ctrl =/-/0 (кегль), Shift+PageUp/PageDown.	-- Ctrl+Shift+P (palette), Ctrl =/-/0 (font size), Shift+PageUp/PageDown.
+-- Ctrl+Shift+P / Super+Shift+P (палитра), Ctrl =/-/0 (кегль), Shift+PageUp/PageDown.	-- Ctrl+Shift+P / Super+Shift+P (palette), Ctrl =/-/0 (font size), Shift+PageUp/PageDown.
 -- Цвета, перенесённые из другого терминала.	-- Colors imported from another terminal.
 -- Цепочки, таблицы и приставки: docs/lua/settings/keys.md.	-- Sequences, tables and prefixes: docs/lua/settings/keys.md.
 ВСТАВКА	PASTE
