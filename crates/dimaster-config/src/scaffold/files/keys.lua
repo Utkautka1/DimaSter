@@ -6,7 +6,7 @@
 -- Цепочки, таблицы и приставки: docs/lua/settings/keys.md.
 --
 -- Стандартные: Ctrl+Shift+C/V, Ctrl+Shift+F (поиск), Ctrl+Shift+Space (vi),
--- Ctrl+Shift+P (палитра), Ctrl =/-/0 (кегль), Shift+PageUp/PageDown.
+-- Ctrl+Shift+P / Super+Shift+P (палитра), Ctrl =/-/0 (кегль), Shift+PageUp/PageDown.
 
 return {
   keys = {

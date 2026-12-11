@@ -302,6 +302,7 @@ All defaults; every one can be rebound in Lua ([docs/lua/settings/keys.md](docs/
 | `Ctrl+Shift+N` | New window in the same directory |
 | `Ctrl+Enter` | Toggle fullscreen |
 | `Ctrl+Shift+P` | Command palette |
+| `Super+Shift+P` | Full command and settings palette; rebind it in Change keybindings |
 | `Ctrl+Shift+K` | Skin gallery |
 | `Ctrl+Shift+E` | SSH hosts from `~/.ssh/config` |
 | `Ctrl+Shift+I` | Snippets |

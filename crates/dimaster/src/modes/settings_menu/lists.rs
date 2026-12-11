@@ -51,7 +51,11 @@ impl View {
     fn bindable(&self) -> Vec<(String, String, Action)> {
         let own = palette::builtin()
             .into_iter()
-            .chain(palette_items(&self.config.editing));
+            .chain(palette_items(&self.config.editing))
+            .chain(std::iter::once((
+                tr("Палитра команд"),
+                Action::CommandPalette,
+            )));
         own.filter_map(|(title, action)| {
             let name = action.name()?;
             Some((title, name.to_owned(), action))

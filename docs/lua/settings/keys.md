@@ -45,7 +45,7 @@ return {
 | `font_reset` | кегль из настроек | Ctrl+0 |
 | `search` | поиск | Ctrl+Shift+F |
 | `vi_mode` | vi-режим | Ctrl+Shift+Space |
-| `command_palette` | палитра команд | Ctrl+Shift+P |
+| `command_palette` | полная палитра команд и настроек | Ctrl+Shift+P, Super+Shift+P |
 | `new_window` | новое окно в том же каталоге | Ctrl+Shift+N |
 | `toggle_fullscreen` | полный экран | Ctrl+Enter |
 | `reload_config` | перечитать настройки | Ctrl+Shift+, |

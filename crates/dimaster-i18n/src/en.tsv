@@ -575,6 +575,7 @@ Enter отправить   Esc отмена	Enter send   Esc cancel
 Сочетание снято: {action}	Shortcut cleared: {action}
 Настройки: изменить конфиг	Settings: edit config
 Настройки: изменение биндов	Settings: change keybindings
+Палитра команд	Command palette
 Ошибка в настройках: {error}	Settings error: {error}
 Настройки применены	Settings applied
 Свои клавиши сброшены	Your keybindings were reset

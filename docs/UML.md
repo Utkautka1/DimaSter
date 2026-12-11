@@ -186,6 +186,7 @@ classDiagram
     class ConfigFiles { +list(root, editing) }
     class Binds { +rebind(path, action, old, new) +reset(path) +literal(path) }
     class SettingsMenu { +open_config_files() +open_binds() +capture_bind() +announce_reload() }
+    SettingsMenu ..> Action : включает CommandPalette в список переназначения
     SettingsMenu ..> ConfigFiles
     SettingsMenu ..> Binds
     SettingsMenu --> Editing
@@ -266,6 +267,8 @@ classDiagram
     class Shape { <<enum>> Rect; Line; Polygon; Text }
     Plugins ..> Shape : draw.lua
     class Binding { chords; actions; unconsumed; performable; table }
+    class Action { <<enum>> CommandPalette; RebindKeys }
+    Binding --> Action : действия бинда
     class KeyState { pending; tables; +find(bindings, pressed) }
     class ModTracker { held; clean_press; last_tap; pending; +on_event() +take_expired() }
     View *-- KeyState
