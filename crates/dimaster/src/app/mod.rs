@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 use accesskit_winit::Adapter;
 use dimaster_config::{Config, Decorations, SpawnResult};
 use dimaster_font::FontSystem;
-use dimaster_render::{Renderer, wgpu};
+use dimaster_render::Renderer;
 use winit::application::ApplicationHandler;
 
 use crate::ui::access::Access;
@@ -113,11 +113,23 @@ fn chosen_renderer(
     event_loop: &ActiveEventLoop,
     window: &Arc<Window>,
 ) -> Result<Renderer, Box<dyn Error>> {
-    if config.cpu_render {
-        cpu_renderer(event_loop, window)
-    } else {
-        renderer(event_loop, window)
+    dimaster_render::init_atlas_size(config.renderer.glyphs.atlas_size);
+    if !config.cpu_render || config.renderer.active == "gpu" {
+        return renderer(event_loop, window);
     }
+    let mut r = cpu_renderer(event_loop, window)?;
+    let custom_name = config
+        .renderer
+        .custom_renderer
+        .as_deref()
+        .or_else(|| config.renderer.active.strip_prefix("lua:"));
+    if let (Some(name), Some(dir)) = (custom_name, dimaster_config::config_dir()) {
+        match dimaster_config::LuaFrameRenderer::load(&dir, name) {
+            Ok(lua_r) => r.set_custom_renderer(Some(Box::new(lua_r))),
+            Err(e) => log::error!("Не удалось загрузить Lua-рендерер '{name}': {e}"),
+        }
+    }
+    Ok(r)
 }
 
 // wgpu не создаётся вовсе: драйвер и libLLVM не попадают в процесс
@@ -131,37 +143,22 @@ fn cpu_renderer(
     Ok(Renderer::cpu(display, window.clone(), size)?)
 }
 
-// OpenGL подгружается, только если Vulkan не нашёлся: оба сразу — это лишние
-// ~20 МБ памяти на каждое окно
+#[cfg(feature = "gpu")]
 fn renderer(
     event_loop: &ActiveEventLoop,
     window: &Arc<Window>,
 ) -> Result<Renderer, Box<dyn Error>> {
-    // явный выбор пользователя через WGPU_BACKEND не переопределяется
-    if std::env::var_os("WGPU_BACKEND").is_none() {
-        match renderer_with(event_loop, window, wgpu::Backends::VULKAN) {
-            Ok(renderer) => return Ok(renderer),
-            Err(e) => log::warn!(
-                "{}",
-                t!("Vulkan недоступен, пробуем OpenGL: {error}", error = e)
-            ),
-        }
-    }
-    renderer_with(event_loop, window, wgpu::Backends::all())
+    let size = window.inner_size();
+    let display = event_loop.owned_display_handle();
+    Ok(Renderer::gpu(display, window.clone(), (size.width, size.height))?)
 }
 
-fn renderer_with(
+#[cfg(not(feature = "gpu"))]
+fn renderer(
     event_loop: &ActiveEventLoop,
     window: &Arc<Window>,
-    backends: wgpu::Backends,
 ) -> Result<Renderer, Box<dyn Error>> {
-    let display = Box::new(event_loop.owned_display_handle());
-    let mut descriptor = wgpu::InstanceDescriptor::new_with_display_handle_from_env(display);
-    descriptor.backends &= backends;
-    let instance = wgpu::Instance::new(descriptor);
-    let surface = instance.create_surface(window.clone())?;
-    let size = window.inner_size();
-    Ok(Renderer::new(instance, surface, (size.width, size.height))?)
+    cpu_renderer(event_loop, window)
 }
 
 struct App {

@@ -18,6 +18,7 @@ pub mod import;
 mod keys;
 mod lang;
 mod limits;
+pub mod lua_renderer;
 mod load;
 mod migrate;
 mod monitor;
@@ -27,6 +28,7 @@ mod palette;
 mod photo;
 mod plugins;
 mod programs;
+mod renderer;
 mod project;
 mod scaffold;
 mod skins;
@@ -80,6 +82,10 @@ pub use snippets::Snippet;
 pub use styles::{Scene, Style, style, style_bar, styles};
 pub use styles_user::{StyleSpec, UserStyle, user_styles};
 pub use theme::{Theme, builtin_names};
+pub use lua_renderer::LuaFrameRenderer;
+pub use renderer::{
+    RenderDamageConfig, RenderGlyphsConfig, RenderImagesConfig, RenderPixelsConfig, RendererConfig,
+};
 pub use tools::Tools;
 pub use tools_lua::{ListEntryHook, ToolsLua};
 pub use tuning::Tuning;

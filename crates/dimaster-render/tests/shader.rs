@@ -1,5 +1,6 @@
 //! Шейдер проверяется без видеокарты: ошибка в нём роняет окно на старте.
 
+#![cfg(feature = "gpu")]
 use dimaster_render::validate_wgsl;
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 

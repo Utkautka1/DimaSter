@@ -104,16 +104,35 @@ impl View {
             self.zoom = 0.0;
             self.rebuild_fonts();
         }
+        let lig = self.config.ligatures && self.config.renderer.glyphs.ligatures;
+        let prev_lig = prev.ligatures && prev.renderer.glyphs.ligatures;
         let style = (
             &self.config.line_height,
-            &self.config.ligatures,
+            lig,
             &self.config.font_features,
         );
-        if style != (&prev.line_height, &prev.ligatures, &prev.font_features) {
-            self.fonts
-                .set_style(self.config.line_height, self.config.ligatures);
+        if style != (&prev.line_height, prev_lig, &prev.font_features) {
+            self.fonts.set_style(self.config.line_height, lig);
             self.fonts.set_features(&self.config.font_features);
             self.renderer.reset_glyphs();
+        }
+        if self.config.renderer != prev.renderer {
+            let custom_name = self
+                .config
+                .renderer
+                .custom_renderer
+                .as_deref()
+                .or_else(|| self.config.renderer.active.strip_prefix("lua:"));
+            match (custom_name, dimaster_config::config_dir()) {
+                (Some(name), Some(dir)) => match dimaster_config::LuaFrameRenderer::load(&dir, name) {
+                    Ok(lua_r) => self.renderer.set_custom_renderer(Some(Box::new(lua_r))),
+                    Err(e) => {
+                        log::error!("Не удалось загрузить Lua-рендерер '{name}': {e}");
+                        self.renderer.set_custom_renderer(None);
+                    }
+                },
+                _ => self.renderer.set_custom_renderer(None),
+            }
         }
     }
 

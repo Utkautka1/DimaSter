@@ -43,6 +43,8 @@ pub enum Action {
     Search,
     ViMode,
     CommandPalette,
+    ResetDefaultCpuRenderer,
+    SelectGpuRenderer,
     ToggleFullscreen,
     HintMode,
     CommandHistory,
@@ -102,7 +104,7 @@ pub enum Action {
     None,
 }
 
-const ACTIONS: [(&str, Action); 46] = [
+const ACTIONS: [(&str, Action); 48] = [
     ("skins", Action::Skins),
     ("ssh_hosts", Action::SshHosts),
     ("snippets", Action::Snippets),
@@ -137,6 +139,11 @@ const ACTIONS: [(&str, Action); 46] = [
     ("search", Action::Search),
     ("vi_mode", Action::ViMode),
     ("command_palette", Action::CommandPalette),
+    (
+        "reset_default_cpu_renderer",
+        Action::ResetDefaultCpuRenderer,
+    ),
+    ("select_gpu_renderer", Action::SelectGpuRenderer),
     ("copy", Action::Copy),
     ("paste", Action::Paste),
     ("paste_primary", Action::PastePrimary),

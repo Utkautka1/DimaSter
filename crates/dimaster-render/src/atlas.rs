@@ -5,12 +5,18 @@ use std::sync::OnceLock;
 
 use dimaster_font::{Bitmap, FontSystem, GlyphId};
 
+static ATLAS_SIZE: OnceLock<u32> = OnceLock::new();
+
+/// Задаёт размер атласа глифов до первой инициализации рендерера.
+pub fn init_atlas_size(px: u32) {
+    let _ = ATLAS_SIZE.set(px.clamp(256, 8192));
+}
+
 /// Сторона квадратной текстуры атласа в пикселях. Читается один раз: текстура
 /// и раскладка глифов не должны разойтись после перечитывания настроек.
 pub(crate) fn atlas_size() -> u32 {
-    static SIZE: OnceLock<u32> = OnceLock::new();
     // 2048 есть у любого адаптера; больше — по желанию пользователя
-    *SIZE.get_or_init(|| dimaster_limits::GLYPH_ATLAS_PX.u32())
+    *ATLAS_SIZE.get_or_init(|| dimaster_limits::GLYPH_ATLAS_PX.u32())
 }
 
 /// Где лежит глиф и как его сдвинуть относительно ячейки.

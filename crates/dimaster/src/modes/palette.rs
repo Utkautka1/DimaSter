@@ -46,7 +46,18 @@ const COMMANDS: [(&str, Action); 35] = [
 
 /// Встроенные команды с названиями на языке программы.
 pub(crate) fn builtin() -> Vec<(String, Action)> {
-    COMMANDS.map(|(name, action)| (tr(name), action)).to_vec()
+    let mut items: Vec<(String, Action)> = COMMANDS.map(|(name, action)| (tr(name), action)).to_vec();
+    items.push((
+        tr("Стандартный CPU-рендерер — сбросить Lua-настройки"),
+        Action::ResetDefaultCpuRenderer,
+    ));
+    if dimaster_render::Renderer::has_gpu() {
+        items.push((
+            tr("Переключиться на GPU-рендерер"),
+            Action::SelectGpuRenderer,
+        ));
+    }
+    items
 }
 
 #[derive(Debug, Default)]

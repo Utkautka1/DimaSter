@@ -1,6 +1,7 @@
 //! Чтение Lua-конфига в [`Config`].
 
 mod keys;
+mod renderer;
 mod smart;
 mod ui;
 
@@ -300,10 +301,16 @@ fn padding(value: Value) -> Result<(u32, u32), ConfigError> {
 }
 
 fn cpu_render(table: &Table, target: &mut bool) -> Result<(), ConfigError> {
-    if let Some(name) = table.get::<Option<String>>("renderer")? {
+    let name = match table.get::<Value>("renderer")? {
+        Value::String(s) => Some(s.to_str()?.to_owned()),
+        Value::Table(t) => t.get::<Option<String>>("active")?,
+        _ => None,
+    };
+    if let Some(name) = name {
         *target = match name.as_str() {
             "gpu" => false,
             "cpu" => true,
+            s if s.starts_with("lua:") => true,
             _ => return Err(invalid("renderer", &name)),
         };
     }
@@ -459,6 +466,7 @@ fn apply_sections(
     if let Some(effects) = table.get::<Option<Table>>("effects")? {
         apply_effects(&effects, &mut config.effects)?;
     }
+    renderer::apply(table, &mut config.renderer)?;
     apply_interaction(table, config)?;
     if let Some(smart) = table.get::<Option<Table>>("smart")? {
         smart::apply(&smart, &mut config.smart)?;

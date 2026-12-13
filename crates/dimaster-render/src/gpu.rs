@@ -1,5 +1,6 @@
 //! Поверхность окна, устройство и вывод кадра.
 
+#[cfg(feature = "gpu")]
 use dimaster_i18n::t;
 use dimaster_i18n::{tr, trf};
 use std::fmt;
@@ -9,12 +10,17 @@ use dimaster_grid::Terminal;
 
 use crate::appearance::Appearance;
 use crate::cpu::Cpu;
+#[cfg(feature = "gpu")]
 use crate::custom_shader::CustomShaders;
-use crate::frame::{Quad, Viewport};
+#[cfg(feature = "gpu")]
+use crate::frame::Quad;
+use crate::frame::Viewport;
+#[cfg(feature = "gpu")]
 use crate::pipeline::Pipeline;
 use crate::scene::Scene;
+#[cfg(feature = "gpu")]
 use crate::textures::Textures;
-use wgpu::rwh::{HasDisplayHandle, HasWindowHandle};
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 /// Ошибка инициализации графики.
 #[derive(Debug)]
@@ -37,6 +43,7 @@ pub(crate) fn fail(error: impl fmt::Display) -> RenderError {
 }
 
 /// Устройство и поверхность видеокарты.
+#[cfg(feature = "gpu")]
 struct Gpu {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -49,6 +56,7 @@ struct Gpu {
     scratch: Vec<Quad>,
 }
 
+#[cfg(feature = "gpu")]
 impl Gpu {
     /// `target` — окно; wgpu сам выберет Vulkan или запасной OpenGL.
     fn new(
@@ -216,6 +224,7 @@ impl Gpu {
 }
 
 enum Backend {
+    #[cfg(feature = "gpu")]
     Gpu(Box<Gpu>),
     Cpu(Cpu),
 }
@@ -228,13 +237,53 @@ pub struct Renderer {
 
 impl Renderer {
     /// `target` — окно; wgpu сам выберет Vulkan или запасной OpenGL.
-    pub fn new(
-        instance: wgpu::Instance,
-        surface: wgpu::Surface<'static>,
+    #[cfg(feature = "gpu")]
+    pub fn gpu<D, W>(display: D, window: W, size: (u32, u32)) -> Result<Self, RenderError>
+    where
+        D: HasDisplayHandle + Clone + Send + Sync + std::fmt::Debug + 'static,
+        W: HasWindowHandle + Clone + Send + Sync + wgpu::rwh::HasDisplayHandle + 'static,
+    {
+        if std::env::var_os("WGPU_BACKEND").is_none() {
+            match Self::gpu_with(display.clone(), window.clone(), size, wgpu::Backends::VULKAN) {
+                Ok(r) => return Ok(r),
+                Err(e) => log::warn!("Vulkan недоступен, пробуем OpenGL: {e}"),
+            }
+        }
+        Self::gpu_with(display, window, size, wgpu::Backends::all())
+    }
+
+    #[cfg(feature = "gpu")]
+    fn gpu_with<D, W>(
+        display: D,
+        window: W,
         size: (u32, u32),
-    ) -> Result<Self, RenderError> {
+        backends: wgpu::Backends,
+    ) -> Result<Self, RenderError>
+    where
+        D: HasDisplayHandle + Send + Sync + std::fmt::Debug + 'static,
+        W: HasWindowHandle + Send + Sync + wgpu::rwh::HasDisplayHandle + 'static,
+    {
+        let mut descriptor =
+            wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(display));
+        descriptor.backends &= backends;
+        let instance = wgpu::Instance::new(descriptor);
+        let surface = instance.create_surface(window).map_err(fail)?;
         let gpu = Gpu::new(instance, surface, size)?;
         Ok(Self::with(Backend::Gpu(Box::new(gpu))))
+    }
+
+    /// Доступен ли GPU-бэкенд в текущей сборке.
+    pub const fn has_gpu() -> bool {
+        cfg!(feature = "gpu")
+    }
+
+    /// Используется ли сейчас GPU-бэкенд.
+    pub fn is_gpu(&self) -> bool {
+        #[cfg(feature = "gpu")]
+        if matches!(self.backend, Backend::Gpu(_)) {
+            return true;
+        }
+        false
     }
 
     /// Рендер процессором: меньше памяти, но без прозрачности окна.
@@ -258,6 +307,7 @@ impl Renderer {
             return;
         }
         match &mut self.backend {
+            #[cfg(feature = "gpu")]
             Backend::Gpu(gpu) => {
                 gpu.config.width = width;
                 gpu.config.height = height;
@@ -279,11 +329,13 @@ impl Renderer {
         animate: bool,
     ) -> Result<(), String> {
         match &mut self.backend {
+            #[cfg(feature = "gpu")]
             Backend::Gpu(gpu) => {
                 let format = gpu.config.format;
                 gpu.shaders.set(&gpu.device, format, post, bg, animate)
             }
             Backend::Cpu(_) => {
+                let _ = animate;
                 if post.is_some() || bg.is_some() {
                     log::warn!(
                         "{}",
@@ -304,6 +356,7 @@ impl Renderer {
     pub fn next_frame(&self) -> Option<std::time::Duration> {
         let img = self.scene.images.next_frame;
         let shader = match &self.backend {
+            #[cfg(feature = "gpu")]
             Backend::Gpu(gpu) if gpu.shaders.is_animated() => {
                 Some(dimaster_limits::MIN_WAKE_MS.millis())
             }
@@ -315,6 +368,7 @@ impl Renderer {
     /// Собирает кадр из состояния терминала; после этого он больше не нужен.
     pub fn prepare(&mut self, term: &Terminal, fonts: &mut FontSystem, view: Viewport<'_>) {
         let (width, height) = match &self.backend {
+            #[cfg(feature = "gpu")]
             Backend::Gpu(gpu) => (gpu.config.width, gpu.config.height),
             Backend::Cpu(cpu) => cpu.size,
         };
@@ -322,12 +376,26 @@ impl Renderer {
         self.scene.compose(term, fonts, view, window);
         for upload in self.scene.atlas.uploads.drain(..) {
             match &mut self.backend {
+                #[cfg(feature = "gpu")]
                 Backend::Gpu(gpu) => gpu.pipeline.upload(&gpu.queue, &upload),
                 Backend::Cpu(cpu) => cpu.upload(&upload),
             }
         }
+        #[cfg(feature = "gpu")]
         if let Backend::Gpu(gpu) = &mut self.backend {
             gpu.upload(&self.scene);
+        }
+    }
+
+    /// Подключает или отключает пользовательский рендерер для CPU-бэкенда.
+    pub fn set_custom_renderer(
+        &mut self,
+        custom: Option<Box<dyn crate::lua_renderer::CustomFrameRenderer>>,
+    ) {
+        match &mut self.backend {
+            Backend::Cpu(cpu) => cpu.set_custom(custom),
+            #[cfg(feature = "gpu")]
+            Backend::Gpu(_) => {}
         }
     }
 
@@ -335,12 +403,14 @@ impl Renderer {
     /// должен быть отпущен. `false` — кадр пропущен, нужно запросить снова.
     pub fn present(&mut self) -> bool {
         match &mut self.backend {
+            #[cfg(feature = "gpu")]
             Backend::Gpu(gpu) => gpu.present(&self.scene),
             Backend::Cpu(cpu) => cpu.present(&self.scene),
         }
     }
 }
 
+#[cfg(feature = "gpu")]
 fn begin_pass<'a>(
     encoder: &'a mut wgpu::CommandEncoder,
     view: &wgpu::TextureView,
@@ -374,6 +444,7 @@ fn begin_pass<'a>(
     })
 }
 
+#[cfg(feature = "gpu")]
 fn configure(
     adapter: &wgpu::Adapter,
     surface: &wgpu::Surface<'_>,
@@ -394,6 +465,7 @@ fn configure(
     Ok(config)
 }
 
+#[cfg(feature = "gpu")]
 fn instance_buffer(device: &wgpu::Device, quads: usize) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("quads"),

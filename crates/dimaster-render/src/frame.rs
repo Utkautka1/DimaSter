@@ -21,13 +21,13 @@ pub(crate) const RISING: u32 = 1 << 28;
 /// Прямоугольник кадра в том виде, в каком его читает шейдер.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
-pub(crate) struct Quad {
-    pub(crate) position: [f32; 2],
-    pub(crate) size: [f32; 2],
+pub struct Quad {
+    pub position: [f32; 2],
+    pub size: [f32; 2],
     /// Левый верхний угол в атласе; отрицательный X — сплошная заливка.
-    pub(crate) uv: [f32; 2],
-    pub(crate) color: u32,
-    pub(crate) uv_size: [f32; 2],
+    pub uv: [f32; 2],
+    pub color: u32,
+    pub uv_size: [f32; 2],
 }
 
 impl Quad {

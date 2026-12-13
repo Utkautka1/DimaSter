@@ -3,3 +3,5 @@
 build-flatpak/
 /AGENTS.md
 AGENTS.md
+TODO.md
+implementation-notes.md

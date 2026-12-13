@@ -1,5 +1,12 @@
 # Что изменилось в DimaSter
 
+## Unreleased
+
+- **Независимый CPU-рендерер и опциональный GPU (`--features gpu`):** `wgpu` и `naga` вынесены под Cargo feature `gpu` и больше не попадают в стандартную CPU-сборку.
+- **Прямой вывод на X11 без `softbuffer`:** добавлен `x11::X11Surface` на базе системной библиотеки `libX11` (`XPutImage`); на Wayland используется прямой `wl_shm`.
+- **Lua-настройки рендера и пользовательские рендереры:** добавлены конфигурации `settings/renderer.lua`, `settings/render_pixels.lua`, `settings/render_glyphs.lua`, `settings/render_images.lua`, `settings/render_damage.lua` и безопасный интерфейс `FrameBuffer` / `CustomFrameRenderer` для `renderers/*.lua` (подробнее в [docs/lua/settings/renderer.md](docs/lua/settings/renderer.md)).
+- **Палитра команд `Super+Shift+P`:** добавлен пункт «Стандартный CPU-рендерер — сбросить Lua-настройки» (и «Переключиться на GPU-рендерер» только в сборках с `--features gpu`).
+
 ## 1.2.6 — 11 декабря 2026
 
 - Полная палитра открывается по `Super+Shift+P`; действие «Палитра команд» доступно в меню «Изменение биндов», где сочетание можно заменить, например, на `Shift+Shift`.

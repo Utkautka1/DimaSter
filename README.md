@@ -40,7 +40,7 @@ A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kit
 
 ## Features
 
-- **Two renderers**, chosen in Lua: CPU (default, low memory) and GPU (`wgpu`: Vulkan with OpenGL fallback). Works on Wayland and X11. See [Renderers](#renderers).
+- **Two renderers**, chosen in Lua: CPU (default, direct Wayland `wl_shm` / X11 `libX11` output without `wgpu` or `softbuffer`) and optional GPU (`--features gpu`, `wgpu`: Vulkan with OpenGL fallback). Custom Lua renderers (`renderers/*.lua`) can replace the CPU frame loop, with instant reset via `Super+Shift+P`. See [Renderers](#renderers) and [docs/lua/settings/renderer.md](docs/lua/settings/renderer.md).
 - **Custom Font Rasterizer & Shaping**: `rustybuzz` text shaping with ligatures, OpenType `features`, per-style font families (`bold`, `italic`, `bold_italic`), Nerd Font icon fitting, RTL (bidi), CJK, IME preedit, and **CBDT + COLR v0/v1 color emoji**.
 - **Full Keyboard & Input Support**:
   - Complete **Kitty Keyboard Protocol** (all 5 flags: disambiguate, event types, alternate keys, all keys, associated text).
@@ -64,18 +64,24 @@ A Linux terminal emulator written in Rust. Configured in **Lua 5.4**, with **Kit
 ## Renderers
 
 ```lua
--- ~/.config/dimaster/local.lua
-return { renderer = "gpu" }   -- default: "cpu"; restart the terminal
+-- ~/.config/dimaster/settings/renderer.lua (or local.lua)
+return {
+  renderer = {
+    active = "cpu", -- "cpu", "gpu" (with --features gpu), or "lua:<name>"
+    custom_renderer = nil,
+  },
+}
 ```
 
-| | `"cpu"` (default) | `"gpu"` |
+| | `"cpu"` (default) | `"gpu"` (`--features gpu`) |
 |---|---|---|
 | Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 32 MB | about 80 MB |
 | Vulkan / OpenGL driver | not loaded | loaded |
 | `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
-| Large screens and fast scrolling | more CPU time; only changed rows are redrawn | fastest |
+| Custom Lua renderers (`renderers/*.lua`) | supported, instant reset via `Super+Shift+P` | — |
+| Large screens and fast scrolling | incremental damage + scroll copy | fastest + WGSL shaders |
 
-Details (in Russian): [renderer](docs/lua/settings/behavior.md#рендер).
+Details (in Russian): [renderer settings & Lua renderer API](docs/lua/settings/renderer.md).
 
 ## Installation
 

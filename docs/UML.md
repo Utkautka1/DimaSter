@@ -90,7 +90,7 @@ classDiagram
     View *-- Held
     Held o-- Terminal
     Session ..> Signals
-    class Renderer { +new() +cpu() +resize() +prepare(term, fonts, view) +present() }
+    class Renderer { +cpu() +gpu() +has_gpu() +set_custom_renderer() +resize() +prepare(term, fonts, view) +present() }
     class Builder { +build(term, scroll) }
     class Atlas { +get(fonts, key) +clear() }
     class Pipeline { +upload(queue, upload) }

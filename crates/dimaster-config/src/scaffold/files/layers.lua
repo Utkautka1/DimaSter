@@ -7,7 +7,19 @@
 local layers = {}
 
 -- базовые настройки, по одному файлу на тему
-local SETTINGS = { "appearance", "font", "window", "effects", "behavior", "keys" }
+local SETTINGS = {
+  "appearance",
+  "font",
+  "window",
+  "effects",
+  "behavior",
+  "keys",
+  "renderer",
+  "render_pixels",
+  "render_glyphs",
+  "render_images",
+  "render_damage",
+}
 
 local function names(context)
   local list = {}

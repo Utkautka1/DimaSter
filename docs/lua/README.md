@@ -11,9 +11,10 @@
 | `settings/appearance.lua` | [Внешний вид](settings/appearance.md) |
 | `settings/font.lua` | [Шрифт](settings/font.md) |
 | `settings/window.lua` | [Окно](settings/window.md) |
+| `settings/renderer.lua`, `settings/render_*.lua`, `renderers/*.lua` | [Рендерер и пользовательские Lua-рендереры](settings/renderer.md) |
 | `settings/effects.lua` | [Анимации](settings/effects.md) |
 | `settings/behavior.lua` | [Поведение, умная оболочка, окружение](settings/behavior.md) |
-| ключ `renderer` | [Рендер процессором или видеокартой](settings/behavior.md#рендер) |
+| ключ `renderer` | [Рендер процессором или видеокартой](settings/renderer.md) |
 | ключ `native` | [Меню по Tab, история стрелками, сокращения, алиасы](settings/native.md) |
 | ключ `vim` | [Клавиши Vi-режима и перемещение по меню](settings/vim.md) |
 | ключ `project` | [Команды проекта и переход по папкам](settings/project.md) |
@@ -53,6 +54,12 @@
 | `settings/appearance.lua` | тема, отступы, курсор | да |
 | `settings/font.lua` | шрифт | да |
 | `settings/window.lua` | окно | да |
+| `settings/renderer.lua` | выбор рендерера (`cpu`/`gpu`/`lua:<имя>`), `fps_limit`, `smooth_scroll` | нет |
+| `settings/render_pixels.lua` | цветовой формат, альфа-смешивание и `opacity` | нет |
+| `settings/render_glyphs.lua` | сглаживание, лигатуры, цветные глифы и размер атласа | нет |
+| `settings/render_images.lua` | фильтрация картинок и порядок слоёв | нет |
+| `settings/render_damage.lua` | повреждённые полосы, перенос при прокрутке, кэш кадров | нет |
+| `renderers/*.lua` | пользовательские модули рендереров | нет |
 | `settings/effects.lua` | анимации | да |
 | `settings/behavior.lua` | история, shell, мышь, буфер, сессии | да |
 | `settings/keys.lua` | сочетания клавиш | да |

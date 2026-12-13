@@ -46,6 +46,8 @@ return {
 | `search` | поиск | Ctrl+Shift+F |
 | `vi_mode` | vi-режим | Ctrl+Shift+Space |
 | `command_palette` | полная палитра команд и настроек | Ctrl+Shift+P, Super+Shift+P |
+| `reset_default_cpu_renderer` | сбросить Lua-настройки рендера и вернуть стандартный CPU-рендерер | — |
+| `select_gpu_renderer` | переключиться на GPU-рендерер (только в сборках с `--features gpu`) | — |
 | `new_window` | новое окно в том же каталоге | Ctrl+Shift+N |
 | `toggle_fullscreen` | полный экран | Ctrl+Enter |
 | `reload_config` | перечитать настройки | Ctrl+Shift+, |

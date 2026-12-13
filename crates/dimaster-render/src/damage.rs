@@ -14,22 +14,28 @@ use crate::scene::Scene;
 
 /// Полоса пикселей и хэш всего, что в неё попадает.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Band {
-    pub(crate) lines: Range<usize>,
+pub struct Band {
+    pub lines: Range<usize>,
     hash: u64,
+}
+
+impl Band {
+    pub fn new(lines: Range<usize>, hash: u64) -> Self {
+        Self { lines, hash }
+    }
 }
 
 /// Сначала копии по порядку, затем рисование.
 #[derive(Debug, Default, PartialEq)]
-pub(crate) struct Plan {
+pub struct Plan {
     /// Откуда (первая строка) и куда.
-    pub(crate) copies: Vec<(usize, Range<usize>)>,
-    pub(crate) paint: Vec<Range<usize>>,
+    pub copies: Vec<(usize, Range<usize>)>,
+    pub paint: Vec<Range<usize>>,
 }
 
 /// Полосы последних показанных кадров, новые впереди.
 #[derive(Default)]
-pub(crate) struct Damage(VecDeque<Vec<Band>>);
+pub struct Damage(VecDeque<Vec<Band>>);
 
 fn same(a: &Band, b: &Band) -> bool {
     a.hash == b.hash && a.lines.len() == b.lines.len()
@@ -82,7 +88,7 @@ impl Damage {
     }
 
     /// Как получить кадр `next` в буфере возрастом `age`.
-    pub(crate) fn plan(&self, next: &[Band], age: usize) -> Plan {
+    pub fn plan(&self, next: &[Band], age: usize) -> Plan {
         match age.checked_sub(1).and_then(|back| self.0.get(back)) {
             Some(old) if old.len() == next.len() => plan(old, next),
             _ => Plan {
@@ -92,7 +98,7 @@ impl Damage {
         }
     }
 
-    pub(crate) fn remember(&mut self, bands: Vec<Band>) {
+    pub fn remember(&mut self, bands: Vec<Band>) {
         self.0.push_front(bands);
         // буфер старше истории перерисовывается целиком
         self.0.truncate(dimaster_limits::CPU_FRAME_HISTORY.size());

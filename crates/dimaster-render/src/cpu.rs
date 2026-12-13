@@ -5,42 +5,24 @@
 //! Vulkan в этом режиме не инициализируется вовсе, поэтому драйвер и `libLLVM`
 //! в процесс не загружаются.
 
-use std::num::NonZeroU32;
-use wgpu::rwh::{HasDisplayHandle, HasWindowHandle};
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 use crate::atlas::{Upload, atlas_size};
 use crate::damage::{self, Damage};
-use crate::gpu::{RenderError, fail};
-use crate::raster::{Canvas, Texture, premultiplied};
+use crate::gpu::RenderError;
+use crate::lua_renderer::{CustomFrameRenderer, FrameBuffer, SceneQuad};
+use crate::raster::{Canvas, Texture, premultiplied_with};
 use crate::scene::Scene;
 use crate::wayland::Shm;
+use crate::x11::X11Surface;
 
-// softbuffer параметризован типами окна — прячем их за трейтом
 trait Target {
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool;
 }
 
-impl<D: HasDisplayHandle, W: HasWindowHandle> Target for softbuffer::Surface<D, W> {
+impl<D: HasDisplayHandle, W: HasWindowHandle> Target for X11Surface<D, W> {
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool {
-        let (Some(w), Some(h)) = (NonZeroU32::new(size.0), NonZeroU32::new(size.1)) else {
-            return true;
-        };
-        if self.resize(w, h).is_err() {
-            return false;
-        }
-        let Ok(mut buffer) = self.buffer_mut() else {
-            return false;
-        };
-        let age = usize::from(buffer.age());
-        let (width, height) = (size.0 as usize, size.1 as usize);
-        let canvas = Canvas {
-            pixels: &mut buffer,
-            width,
-            height,
-            clip: 0..height,
-        };
-        paint(canvas, age);
-        buffer.present().is_ok()
+        X11Surface::draw(self, size, paint)
     }
 }
 
@@ -58,16 +40,16 @@ where
     if let Some(shm) = Shm::new(display.clone(), window.clone()) {
         return Ok(Box::new(shm));
     }
-    let context = softbuffer::Context::new(display).map_err(fail)?;
-    let surface = softbuffer::Surface::new(&context, window).map_err(fail)?;
-    Ok(Box::new(surface))
+    Ok(Box::new(X11Surface::new(display, window)?))
 }
 
 /// Поверхность окна и копия атласа глифов.
 pub(crate) struct Cpu {
     target: Box<dyn Target>,
     atlas: Vec<u8>,
+    atlas_side: usize,
     damage: Damage,
+    custom: Option<Box<dyn CustomFrameRenderer>>,
     pub(crate) size: (u32, u32),
 }
 
@@ -81,9 +63,16 @@ impl Cpu {
         Ok(Self {
             target: target(display, window)?,
             atlas: vec![0; side * side * 4],
+            atlas_side: side,
             damage: Damage::default(),
+            custom: None,
             size,
         })
+    }
+
+    pub(crate) fn set_custom(&mut self, custom: Option<Box<dyn CustomFrameRenderer>>) {
+        self.custom = custom;
+        self.damage = Damage::default();
     }
 
     pub(crate) fn upload(&mut self, upload: &Upload) {
@@ -104,7 +93,7 @@ impl Cpu {
     }
 
     pub(crate) fn present(&mut self, scene: &Scene) -> bool {
-        let side = atlas_size() as usize;
+        let side = self.atlas_side;
         let atlas = Texture {
             data: &self.atlas,
             width: side,
@@ -113,16 +102,80 @@ impl Cpu {
         let height = self.size.1 as usize;
         let next = damage::bands(scene, height);
         let history = &self.damage;
-        let background = premultiplied(scene.background, scene.look.opacity);
+        let background = if scene.look.opaque_xrgb {
+            0xff00_0000 | (scene.background & 0x00ff_ffff)
+        } else {
+            premultiplied_with(
+                scene.background,
+                scene.look.opacity,
+                scene.look.premultiplied_alpha,
+            )
+        };
+        let mut custom_failed = false;
+        let custom = &mut self.custom;
         let shown = self.target.draw(self.size, &mut |mut canvas, age| {
-            let plan = history.plan(&next, age);
-            shift(&mut canvas, &plan.copies);
-            for lines in plan.paint {
-                canvas.clip = lines;
+            if let Some(renderer) = custom.as_mut() {
+                let mut fb = FrameBuffer::new(
+                    Canvas {
+                        pixels: canvas.pixels,
+                        width: canvas.width,
+                        height: canvas.height,
+                        clip: canvas.clip.clone(),
+                    },
+                    atlas,
+                    &scene.quads,
+                    &scene.overlay,
+                    &scene.images.quads,
+                    scene.wallpaper,
+                    scene.look.antialiasing,
+                    scene.look.color_glyphs,
+                    scene.look.image_nearest,
+                );
+                let quads: Vec<SceneQuad> = scene
+                    .quads
+                    .iter()
+                    .map(|q| SceneQuad {
+                        x: q.position[0],
+                        y: q.position[1],
+                        w: q.size[0],
+                        h: q.size[1],
+                        color: q.color,
+                        is_solid: q.uv[0] < 0.0,
+                    })
+                    .collect();
+                match renderer.render(&mut fb, background, &quads) {
+                    Ok(()) => return,
+                    Err(e) => {
+                        log::error!(
+                            "Ошибка пользовательского рендерера '{}': {e}; возврат к стандартному CPU",
+                            renderer.name()
+                        );
+                        custom_failed = true;
+                        canvas.clip = 0..height;
+                        paint(&mut canvas, scene, atlas, background);
+                        return;
+                    }
+                }
+            }
+            if scene.look.damage_enabled {
+                let plan = history.plan(&next, age);
+                if scene.look.scroll_copy {
+                    shift(&mut canvas, &plan.copies);
+                }
+                for lines in plan.paint {
+                    canvas.clip = lines;
+                    paint(&mut canvas, scene, atlas, background);
+                }
+            } else {
+                canvas.clip = 0..height;
                 paint(&mut canvas, scene, atlas, background);
             }
         });
-        if shown {
+        if custom_failed {
+            self.custom = None;
+            self.damage = Damage::default();
+        }
+        if shown && scene.look.frame_cache {
             self.damage.remember(next);
         } else {
             self.damage.forget();
@@ -143,17 +196,30 @@ fn shift(canvas: &mut Canvas<'_>, copies: &[(usize, std::ops::Range<usize>)]) {
 // порядок слоёв как в GPU: обои, текст, картинки программ, панели
 fn paint(canvas: &mut Canvas<'_>, scene: &Scene, atlas: Texture<'_>, background: u32) {
     canvas.clear(background);
-    images(canvas, scene, 0..scene.wallpaper);
-    let quads = scene.quads.iter();
-    quads.for_each(|quad| canvas.quad(quad, atlas));
-    images(canvas, scene, scene.wallpaper..scene.images.quads.len());
+    let aa = scene.look.antialiasing;
+    let cg = scene.look.color_glyphs;
+    if scene.look.images_over_text {
+        scene
+            .quads
+            .iter()
+            .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
+        images(canvas, scene, 0..scene.images.quads.len());
+    } else {
+        images(canvas, scene, 0..scene.wallpaper);
+        scene
+            .quads
+            .iter()
+            .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
+        images(canvas, scene, scene.wallpaper..scene.images.quads.len());
+    }
     scene
         .overlay
         .iter()
-        .for_each(|quad| canvas.quad(quad, atlas));
+        .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
 }
 
 fn images(canvas: &mut Canvas<'_>, scene: &Scene, which: std::ops::Range<usize>) {
+    let nearest = scene.look.image_nearest;
     for image in &scene.images.quads[which] {
         let (width, height) = image.picture.dimensions();
         image.picture.with_frame(image.frame, |data| {
@@ -163,7 +229,7 @@ fn images(canvas: &mut Canvas<'_>, scene: &Scene, which: std::ops::Range<usize>)
                     width,
                     height,
                 };
-                canvas.image(&image.quad, source);
+                canvas.image_filtered(&image.quad, source, nearest);
             }
         });
     }

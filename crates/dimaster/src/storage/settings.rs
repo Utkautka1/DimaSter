@@ -103,7 +103,10 @@ pub(crate) fn fonts(config: &Config, scale: f64) -> Result<FontSystem, FontError
     let size = font_pixels(config.font_size, scale);
     let mut fonts =
         FontSystem::with_settings(config.font_family.as_deref(), size, &config.font_dirs)?;
-    fonts.set_style(config.line_height, config.ligatures);
+    fonts.set_style(
+        config.line_height,
+        config.ligatures && config.renderer.glyphs.ligatures,
+    );
     fonts.set_features(&config.font_features);
     fonts.set_style_families(config.font_styles.clone());
     Ok(fonts)
@@ -147,7 +150,18 @@ pub(crate) fn appearance(config: &Config, cell_height: u32) -> Appearance {
         padding: config.padding,
         rtl: config.rtl,
         minimum_contrast: config.minimum_contrast,
-        opacity: config.window.opacity,
+        opacity: config.window.opacity * config.renderer.pixels.opacity,
+        damage_enabled: config.renderer.damage.enabled,
+        scroll_copy: config.renderer.damage.scroll_copy,
+        smooth_scroll: config.renderer.smooth_scroll,
+        fps_limit: config.renderer.fps_limit,
+        antialiasing: config.renderer.glyphs.antialiasing,
+        premultiplied_alpha: config.renderer.pixels.premultiplied_alpha,
+        image_nearest: config.renderer.images.filtering == "nearest",
+        images_over_text: config.renderer.images.layer_order == "over_text",
+        ligatures: config.renderer.glyphs.ligatures,
+        color_glyphs: config.renderer.glyphs.color_glyphs,
+        atlas_size: config.renderer.glyphs.atlas_size,
         top: title_height(config, cell_height),
         wallpaper: None,
         palette: Default::default(),

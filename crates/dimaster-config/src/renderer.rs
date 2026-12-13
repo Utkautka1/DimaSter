@@ -1,0 +1,118 @@
+//! Настройки рендера, управляемые через Lua (`settings/renderer.lua` и `settings/render_*.lua`).
+
+/// Общие настройки активного рендерера.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RendererConfig {
+    /// Активный режим: `"cpu"`, `"gpu"` или `"lua:<имя>"`.
+    pub active: String,
+    /// Имя пользовательского Lua-модуля из `renderers/<name>.lua`.
+    pub custom_renderer: Option<String>,
+    /// Ограничение частоты кадров (0 — без ограничения).
+    pub fps_limit: u32,
+    /// Плавная прокрутка.
+    pub smooth_scroll: bool,
+    /// Параметры пикселей и смешивания (`settings/render_pixels.lua`).
+    pub pixels: RenderPixelsConfig,
+    /// Параметры глифов и атласа (`settings/render_glyphs.lua`).
+    pub glyphs: RenderGlyphsConfig,
+    /// Параметры картинок (`settings/render_images.lua`).
+    pub images: RenderImagesConfig,
+    /// Параметры повреждённых областей и кэша (`settings/render_damage.lua`).
+    pub damage: RenderDamageConfig,
+}
+
+impl Default for RendererConfig {
+    fn default() -> Self {
+        Self {
+            active: "cpu".to_owned(),
+            custom_renderer: None,
+            fps_limit: 0,
+            smooth_scroll: true,
+            pixels: RenderPixelsConfig::default(),
+            glyphs: RenderGlyphsConfig::default(),
+            images: RenderImagesConfig::default(),
+            damage: RenderDamageConfig::default(),
+        }
+    }
+}
+
+impl RendererConfig {
+    /// Сбрасывает все переопределения и возвращает стандартный CPU-рендерер.
+    pub fn reset_to_default_cpu(&mut self) {
+        *self = Self::default();
+    }
+}
+
+/// Параметры пикселей, альфа-смешивания и цветового формата (`settings/render_pixels.lua`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RenderPixelsConfig {
+    pub alpha_mode: String,
+    pub color_format: String,
+    pub premultiplied_alpha: bool,
+    pub opacity: f32,
+}
+
+impl Default for RenderPixelsConfig {
+    fn default() -> Self {
+        Self {
+            alpha_mode: "premultiplied".to_owned(),
+            color_format: "argb8888".to_owned(),
+            premultiplied_alpha: true,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// Параметры шрифта, сглаживания и атласа глифов (`settings/render_glyphs.lua`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderGlyphsConfig {
+    pub antialiasing: bool,
+    pub ligatures: bool,
+    pub color_glyphs: bool,
+    pub atlas_size: u32,
+}
+
+impl Default for RenderGlyphsConfig {
+    fn default() -> Self {
+        Self {
+            antialiasing: true,
+            ligatures: true,
+            color_glyphs: true,
+            atlas_size: 2048,
+        }
+    }
+}
+
+/// Параметры фильтрации и порядка слоёв изображений (`settings/render_images.lua`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderImagesConfig {
+    pub filtering: String,
+    pub layer_order: String,
+}
+
+impl Default for RenderImagesConfig {
+    fn default() -> Self {
+        Self {
+            filtering: "linear".to_owned(),
+            layer_order: "under_text".to_owned(),
+        }
+    }
+}
+
+/// Параметры повреждённых областей, прокрутки и кэша (`settings/render_damage.lua`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderDamageConfig {
+    pub enabled: bool,
+    pub scroll_copy: bool,
+    pub frame_cache: bool,
+}
+
+impl Default for RenderDamageConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            scroll_copy: true,
+            frame_cache: true,
+        }
+    }
+}

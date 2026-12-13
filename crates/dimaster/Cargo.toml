@@ -7,6 +7,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+gpu = ["dimaster-render/gpu", "dep:pollster"]
+
 [dependencies]
 dimaster-limits.workspace = true
 libc.workspace = true
@@ -23,7 +27,7 @@ dimaster-access.workspace = true
 accesskit_winit = "0.34"
 winit.workspace = true
 arboard.workspace = true
-pollster.workspace = true
+pollster = { workspace = true, optional = true }
 log.workspace = true
 env_logger.workspace = true
 dimaster-config.workspace = true

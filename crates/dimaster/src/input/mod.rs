@@ -397,6 +397,43 @@ impl View {
             Action::Search => self.open_search(),
             Action::ViMode => self.open_vi(),
             Action::CommandPalette => self.open_palette(),
+            Action::ResetDefaultCpuRenderer => {
+                self.config.renderer.reset_to_default_cpu();
+                self.config.cpu_render = true;
+                if self.renderer.is_gpu() {
+                    let sz = self.window.inner_size();
+                    if let Ok(cpu) = dimaster_render::Renderer::cpu(
+                        self.window.clone(),
+                        self.window.clone(),
+                        (sz.width, sz.height),
+                    ) {
+                        self.renderer = cpu;
+                    }
+                }
+                self.renderer.set_custom_renderer(None);
+                self.window.request_redraw();
+                log::info!("Сброс на стандартный CPU-рендерер выполнен из палитры команд");
+            }
+            Action::SelectGpuRenderer => {
+                #[cfg(feature = "gpu")]
+                if !self.renderer.is_gpu() {
+                    let sz = self.window.inner_size();
+                    match dimaster_render::Renderer::gpu(
+                        self.window.clone(),
+                        self.window.clone(),
+                        (sz.width, sz.height),
+                    ) {
+                        Ok(gpu) => {
+                            self.renderer = gpu;
+                            self.config.renderer.active = "gpu".to_owned();
+                            self.config.cpu_render = false;
+                            self.window.request_redraw();
+                            log::info!("Переключено на GPU-рендерер из палитры команд");
+                        }
+                        Err(e) => log::error!("Не удалось переключиться на GPU: {e}"),
+                    }
+                }
+            }
             Action::Plugin(name) => self.run_plugin(&name),
             Action::Send(text) => self.type_bytes(text.into_bytes()),
             Action::ToggleFullscreen => self.toggle_fullscreen(),

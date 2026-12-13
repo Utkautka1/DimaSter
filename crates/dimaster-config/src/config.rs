@@ -88,6 +88,8 @@ pub struct Config {
     pub cursor_look: CursorLook,
     /// Рисовать процессором вместо видеокарты; действует после перезапуска.
     pub cpu_render: bool,
+    /// Настройки рендерера из Lua (`settings/renderer.lua`, `settings/render_*.lua`).
+    pub renderer: crate::RendererConfig,
     // строк истории
     pub scrollback: usize,
     /// Команда вместо `$SHELL`.
@@ -174,6 +176,7 @@ impl Default for Config {
             cursor: CursorStyle::Bar,
             cursor_look: CursorLook::default(),
             cpu_render: true,
+            renderer: crate::RendererConfig::default(),
             scrollback: 10_000,
             shell: Vec::new(),
             images_scroll: true,
