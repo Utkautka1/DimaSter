@@ -143,7 +143,7 @@ pub static VIM_FIND_REPEAT_MAX: Limit = Limit::new(
 pub static GLYPH_ATLAS_PX: Limit = Limit::new(
     "glyph_atlas_px",
     [1024, 512, 8192],
-    "сторона атласа глифов в пикселях, меняется после перезапуска",
+    "устаревший предел; сейчас не управляет активным атласом глифов",
 );
 
 pub static CPU_FRAME_HISTORY: Limit = Limit::new(

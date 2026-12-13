@@ -75,13 +75,15 @@ return {
 
 | | `"cpu"` (default) | `"gpu"` (`--features gpu`) |
 |---|---|---|
-| Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 33 MB | about 80 MB |
+| Memory (release binary, one 788x898 window; RSS / PSS) | 34.0 / 24.0 MB idle; 36.2 / 26.3 MB peak after 250,000 output lines | not measured in this run |
 | Vulkan / OpenGL driver | not loaded | loaded |
 | `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
 | Custom Lua renderers (`renderers/*.lua`) | supported, instant reset via `Super+Shift+P` | — |
 | Large screens and fast scrolling | incremental damage + scroll copy | fastest + WGSL shaders |
 
 Details (in Russian): [renderer settings & Lua renderer API](docs/lua/settings/renderer.md).
+
+CPU memory was sampled from `/proc/<pid>/smaps_rollup` on one AMD laptop: 100 idle samples over 10 seconds, then 25 ms sampling during a 250,000-line output workload. GPU memory was not remeasured for this release, so no current CPU/GPU memory comparison is claimed.
 
 The CPU renderer uses an in-tree rasterizer and presents frames through native Wayland/X11 APIs. It does not link the CPU path to `wgpu`, `naga`, `softbuffer`, `wayland-client`, or `winit`; the application still uses system libraries for windowing, fonts, accessibility, and input. `--features gpu` adds the optional `wgpu` renderer. Full-surface CPU work scales with the damaged pixel area, so 4K resize and full-screen scrolling need separate measurements. Renderer settings and custom CPU renderers are documented in the guide above. The release changelog records raster benchmark samples and their limits.
 
