@@ -1,22 +1,27 @@
 //! Упаковка глифов в одну текстуру «полками».
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use dimaster_font::{Bitmap, FontSystem, GlyphId};
 
-static ATLAS_SIZE: OnceLock<u32> = OnceLock::new();
+static ATLAS_SIZE: AtomicU32 = AtomicU32::new(0);
 
-/// Задаёт размер атласа глифов до первой инициализации рендерера.
+/// Задаёт или обновляет размер стороны атласа глифов (в пикселях).
 pub fn init_atlas_size(px: u32) {
-    let _ = ATLAS_SIZE.set(px.clamp(256, 8192));
+    ATLAS_SIZE.store(px.clamp(256, 8192), Ordering::Relaxed);
 }
 
-/// Сторона квадратной текстуры атласа в пикселях. Читается один раз: текстура
-/// и раскладка глифов не должны разойтись после перечитывания настроек.
+/// Сторона квадратной текстуры атласа в пикселях.
 pub(crate) fn atlas_size() -> u32 {
-    // 2048 есть у любого адаптера; больше — по желанию пользователя
-    *ATLAS_SIZE.get_or_init(|| dimaster_limits::GLYPH_ATLAS_PX.u32())
+    let val = ATLAS_SIZE.load(Ordering::Relaxed);
+    if val == 0 {
+        let def = dimaster_limits::GLYPH_ATLAS_PX.u32();
+        ATLAS_SIZE.store(def, Ordering::Relaxed);
+        def
+    } else {
+        val
+    }
 }
 
 /// Где лежит глиф и как его сдвинуть относительно ячейки.

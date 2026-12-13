@@ -198,7 +198,7 @@ fn bench_full_frame_raster(c: &mut Criterion) {
         width: 256,
         height: 256,
     };
-    let bg_quads: Vec<Quad> = (0..3600)
+    let bg_quads: Vec<Quad> = (0..7200)
         .map(|i| Quad {
             position: [((i % 160) * 12) as f32, ((i / 160) * 24) as f32],
             size: [12.0, 24.0],
@@ -207,7 +207,7 @@ fn bench_full_frame_raster(c: &mut Criterion) {
             uv_size: [0.0, 0.0],
         })
         .collect();
-    let glyph_quads: Vec<Quad> = (0..3600)
+    let glyph_quads: Vec<Quad> = (0..7200)
         .map(|i| Quad {
             position: [((i % 160) * 12) as f32, ((i / 160) * 24) as f32],
             size: [10.0, 20.0],

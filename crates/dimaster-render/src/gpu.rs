@@ -318,6 +318,17 @@ impl Renderer {
     }
 
     pub fn set_appearance(&mut self, look: Appearance) {
+        let next_side = look.atlas_size.clamp(256, 8192) as usize;
+        crate::atlas::init_atlas_size(next_side as u32);
+        match &mut self.backend {
+            Backend::Cpu(cpu) => {
+                if cpu.ensure_atlas_size(next_side) {
+                    self.scene.atlas.clear();
+                }
+            }
+            #[cfg(feature = "gpu")]
+            Backend::Gpu(_) => {}
+        }
         self.scene.look = look;
     }
 

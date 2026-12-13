@@ -75,7 +75,8 @@ pub(crate) struct View {
     // когда программа включила синхронизированный вывод
     sync_since: Option<Instant>,
     // когда показать следующий кадр анимации
-    animate_at: Option<Instant>,
+    pub(crate) animate_at: Option<Instant>,
+    pub(crate) last_draw: Option<Instant>,
     pub(crate) clipboard: Clipboard,
     pub(crate) notice: Notice,
     pub(crate) selecting: Selecting,
@@ -180,6 +181,7 @@ impl View {
             pointer: Pointer::default(),
             sync_since: None,
             animate_at: None,
+            last_draw: None,
             clipboard: Clipboard::new(),
             notice: Notice::default(),
             selecting: Selecting::default(),
@@ -391,9 +393,11 @@ impl View {
             .assist
             .glow_since
             .map(|_| now + dimaster_limits::REDRAW_WAIT_MS.millis());
+        let mut effects = self.config.effects;
+        effects.smooth_scroll &= self.config.renderer.smooth_scroll;
         let motion = self
             .animator
-            .next_frame(self.config.effects, self.focused, now);
+            .next_frame(effects, self.focused, now);
         // кадр, который погасит вспышку звонка
         let flash = self
             .ringer
@@ -482,7 +486,7 @@ impl View {
         self.scroll = self.scroll.saturating_add_signed(lines).min(max);
         let height = self.fonts.metrics().cell_height as f32;
         let moved = self.scroll as f32 - old as f32;
-        if self.config.effects.smooth_scroll {
+        if self.config.effects.smooth_scroll && self.config.renderer.smooth_scroll {
             self.animator.scroll(
                 -moved * height,
                 height * dimaster_limits::SMOOTH_SCROLL_ROWS.get() as f32,

@@ -156,7 +156,10 @@ pub(crate) fn appearance(config: &Config, cell_height: u32) -> Appearance {
         smooth_scroll: config.renderer.smooth_scroll,
         fps_limit: config.renderer.fps_limit,
         antialiasing: config.renderer.glyphs.antialiasing,
-        premultiplied_alpha: config.renderer.pixels.premultiplied_alpha,
+        premultiplied_alpha: config.renderer.pixels.premultiplied_alpha
+            && config.renderer.pixels.alpha_mode != "straight",
+        opaque_xrgb: config.renderer.pixels.color_format == "xrgb8888",
+        frame_cache: config.renderer.damage.frame_cache,
         image_nearest: config.renderer.images.filtering == "nearest",
         images_over_text: config.renderer.images.layer_order == "over_text",
         ligatures: config.renderer.glyphs.ligatures,

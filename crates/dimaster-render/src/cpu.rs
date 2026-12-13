@@ -75,8 +75,19 @@ impl Cpu {
         self.damage = Damage::default();
     }
 
+    pub(crate) fn ensure_atlas_size(&mut self, side: usize) -> bool {
+        if self.atlas_side == side {
+            return false;
+        }
+        self.atlas_side = side;
+        self.atlas.resize(side * side * 4, 0);
+        self.atlas.fill(0);
+        self.damage.forget();
+        true
+    }
+
     pub(crate) fn upload(&mut self, upload: &Upload) {
-        let (slot, side) = (upload.slot, atlas_size() as usize);
+        let (slot, side) = (upload.slot, self.atlas_side);
         let row = slot.width as usize * 4;
         for (line, source) in upload.data.chunks_exact(row.max(1)).enumerate() {
             let at = ((slot.y as usize + line) * side + slot.x as usize) * 4;
