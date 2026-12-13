@@ -2,10 +2,9 @@
 
 use std::time::{Duration, Instant};
 
+use crate::platform::{Key, KeyEvent};
 use dimaster_config::Action;
 use dimaster_i18n::tr;
-use winit::event::KeyEvent;
-use winit::keyboard::Key;
 
 use crate::app::view::View;
 use crate::input::binds;

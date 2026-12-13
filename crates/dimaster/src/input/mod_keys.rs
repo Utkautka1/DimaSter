@@ -2,9 +2,8 @@
 
 use std::time::{Duration, Instant};
 
+use crate::platform::{Key, KeyEvent, NamedKey, PhysicalKey};
 use dimaster_config::{Binding, Chord, Mods};
-use winit::event::KeyEvent;
-use winit::keyboard::{Key, NamedKey, PhysicalKey};
 
 use crate::app::view::View;
 use crate::input::binds;
@@ -431,7 +430,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use winit::keyboard::KeyCode;
+    use crate::platform::KeyCode;
 
     const WIN: Duration = Duration::from_millis(350);
 

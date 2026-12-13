@@ -1,36 +1,61 @@
-//! Связь окна с экранными дикторами: публикует содержимое терминала.
-//!
-//! Адаптер просит дерево, только когда диктор запущен (Orca и подобные), —
-//! иначе `update_if_active` не вызывает сборку и накладных расходов нет.
-//! Дерево обновляется после вывода shell и при прокрутке истории, а не на
-//! каждом кадре анимации: курсор мигает десятки раз в секунду, диктору это не
-//! нужно.
+//! Связь окна с экранными дикторами: публикует содержимое терминала через `accesskit_unix`.
 
-use accesskit_winit::Adapter;
+use accesskit::{ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, TreeUpdate};
+use accesskit_unix::Adapter;
 use dimaster_access::{Snapshot, tree};
 use dimaster_i18n::tr;
-use winit::event::WindowEvent;
-use winit::window::Window;
 
+use crate::app::Wake;
 use crate::app::view::View;
+use crate::platform::{EventLoopProxy, Window, WindowEvent};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AccessEvent {
+    InitialTreeRequested,
+}
+
+struct Activation {
+    proxy: EventLoopProxy<Wake>,
+}
+
+impl ActivationHandler for Activation {
+    fn request_initial_tree(&mut self) -> Option<TreeUpdate> {
+        let _ = self
+            .proxy
+            .send_event(Wake::Access(AccessEvent::InitialTreeRequested));
+        None
+    }
+}
+
+struct Actions;
+impl ActionHandler for Actions {
+    fn do_action(&mut self, _request: ActionRequest) {}
+}
+
+struct Deactivation;
+impl DeactivationHandler for Deactivation {
+    fn deactivate_accessibility(&mut self) {}
+}
 
 /// Адаптер окна и то, что диктору уже сообщено.
 pub(crate) struct Access {
     adapter: Adapter,
-    // на какой отметке истории построено последнее дерево
     published_scroll: usize,
 }
 
 impl Access {
-    pub(crate) fn new(adapter: Adapter) -> Self {
+    pub(crate) fn with_proxy(proxy: EventLoopProxy<Wake>) -> Self {
+        let adapter = Adapter::new(Activation { proxy }, Actions, Deactivation);
         Self {
             adapter,
             published_scroll: 0,
         }
     }
 
-    pub(crate) fn process(&mut self, window: &Window, event: &WindowEvent) {
-        self.adapter.process_event(window, event);
+    pub(crate) fn process(&mut self, _window: &Window, event: &WindowEvent) {
+        if let WindowEvent::Focused(focused) = *event {
+            self.adapter.update_window_focus_state(focused);
+        }
     }
 }
 
@@ -46,7 +71,6 @@ impl View {
             title: "DimaSter".to_owned(),
             label: tr("Терминал").to_owned(),
             rows,
-            // в истории курсора нет: диктору он указывает на начало экрана
             cursor: if self.scroll == 0 {
                 (cursor.row, cursor.col)
             } else {
@@ -87,10 +111,8 @@ impl View {
     }
 
     /// Диктор запустился или просит действие.
-    pub(crate) fn access_event(&mut self, event: &accesskit_winit::Event) {
-        // действия диктора (фокус, прокрутка) терминалу не нужны: он целиком
-        // управляется с клавиатуры, поэтому достаточно отдать дерево
-        if event.window_event == accesskit_winit::WindowEvent::InitialTreeRequested {
+    pub(crate) fn access_event(&mut self, event: &AccessEvent) {
+        if *event == AccessEvent::InitialTreeRequested {
             self.publish_access();
         }
     }

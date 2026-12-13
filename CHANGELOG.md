@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- **Независимый CPU-рендерер и опциональный GPU (`--features gpu`):** `wgpu` и `naga` вынесены под Cargo feature `gpu` и больше не попадают в стандартную CPU-сборку.
-- **Прямой вывод на X11 без `softbuffer`:** добавлен `x11::X11Surface` на базе системной библиотеки `libX11` (`XPutImage`); на Wayland используется прямой `wl_shm`.
-- **Lua-настройки рендера и пользовательские рендереры:** добавлены конфигурации `settings/renderer.lua`, `settings/render_pixels.lua`, `settings/render_glyphs.lua`, `settings/render_images.lua`, `settings/render_damage.lua` и безопасный интерфейс `FrameBuffer` / `CustomFrameRenderer` для `renderers/*.lua` (подробнее в [docs/lua/settings/renderer.md](docs/lua/settings/renderer.md)).
-- **Палитра команд `Super+Shift+P`:** добавлен пункт «Стандартный CPU-рендерер — сбросить Lua-настройки» (и «Переключиться на GPU-рендерер» только в сборках с `--features gpu`).
+- **Независимый CPU-рендерер и нативная оконная обвязка (`--features gpu` для видеокарты):** `wgpu` и `naga` вынесены под Cargo feature `gpu` и не попадают в CPU-сборку; `winit`, `accesskit_winit`, `sctk-adwaita`, `tiny-skia` и `svgtypes` полностью удалены из `dimaster`. Оконный цикл, события и ввод реализованы напрямую через Wayland `xdg-shell`, `libX11`, `libxkbcommon` и `accesskit_unix`, а SVG-иконки кнопок — собственным парсером и растеризатором (`ui/icons.rs`).
+- **Прямой вывод на X11 и Wayland без `softbuffer`, `wayland-client`, `memmap2`, `rustix`:** добавлен `x11::X11Surface` на базе `libX11` (`XGetWindowAttributes`, `XCreateGC`, `XPutImage`); на Wayland используется прямой `wl_shm` через `libc::memfd_create`/`mmap` и `libwayland-client` FFI.
+- **Горячая смена `atlas_size` в CPU и GPU:** `Pipeline::ensure_atlas_size` пересоздаёт GPU-текстуру и bind group и сбрасывает кэш слотов, а `Pipeline::upload` проверяет границы текстуры.
+- **Lua-настройки рендера и пользовательские рендереры:** добавлены конфигурации `settings/renderer.lua`, `settings/render_pixels.lua`, `settings/render_glyphs.lua`, `settings/render_images.lua`, `settings/render_damage.lua` (включая `fps_limit`, `frame_cache`, `color_format`, `alpha_mode`, `smooth_scroll`, `image_nearest`, `antialiasing`, `color_glyphs`, `ligatures`, `atlas_size`) и безопасный интерфейс `FrameBuffer` / `CustomFrameRenderer` для `renderers/*.lua` (подробнее в [docs/lua/settings/renderer.md](docs/lua/settings/renderer.md)).
+- **Палитра команд `Super+Shift+P`:** добавлен пункт «Стандартный CPU-рендерер — сбросить Lua-настройки» (и «Переключиться на GPU-рендерер» только в сборках с `--features gpu` с переключением бэкенда в рантайме).
 
 ## 1.2.6 — 11 декабря 2026
 
@@ -18,7 +19,7 @@
 
 ## 1.2.4 — 6 декабря 2026
 
-- **Чистая раскладка `~/.config/dimaster/`:** `dimaster --setup` по умолчанию создаёт только минимальный стартовый набор (`init.lua`, `local.lua`, `lib/`, `settings/*`), флаг `--setup --full` разворачивает остальные шаблоны, файлы утилит и оформления перенесены в `settings/` (`ui.lua`, `binds.lua`), `ui/` (`statusbar.lua`, `draw.lua`, `starship.toml`) и `tools/` (`fetch.lua`, `view.lua`, `docker.lua`, `top.lua`, `tools.lua`) с фоллбэком на прежний корень, а [`migrate`](crates/dimaster-config/src/migrate.rs) переносит старые `*.bak*` в `backups/legacy/` и раскладывает корневые файлы при запуске.
+- **Чистая раскладка `~/.config/dimaster/`:** `dimaster --setup` по умолчанию создаёт только минимальный стартовый набор (`init.lua`, `local.lua`, `lib/`, `settings/*`), флаг `--setup --full` разворачивает остальные шаблоны, файлы утилит и оформления перенесены в `settings/` (`ui.lua`, `binds.lua`), `ui/` (`statusbar.lua`, `draw.lua`, `starship.toml`) и `tools/` (`fetch.lua`, `view.lua`, `docker.lua`, `top.lua`, `tools.lua`) с фоллбэком на прежний корень, а [`migrate`](crates/dimaster-config/src/settings/migrate.rs) переносит старые `*.bak*` в `backups/legacy/` и раскладывает корневые файлы при запуске.
 
 ## 1.2.3 — 6 декабря 2026
 

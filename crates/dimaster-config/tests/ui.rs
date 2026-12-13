@@ -2,7 +2,7 @@
 
 use dimaster_config::{Anchor, Config, WindowButton, parse};
 
-const EXAMPLE: &str = include_str!("../src/scaffold/files/ui.lua");
+const EXAMPLE: &str = include_str!("../src/integrations/scaffold/files/ui.lua");
 
 // строки «-- ключ = значение» превращаются в настоящие
 fn uncommented() -> String {

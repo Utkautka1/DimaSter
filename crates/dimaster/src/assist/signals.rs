@@ -3,10 +3,10 @@
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use crate::platform::{CursorIcon, UserAttentionType};
 use dimaster_grid::Policy;
 use dimaster_i18n::t;
 use dimaster_render::Rect;
-use winit::window::{CursorIcon, UserAttentionType};
 
 use crate::app::view::View;
 use crate::integration::desktop;

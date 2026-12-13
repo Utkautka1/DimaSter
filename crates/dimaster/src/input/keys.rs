@@ -1,6 +1,6 @@
 //! Кодирование клавиш (xterm + полный протокол Kitty) и безопасная вставка.
 
-use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
+use crate::platform::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
 pub(crate) const KITTY_DISAMBIGUATE: u16 = 1;
 pub(crate) const KITTY_EVENTS: u16 = 2;
@@ -538,12 +538,13 @@ pub(crate) fn paste_single_line(text: &str, bracketed: bool) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::{NativeKey, NativeKeyCode};
 
     fn input<'a>(key: &'a Key, mods: ModifiersState) -> KeyInput<'a> {
         KeyInput {
             key,
             logical: key,
-            physical: PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified),
+            physical: PhysicalKey::Unidentified(NativeKeyCode::Unidentified),
             text: None,
             mods,
             action: KeyAction::Press,
@@ -639,7 +640,7 @@ mod tests {
     #[test]
     fn numpad_begin_and_nav() {
         let none = ModifiersState::empty();
-        let unid = Key::Unidentified(winit::keyboard::NativeKey::Unidentified);
+        let unid = Key::Unidentified(NativeKey::Unidentified);
         let mut kp5 = input(&unid, none);
         kp5.physical = PhysicalKey::Code(KeyCode::Numpad5);
         assert_eq!(encode(&kp5, modes(false, 0)).unwrap(), b"\x1b[E");

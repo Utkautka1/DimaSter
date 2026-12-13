@@ -1,9 +1,9 @@
 //! Своя рамка: полоса заголовка, кнопки и изменение размера за края.
 
+use crate::platform::{CursorIcon, ResizeDirection};
 use dimaster_config::{Align, Decorations, TitleButton, TitleStyle, WindowButton};
 use dimaster_render::{Label, Rect};
 use unicode_width::UnicodeWidthStr;
-use winit::window::{CursorIcon, ResizeDirection};
 
 use crate::app::view::View;
 use crate::ui::icons::{self, Look};

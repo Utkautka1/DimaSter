@@ -15,7 +15,7 @@ pub(crate) mod skins;
 pub(crate) mod sources;
 pub(crate) mod vi;
 
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use crate::platform::{Key, ModifiersState, NamedKey};
 
 /// Клавиша в виде, удобном для режимов.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

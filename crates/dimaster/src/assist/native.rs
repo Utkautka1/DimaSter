@@ -4,7 +4,7 @@
 //! Строка ввода читается с экрана, а меняется обычными нажатиями, поэтому
 //! работает в любом shell с метками команд. Не уверены — клавиша уходит shell.
 
-use winit::keyboard::Key;
+use crate::platform::{Key, NamedKey};
 
 use crate::app::view::View;
 use crate::assist::complete;
@@ -124,8 +124,7 @@ impl View {
         let back = self.pressed(key, &native.history_back);
         let walk = native.history_search && (back || self.pressed(key, &native.history_forward));
         let tab = native.complete && self.pressed(key, &native.complete_keys);
-        let space = matches!(key, Key::Named(winit::keyboard::NamedKey::Space))
-            && self.modifiers.is_empty();
+        let space = matches!(key, Key::Named(NamedKey::Space)) && self.modifiers.is_empty();
         if !(walk || tab || space) {
             return None;
         }

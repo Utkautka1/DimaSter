@@ -1,7 +1,7 @@
 //! Кодирование событий мыши для программ (режимы 1000, 1002, 1003, SGR).
 
+use crate::platform::ModifiersState;
 use dimaster_grid::Modes;
-use winit::keyboard::ModifiersState;
 
 /// Кнопка в нумерации xterm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -4,32 +4,15 @@
 //! (DA, DSR) копятся в буфере — их надо отправить обратно в PTY, иначе
 //! fish и nvim будут ждать их при старте.
 
-mod cell;
-mod charset;
-mod colors;
-mod command;
-mod cursor;
-mod dispatch;
-mod edit;
-mod extensions;
 mod graphics;
-mod history;
-mod hyperlink;
-mod keyboard;
-mod margins;
-mod modes;
-mod osc;
-mod query;
-mod reflow;
-mod report;
-mod reset;
-mod row;
-mod screen;
-mod search;
-mod selection;
-mod sgr;
-mod terminal;
-mod untrusted;
+mod parser;
+mod state;
+
+pub(crate) use parser::{charset, command, extensions, keyboard, modes, sgr, untrusted};
+pub(crate) use state::screen;
+pub(crate) use state::{
+    cell, colors, cursor, history, hyperlink, reflow, row, search, selection, terminal,
+};
 
 pub use cell::{Cell, Color, Flags, Style, Underline};
 pub use colors::{ColorOverrides, DefaultColors};

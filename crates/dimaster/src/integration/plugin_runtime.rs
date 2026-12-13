@@ -2,14 +2,13 @@
 
 use std::time::{Duration, Instant};
 
+use crate::platform::{Key, KeyEvent};
 use dimaster_config::{
     CellPatch, Chord, Effect, InputDecision, KeyDecision, KeyHookEvent, OutputRule,
 };
 use dimaster_i18n::t;
 use dimaster_render::CellOverride;
 use regex::Regex;
-use winit::event::KeyEvent;
-use winit::keyboard::Key;
 
 use crate::app::view::View;
 use crate::storage::settings;

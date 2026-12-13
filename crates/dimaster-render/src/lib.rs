@@ -4,42 +4,23 @@
 //! который рисуется одним instanced-вызовом. Сборка списка отделена от wgpu,
 //! поэтому проверяется тестами без видеокарты.
 
-mod appearance;
-mod atlas;
-mod bidi;
-mod cpu;
-mod cursor;
-#[cfg(feature = "gpu")]
-mod custom_shader;
-#[doc(hidden)]
-pub mod damage;
-#[doc(hidden)]
-pub mod frame;
-mod gpu;
-mod images;
-pub mod lua_renderer;
-mod overlay;
-mod palette;
-#[cfg(feature = "gpu")]
-mod pipeline;
-mod preedit;
-#[doc(hidden)]
-pub mod raster;
+mod backend;
 mod scene;
-#[cfg(test)]
-mod scenes;
 mod text;
-#[cfg(feature = "gpu")]
-mod textures;
-mod underline;
-mod wayland;
-mod x11;
 
-pub use appearance::{Appearance, CursorLook};
+#[doc(hidden)]
+pub use backend::cpu::damage;
+pub use backend::cpu::lua_renderer;
+#[doc(hidden)]
+pub use backend::cpu::raster;
 #[cfg(feature = "gpu")]
-pub use custom_shader::validate_wgsl;
-pub use atlas::init_atlas_size;
-pub use frame::{CellOverride, Viewport};
-pub use gpu::{RenderError, Renderer};
-pub use lua_renderer::{CustomFrameRenderer, FrameBuffer, SceneQuad};
-pub use overlay::{Label, Rect, Stroke};
+pub use backend::gpu::custom_shader::validate_wgsl;
+pub use backend::{RenderError, Renderer};
+pub use scene::appearance::{Appearance, CursorLook};
+#[doc(hidden)]
+pub use scene::frame;
+pub use scene::frame::{CellOverride, Viewport};
+pub use scene::overlay::{Label, Rect, Stroke};
+pub use text::atlas::init_atlas_size;
+
+pub use backend::cpu::lua_renderer::{CustomFrameRenderer, FrameBuffer, SceneQuad};

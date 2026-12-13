@@ -106,11 +106,7 @@ impl View {
         }
         let lig = self.config.ligatures && self.config.renderer.glyphs.ligatures;
         let prev_lig = prev.ligatures && prev.renderer.glyphs.ligatures;
-        let style = (
-            &self.config.line_height,
-            lig,
-            &self.config.font_features,
-        );
+        let style = (&self.config.line_height, lig, &self.config.font_features);
         if style != (&prev.line_height, prev_lig, &prev.font_features) {
             self.fonts.set_style(self.config.line_height, lig);
             self.fonts.set_features(&self.config.font_features);
@@ -124,13 +120,15 @@ impl View {
                 .as_deref()
                 .or_else(|| self.config.renderer.active.strip_prefix("lua:"));
             match (custom_name, dimaster_config::config_dir()) {
-                (Some(name), Some(dir)) => match dimaster_config::LuaFrameRenderer::load(&dir, name) {
-                    Ok(lua_r) => self.renderer.set_custom_renderer(Some(Box::new(lua_r))),
-                    Err(e) => {
-                        log::error!("Не удалось загрузить Lua-рендерер '{name}': {e}");
-                        self.renderer.set_custom_renderer(None);
+                (Some(name), Some(dir)) => {
+                    match dimaster_config::LuaFrameRenderer::load(&dir, name) {
+                        Ok(lua_r) => self.renderer.set_custom_renderer(Some(Box::new(lua_r))),
+                        Err(e) => {
+                            log::error!("Не удалось загрузить Lua-рендерер '{name}': {e}");
+                            self.renderer.set_custom_renderer(None);
+                        }
                     }
-                },
+                }
                 _ => self.renderer.set_custom_renderer(None),
             }
         }
@@ -209,7 +207,9 @@ impl View {
 
     pub(crate) fn rescale(&mut self, scale: f64) {
         let points = self.config.font_size + self.zoom;
-        self.fonts.set_size(settings::font_pixels(points, scale));
+        let px = settings::font_pixels(points, scale);
+        log::debug!("rescale: scale={scale:.3}, font={px:.2}px");
+        self.fonts.set_size(px);
         // высота своей рамки зависит от размера ячейки
         self.apply_to_terminal();
         self.renderer.reset_glyphs();

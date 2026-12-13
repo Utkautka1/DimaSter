@@ -100,6 +100,38 @@ return { tuning = { suggest_line = { "ctrl+right" }, suggest_word = { "alt+right
 return { limits = { clipboard_bytes = 8 * 1024 * 1024 } }
 ```
 
+## Ограничить FPS и отключить прозрачность на X11
+
+```lua
+return {
+  renderer = { active = "cpu", fps_limit = 60, smooth_scroll = false },
+  render_pixels = { color_format = "xrgb8888", opacity = 1.0 },
+  render_damage = { enabled = true, scroll_copy = true, frame_cache = true },
+}
+```
+
+## Пиксель-арт и резкий текст без сглаживания
+
+```lua
+return {
+  render_glyphs = { antialiasing = false, ligatures = false, color_glyphs = true, atlas_size = 1024 },
+  render_images = { filtering = "nearest", layer_order = "under_text" },
+}
+```
+
+## Включить пользовательский Lua-рендерер (`renderers/minimal.lua`)
+
+Подробнее об API (`fb:clear`, `fb:draw_all_quads`, `fb:blend_rect`, `fb:draw_images`, `fb:draw_overlay`) и сбросе через `Super+Shift+P` см. на странице [Рендерер](settings/renderer.md#api-пользовательского-lua-рендерера-rendererslua).
+
+```lua
+return {
+  renderer = {
+    active = "lua:minimal",
+    custom_renderer = "minimal",
+  },
+}
+```
+
 ## Беречь батарею
 
 ```lua

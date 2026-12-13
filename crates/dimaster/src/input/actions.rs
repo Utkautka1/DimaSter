@@ -1,10 +1,9 @@
 //! Входы в режимы и обработка клавиш внутри них.
 
+use crate::platform::{Fullscreen, Key};
 use dimaster_config::VimPress;
 use dimaster_grid::{Point, search_pattern};
 use dimaster_i18n::t;
-use winit::keyboard::Key;
-use winit::window::Fullscreen;
 
 use crate::app::view::View;
 use crate::input::clipboard::Target;

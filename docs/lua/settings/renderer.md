@@ -37,9 +37,9 @@ DimaSter позволяет полностью управлять тем, как
 Встроенный CPU-рендерер работает на любом Linux-десктопе и не загружает в процесс драйверы Vulkan/OpenGL и `libLLVM`:
 - **Растеризация** прямоугольников, глифов, цветных emoji, подчёркиваний, курсора и картинок выполняется собственным кодом DimaSter.
 - **Отслеживание повреждённых областей (`damage`)** перерисовывает только изменившиеся строки кадра и переносит строки при прокрутке сдвигом памяти.
-- **Вывод в Wayland**: напрямую через `wl_shm` с анонимной общей памятью (`libc::memfd_create`, двойная буферизация с `wl_buffer.release` и `ARGB8888` с поддержкой прозрачности окна) и системный `libwayland-client`.
-- **Вывод в X11**: напрямую через системную библиотеку `libX11` (`XGetWindowAttributes`, `XCreateGC`, `XCreateImage`, `XPutImage`) с корректной поддержкой 32-битного ARGB-визуала.
-- **Зависимости**: не использует `wgpu`, `naga`, `softbuffer`, `wayland-client`, `wayland-backend`, `memmap2` или `rustix`.
+- **Вывод в Wayland**: напрямую через `wl_shm` с анонимной общей памятью (`libc::memfd_create`, двойная буферизация с `wl_buffer.release` и `ARGB8888` с поддержкой прозрачности окна) и системный `libwayland-client`; окно и ввод работают через нативный `xdg-shell` + `libxkbcommon`.
+- **Вывод в X11**: напрямую через системную библиотеку `libX11` (`XGetWindowAttributes`, `XCreateGC`, `XCreateImage`, `XPutImage`) с поддержкой 32-битного ARGB-визуала и XIM/XKB (принудительный выбор X11: `DIMASTER_BACKEND=x11` или `WINIT_UNIX_BACKEND=x11`).
+- **Зависимости**: ни `dimaster-render`, ни оконная подсистема `dimaster` не используют `wgpu`, `naga`, `softbuffer`, `winit`, `accesskit_winit`, `sctk-adwaita`, `tiny-skia`, `svgtypes`, `wayland-client`, `wayland-backend`, `memmap2` или `rustix`.
 
 ### Опциональный GPU-рендерер (`--features gpu`)
 
@@ -142,7 +142,7 @@ return {
 | `render_glyphs.antialiasing` | `boolean` | `true` | `true`, `false` | Сглаживание краёв глифов. При `false` используется пороговая бинаризация (чёткий пиксельный край без полутонов). |
 | `render_glyphs.ligatures` | `boolean` | `true` | `true`, `false` | Включение OpenType-лигатур (например `->`, `!=`). Итоговое значение объединяется через логическое «И» с корневым ключом `ligatures` в `font.lua`. |
 | `render_glyphs.color_glyphs` | `boolean` | `true` | `true`, `false` | Рисовать ли цветные глифы (emoji) их собственными цветами (`true`) или монохромно в цвет текста (`false`). |
-| `render_glyphs.atlas_size` | `integer` | `2048` | `256 ..= 8192` | Сторона квадратного атласа глифов в пикселях (автоматически ограничивается `256..=8192`). В CPU-режиме обновляется горячо при перезагрузке настроек; в GPU-режиме задаётся при старте. |
+| `render_glyphs.atlas_size` | `integer` | `2048` | `256 ..= 8192` | Сторона квадратного атласа глифов в пикселях (ограничивается `256..=8192`). В CPU- и GPU-режимах обновляется горячо: при смене размера буфер/текстура атласа и `BindGroup` пересоздаются, а кэш слотов перестраивается. |
 
 ```lua
 -- settings/render_glyphs.lua

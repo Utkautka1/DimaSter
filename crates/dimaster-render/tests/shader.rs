@@ -6,7 +6,7 @@ use naga::valid::{Capabilities, ValidationFlags, Validator};
 
 #[test]
 fn shader_parses_and_validates() {
-    let source = include_str!("../src/shader.wgsl");
+    let source = include_str!("../src/backend/gpu/shader.wgsl");
     let module = naga::front::wgsl::parse_str(source)
         .unwrap_or_else(|e| panic!("{}", e.emit_to_string(source)));
     Validator::new(ValidationFlags::all(), Capabilities::default())

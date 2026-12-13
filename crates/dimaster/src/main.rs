@@ -6,6 +6,7 @@ mod commands;
 mod input;
 mod integration;
 mod modes;
+mod platform;
 mod project;
 mod storage;
 mod ui;

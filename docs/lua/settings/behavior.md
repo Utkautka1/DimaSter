@@ -166,9 +166,11 @@ fi
 
 ## Рендер
 
-По умолчанию используется собственный **CPU-рендерер** (`renderer = "cpu"`): он не загружает Vulkan/OpenGL и работает напрямую через `wl_shm` (Wayland) и `libX11` (X11), сохраняя прозрачность окна, инкрементальную перерисовку полос (`render_damage`) и копирование строк при прокрутке. Опциональный GPU-бэкенд (`"gpu"`) доступен в сборках с `--features gpu`.
+По умолчанию используется собственный **CPU-рендерер** (`renderer = "cpu"`): он не загружает драйверы Vulkan/OpenGL и работает напрямую через `wl_shm` (Wayland) и `libX11` (X11) без сторонних графических и оконных крейтов (`wgpu`, `softbuffer`, `winit`). При этом сохраняются прозрачность окна (`ARGB8888`), инкрементальная перерисовка повреждённых полос (`render_damage`), перенос строк при прокрутке и нативный ввод (`libxkbcommon`).
 
-Полное описание раздельных файлов настроек (`settings/renderer.lua`, `settings/render_pixels.lua`, `settings/render_glyphs.lua`, `settings/render_images.lua`, `settings/render_damage.lua`), API пользовательских Lua-рендереров (`renderers/*.lua`) и мгновенного сброса через `Super+Shift+P` — на странице [Рендерер и пользовательские Lua-рендереры](renderer.md).
+Опциональный GPU-бэкенд (`"gpu"`) доступен в сборках с `--features gpu` и поддерживает переключение между CPU и GPU на лету через палитру команд **`Super+Shift+P`**.
+
+Все раздельные файлы настроек рендера (`settings/renderer.lua`, `settings/render_pixels.lua`, `settings/render_glyphs.lua`, `settings/render_images.lua`, `settings/render_damage.lua`), полный справочник API пользовательских Lua-рендереров (`renderers/*.lua`), автоматический fallback при ошибках Lua и сброс через `Super+Shift+P` подробно описаны на странице [Рендерер и пользовательские Lua-рендереры](renderer.md).
 
 ```lua
 return { renderer = "cpu" }

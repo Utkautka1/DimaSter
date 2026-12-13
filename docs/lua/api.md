@@ -229,6 +229,7 @@ end)
 |---|---|
 | Клики по `statusbar.lua` и `draw.lua` | Поле `on_click = function() ... end` или `"action:..."`, `"plugin:..."`, `"send:..."` |
 | Свои стили витрины (`styles/*.lua`) | [Витрина скинов и стили](themes/skins.md) |
+| Свой полный рендерер кадра (`renderers/*.lua`) и настройки рендера | [Рендерер и API Lua-рендерера](settings/renderer.md) (`M.render(fb, background, quads)` + fallback) |
 | Монитор процессов (`top.lua`) | [Монитор процессов](settings/monitor.md) |
 | Встроенные утилиты (`tools.lua`) | [Утилиты и инструменты](settings/tools.md) |
 | Оформление `fetch.lua` | [fetch](fetch/fetch.md) |

@@ -5,14 +5,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::platform::{ModifiersState, PhysicalPosition, PhysicalSize, Window};
 use dimaster_config::{Config, Plugins};
 use dimaster_font::FontSystem;
 use dimaster_grid::{Match, Size, Terminal};
 use dimaster_pty::WindowSize;
 use dimaster_render::Renderer;
-use winit::dpi::{PhysicalPosition, PhysicalSize};
-use winit::keyboard::ModifiersState;
-use winit::window::Window;
 
 use crate::app::session::{Launch, Output, Session};
 use crate::app::shared::{Held, Signals};
@@ -395,9 +393,7 @@ impl View {
             .map(|_| now + dimaster_limits::REDRAW_WAIT_MS.millis());
         let mut effects = self.config.effects;
         effects.smooth_scroll &= self.config.renderer.smooth_scroll;
-        let motion = self
-            .animator
-            .next_frame(effects, self.focused, now);
+        let motion = self.animator.next_frame(effects, self.focused, now);
         // кадр, который погасит вспышку звонка
         let flash = self
             .ringer

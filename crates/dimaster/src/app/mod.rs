@@ -1,4 +1,4 @@
-//! Окно: связывает события winit, сессию и рендер.
+//! Окно: связывает нативные события Wayland/X11, сессию и рендер.
 
 pub(crate) mod headless;
 pub(crate) mod reload;
@@ -12,18 +12,15 @@ use std::error::Error;
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-use accesskit_winit::Adapter;
 use dimaster_config::{Config, Decorations, SpawnResult};
 use dimaster_font::FontSystem;
 use dimaster_render::Renderer;
-use winit::application::ApplicationHandler;
 
-use crate::ui::access::Access;
-use winit::dpi::PhysicalSize;
-use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::platform::wayland::WindowAttributesExtWayland;
-use winit::window::{Icon, Window, WindowId};
+use crate::platform::{
+    ActiveEventLoop, ApplicationHandler, ControlFlow, ElementState, EventLoop, EventLoopProxy, Ime,
+    MouseButton, MouseScrollDelta, PhysicalSize, Window, WindowEvent, WindowId,
+};
+use crate::ui::access::{Access, AccessEvent};
 
 use crate::app::view::View;
 use crate::assist::sensors::Facts;
@@ -43,18 +40,12 @@ pub(crate) enum Wake {
     /// Свежие данные для виджетов.
     Facts(Facts),
     /// Запрос экранного диктора.
-    Access(accesskit_winit::Event),
+    Access(AccessEvent),
     /// Результат фонового процесса `dimaster.spawn`.
     SpawnDone {
         id: u64,
         result: SpawnResult,
     },
-}
-
-impl From<accesskit_winit::Event> for Wake {
-    fn from(event: accesskit_winit::Event) -> Self {
-        Self::Access(event)
-    }
 }
 
 /// Открывает окно и работает, пока оно или shell не закроются.
@@ -73,7 +64,9 @@ fn class() -> &'static str {
 // сохранённый файл настроек будит окно, остальное делает View::reload
 fn watch_settings(proxy: &EventLoopProxy<Wake>, config: &Config) {
     let changed = proxy.clone();
-    let wake = move || drop(changed.send_event(Wake::ConfigChanged));
+    let wake = move || {
+        let _ = changed.send_event(Wake::ConfigChanged);
+    };
     crate::storage::config_watch::start(wake, &config.editing);
 }
 
@@ -88,7 +81,11 @@ pub(crate) fn run(
     let control = proxy.clone();
     let server = config
         .remote_control
-        .then(|| remote::listen(move |r| drop(control.send_event(Wake::Remote(r)))))
+        .then(|| {
+            remote::listen(move |r| {
+                let _ = control.send_event(Wake::Remote(r));
+            })
+        })
         .flatten();
     let others = remote::live_sockets().len() > usize::from(server.is_some());
     // команда после -e восстановления не требует
@@ -150,7 +147,11 @@ fn renderer(
 ) -> Result<Renderer, Box<dyn Error>> {
     let size = window.inner_size();
     let display = event_loop.owned_display_handle();
-    Ok(Renderer::gpu(display, window.clone(), (size.width, size.height))?)
+    Ok(Renderer::gpu(
+        display,
+        window.clone(),
+        (size.width, size.height),
+    )?)
 }
 
 #[cfg(not(feature = "gpu"))]
@@ -186,21 +187,22 @@ impl App {
             .with_blur(self.config.window.blur)
             // app_id нужен правилам окон композитора
             .with_name(class(), "dimaster");
-        let window = Arc::new(event_loop.create_window(attributes)?);
-        let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
+        let window = event_loop.create_window(attributes)?;
         window.set_visible(true);
         window.set_ime_allowed(true);
         let config = self.config.clone();
         let renderer = chosen_renderer(&config, event_loop, &window)?;
         let fonts = settings::fonts(&config, window.scale_factor())?;
         let proxy = self.proxy.clone();
-        let wake = move || drop(proxy.send_event(Wake::Output));
+        let wake = move || {
+            let _ = proxy.send_event(Wake::Output);
+        };
         // окну со своим классом размер задаёт правило композитора
         if CLASS.get().is_none() {
             request_size(&window, &config, &fonts);
         }
         let mut view = View::new(window, renderer, fonts, config, &self.args, wake);
-        view.access = Some(Access::new(adapter));
+        view.access = Some(Access::with_proxy(self.proxy.clone()));
         Ok(view)
     }
 }
@@ -327,9 +329,8 @@ impl ApplicationHandler<Wake> for App {
     }
 }
 
-fn window_icon() -> Option<Icon> {
-    let png = dimaster_image::decode_png(include_bytes!("../../../../assets/dimaster.png"))?;
-    Icon::from_rgba(png.pixels, png.width as u32, png.height as u32).ok()
+fn window_icon() -> Option<()> {
+    None
 }
 
 // каждый обработчик начинает с захвата терминала

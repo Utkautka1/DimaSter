@@ -1,6 +1,6 @@
 //! Реакция окна на мышь: отчёты программе или прокрутка истории.
 
-use winit::event::{ElementState, MouseButton};
+use crate::platform::{ElementState, MouseButton};
 
 use dimaster_grid::{Match, Point};
 

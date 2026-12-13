@@ -6,7 +6,7 @@
 |---|---|---|
 | `decorations` | `"auto"`, `"own"`, `"system"`, `"none"` | `"auto"` |
 | `tiling` | композиторы, где `auto` обходится без полосы (по `XDG_CURRENT_DESKTOP` и переменным hyprland, niri, sway, i3); список заменяется целиком | `hyprland`, `niri`, `sway`, `i3`, `river`, `bspwm`, `dwm`, `qtile`, `awesome`, `xmonad` |
-| `opacity` | 0.0–1.0; только при `renderer = "gpu"` | `0.65` |
+| `opacity` | 0.0–1.0; прозрачность фона окна (работает в CPU и GPU) | `0.65` |
 | `blur` | просить композитор размыть фон | `true` |
 | `background_image` | путь, понимает `~/` | нет |
 | `background_dir` | каталог: случайный фон из него | нет |
@@ -20,7 +20,9 @@
 
 `blur` зависит от композитора; в Hyprland размытие задаётся его правилами. Тайловые композиторы игнорируют `columns` и `rows`.
 
-С рендером по умолчанию (`renderer = "cpu"`) `opacity` действует и на Wayland, и на X11; на X11 для этого нужен композитор (picom, KWin, Mutter и т. п.).
+С рендером по умолчанию (`renderer = "cpu"`) `opacity` действует и на Wayland (`wl_shm` `ARGB8888`), и на X11 (через 32-битный ARGB visual, при наличии композитора — picom, KWin, Mutter и т. п.). Итоговая непрозрачность окна равна произведению `window.opacity * render_pixels.opacity`, а установка `render_pixels.color_format = "xrgb8888"` принудительно делает фон непрозрачным (`0xff`). Декорации `"system"` управляются через `_MOTIF_WM_HINTS` на X11 и протокол композитора на Wayland (`"own"` рисует собственную полосу заголовка без системной рамки).
+
+Все параметры формата пикселей, альфа-смешивания, сглаживания и пользовательских Lua-рендереров подробно описаны на странице [Рендерер](renderer.md).
 
 ## Свой класс окна и выпадающий терминал
 
@@ -42,7 +44,7 @@ end)
 ## Стекло и фоновая картинка
 
 ```lua
-return { renderer = "gpu", window = { opacity = 0.7, blur = true } }
+return { renderer = "cpu", window = { opacity = 0.7, blur = true } }
 ```
 
 ```lua

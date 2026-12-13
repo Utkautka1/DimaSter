@@ -652,6 +652,8 @@ git reset --hard стирает правки	git reset --hard discards changes
 рекурсивное удаление корня, дома или всего здесь	recursive delete of the root, the home folder or everything here
 -- cpu экономит память, но без прозрачности; нужен перезапуск	-- cpu saves memory but has no transparency; restart required
 сколько прошлых кадров помнит рендер процессором	how many past frames the CPU renderer remembers
+Стандартный CPU-рендерер — сбросить Lua-настройки	Default CPU renderer — reset Lua settings
+Переключиться на GPU-рендерер	Switch to GPU renderer
 сеанс на сервере ({program}): команды локальной папки скрыты	remote session ({program}): local folder commands are hidden
 
 сценарий выполняется слишком долго	script took too long

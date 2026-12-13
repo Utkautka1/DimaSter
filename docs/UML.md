@@ -1,5 +1,7 @@
 # DimaSter: диаграммы
 
+Обновлено: 2026-12-13 — сгруппированы внутренние модули `dimaster-config`, `dimaster-grid` и `dimaster-render`; публичные корневые re-export’ы сохранены.
+
 ## Зависимости крейтов
 
 ```mermaid
@@ -30,6 +32,28 @@ graph TD
     app --> data
     grid --> vt[dimaster-vt]
 ```
+
+## Структура модулей крейтов
+
+```mermaid
+flowchart LR
+    config["dimaster-config"] --> settings["settings — загрузка и проверка конфигурации"]
+    config --> appearance["appearance — темы, UI, окно и параметры рендера"]
+    config --> features["features — инструменты и прикладные настройки"]
+    config --> integrations["integrations — плагины, импорт, проекты и scaffold"]
+
+    grid["dimaster-grid"] --> parser["parser — команды, режимы, OSC/CSI"]
+    grid --> state["state — экран, ячейки, история и выделение"]
+    grid --> graphics["graphics — изображения и размещение"]
+
+    render["dimaster-render"] --> backend["backend"]
+    backend --> cpu["cpu — растеризация и вывод"]
+    backend --> gpu["gpu — pipeline, текстуры и шейдеры (feature gpu)"]
+    render --> scene["scene — геометрия и сборка кадра"]
+    render --> text["text — шейпинг, BiDi и атлас глифов"]
+```
+
+Внешний Rust API этих крейтов остаётся доступен через прежние корневые пути. Внутренние файлы сгруппированы по области ответственности; перенос не требует от вызывающих крейтов менять `dimaster_config::…`, `dimaster_grid::…` или `dimaster_render::…`.
 
 ## Классы
 
@@ -90,10 +114,10 @@ classDiagram
     View *-- Held
     Held o-- Terminal
     Session ..> Signals
-    class Renderer { +cpu() +gpu() +has_gpu() +set_custom_renderer() +resize() +prepare(term, fonts, view) +present() }
+    class Renderer { +cpu() +gpu() +has_gpu() +is_gpu() +set_custom_renderer() +set_appearance() +resize() +prepare(term, fonts, view) +present() }
     class Builder { +build(term, scroll) }
     class Atlas { +get(fonts, key) +clear() }
-    class Pipeline { +upload(queue, upload) }
+    class Pipeline { +ensure_atlas_size(device, side) +upload(queue, upload) }
     class FontSystem { +new(size) +metrics() +set_size(size) +set_features(list) +shape(text, bold, italic) +glyph(id, cells) }
     class ColrPainter { +outline_glyph() +paint() +push_clip() +push_layer() }
     class ShapedGlyph { id; cluster; x; y }
@@ -316,8 +340,10 @@ classDiagram
     Cpu ..> Canvas
     Cpu *-- Damage
     Cpu *-- Target
-    Target <|.. Shm : Wayland, ARGB
-    Target <|.. SoftbufferSurface : X11, ARGB
+    Cpu o-- LuaFrameRenderer : renderers/*.lua
+    Target <|.. Shm : Wayland wl_shm + memfd
+    Target <|.. X11Surface : libX11 XPutImage
+    class LuaFrameRenderer { +render(frame, background, quads) }
     class CustomShaders { +set(post, bg, animate) +draw_bg() +draw_post() }
     class ShaderParams { resolution; time; opacity; background }
     Gpu *-- Pipeline
@@ -372,7 +398,7 @@ classDiagram
 
 ```mermaid
 sequenceDiagram
-    participant W as окно (winit)
+    participant W as окно (platform: Wayland/X11)
     participant V as View
     participant S as Session
     participant T as Terminal
@@ -470,13 +496,15 @@ classDiagram
 ```mermaid
 flowchart TB
     main["main.rs"] --> app["app — окно, сессия, view"]
+    main --> platform["platform — Wayland xdg-shell/viewporter/fractional_scale, X11 libX11/XIM/Xft.dpi, XKB, EventLoop"]
     main --> commands["commands — CLI-утилиты"]
     main --> integration["integration — shell, host, remote, плагины"]
     main --> storage["storage — настройки, история, watch"]
+    app --> platform
     app --> ui["ui — сцена, виджеты, фото"]
     app --> input["input — клавиатура, мышь, буфер"]
     app --> modes["modes — vi, палитра, поиск, лаунчер"]
     app --> assist["assist — подсказки, датчики, статус"]
     assist --> project["project — детекторы проектов"]
-    integration ..> dimaster_config["dimaster-config — Plugins, TopLua, ToolsLua, UserStyle"]
+    integration -.-> dimaster_config["dimaster-config — Plugins, TopLua, ToolsLua, UserStyle"]
 ```

@@ -101,7 +101,7 @@ To uninstall:
 
 ### Build from Source
 
-Dependencies: Rust toolchain, `fontconfig`, `libxkbcommon`, `wayland` / `x11` / `xcb` development headers, a Vulkan loader or Mesa OpenGL (for `renderer = "gpu"`), and optionally `ffmpeg` for video/WebP/JPEG in `icat`.
+Dependencies: Rust toolchain, `fontconfig`, `libxkbcommon`, `libwayland-client` / `libX11` development headers; Vulkan loader or Mesa OpenGL only for optional `--features gpu`; optionally `ffmpeg` for video/WebP/JPEG in `icat`.
 
 ```sh
 git clone https://github.com/Utkautka1/DimaSter.git
@@ -112,7 +112,9 @@ cd DimaSter
 Or run directly with Cargo:
 
 ```sh
-cargo run --release -p dimaster
+cargo run --release -p dimaster                # default CPU renderer (no wgpu/winit)
+cargo run --release -p dimaster --features gpu # optional GPU renderer (wgpu)
+DIMASTER_BACKEND=x11 cargo run --release -p dimaster
 ```
 
 ### Packaging (Arch / CachyOS, Debian / Ubuntu, Fedora / openSUSE)
@@ -375,7 +377,9 @@ Full Lua reference: [docs/lua/README.md](docs/lua/README.md).
 
 ```sh
 cargo test --workspace
+cargo check -p dimaster --features gpu
 cargo clippy --workspace --all-targets -- -D warnings
+cargo bench -p dimaster-render --bench raster
 cargo bench -p dimaster-grid
 ```
 
@@ -387,9 +391,9 @@ cargo bench -p dimaster-grid
 | `dimaster-grid` | Terminal state, screen, compressed scrollback, reflow, graphics state |
 | `dimaster-pty` | PTY spawning and process management |
 | `dimaster-font` | Font discovery, `rustybuzz` shaping, outline & COLR/CBDT rasterizer |
-| `dimaster-render` | CPU and `wgpu` renderers, glyph atlas, bidi |
+| `dimaster-render` | Custom CPU rasterizer (`wl_shm` / `libX11`), glyph atlas, bidi, Lua renderer API, optional `wgpu` (`--features gpu`) |
 | `dimaster-image` | PNG, GIF, and Sixel decoders (+ `ffmpeg` fallback) |
-| `dimaster-config` | Lua 5.4 config loader, Ghostty/Kitty/Alacritty importer, plugins |
+| `dimaster-config` | Lua 5.4 config loader (`settings/renderer.lua`, `settings/render_*.lua`, `renderers/*.lua`), importer, plugins |
 | `dimaster-limits` | Safety limits and internal values, adjustable from Lua (`limits`) |
 | `dimaster-data` | Tabular formats for `view` |
 | `dimaster-view` | The `dimaster view` screen |
@@ -397,7 +401,7 @@ cargo bench -p dimaster-grid
 | `dimaster-top` | Process monitor |
 | `dimaster-access` | Screen reader support (AT-SPI) |
 | `dimaster-i18n` | Built-in localization (`en`, `ru`, extensible via Lua) |
-| `dimaster` | Application window, input, modes, CLI, session restore |
+| `dimaster` | Native Wayland (`xdg-shell`) / X11 (`libX11`) window & `libxkbcommon` input, SVG icon rasterizer, modes, CLI |
 
 Architecture diagrams: [docs/UML.md](docs/UML.md).
 

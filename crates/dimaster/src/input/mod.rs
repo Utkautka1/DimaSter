@@ -17,9 +17,7 @@ use dimaster_config::{Action, Binding, Chord, Mods};
 use dimaster_i18n::t;
 use std::time::Instant;
 
-use winit::event::KeyEvent;
-use winit::keyboard::{Key, KeyCode, KeyLocation, ModifiersState, NamedKey, PhysicalKey};
-use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+use crate::platform::{Key, KeyCode, KeyEvent, KeyLocation, ModifiersState, NamedKey, PhysicalKey};
 
 use crate::app::view::View;
 use crate::input::clipboard::Target;
@@ -408,13 +406,15 @@ impl View {
                         (sz.width, sz.height),
                     ) {
                         self.renderer = cpu;
+                        self.apply_to_terminal();
                     }
                 }
                 self.renderer.set_custom_renderer(None);
                 self.window.request_redraw();
                 log::info!("Сброс на стандартный CPU-рендерер выполнен из палитры команд");
             }
-            Action::SelectGpuRenderer => {
+            Action::SelectGpuRenderer =>
+            {
                 #[cfg(feature = "gpu")]
                 if !self.renderer.is_gpu() {
                     let sz = self.window.inner_size();
@@ -427,6 +427,7 @@ impl View {
                             self.renderer = gpu;
                             self.config.renderer.active = "gpu".to_owned();
                             self.config.cpu_render = false;
+                            self.apply_to_terminal();
                             self.window.request_redraw();
                             log::info!("Переключено на GPU-рендерер из палитры команд");
                         }

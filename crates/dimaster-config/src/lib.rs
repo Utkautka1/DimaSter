@@ -4,48 +4,25 @@
 //! писать условия и функции. Крейт отдаёт приложению уже проверенные данные:
 //! Lua не протекает дальше этой границы.
 
-mod color;
-mod config;
-mod containers;
-mod context;
-mod cursor;
-mod editing;
-mod fetch;
-mod files;
-mod guard;
-mod help;
-pub mod import;
-mod keys;
-mod lang;
-mod limits;
-pub mod lua_renderer;
-mod load;
-mod migrate;
-mod monitor;
-mod monitor_lua;
-mod native;
-mod palette;
-mod photo;
-mod plugins;
-mod programs;
-mod renderer;
-mod project;
-mod scaffold;
-mod skins;
-mod smart;
-mod snippets;
-mod styles;
-mod styles_user;
-mod theme;
-mod tools;
-mod tools_lua;
-mod tuning;
-mod ui;
-mod view_output;
-mod viewer;
-mod vim;
-mod widgets;
-mod window;
+mod appearance;
+mod features;
+mod integrations;
+mod settings;
+
+pub(crate) use appearance::{
+    color, cursor, palette, renderer, skins, styles, styles_user, theme, ui, widgets, window,
+};
+pub(crate) use features::{
+    containers, help, photo, programs, snippets, tools, tools_lua, view_output, viewer, vim,
+};
+pub(crate) use integrations::{fetch, plugins, project, scaffold};
+pub(crate) use settings::{
+    config, context, editing, files, guard, keys, lang, limits, load, migrate, monitor,
+    monitor_lua, native, smart, tuning,
+};
+
+pub use features::lua_renderer;
+pub use integrations::import;
 
 pub use color::parse_color;
 pub use config::{Config, CopyOnSelect, CursorStyle};
@@ -60,6 +37,7 @@ pub use help::Help;
 pub use keys::{Action, Binding, Chord, Mods};
 pub use lang::translations;
 pub use load::{ConfigError, config_dir, load, load_with, parse, parse_with, resolve_config_file};
+pub use lua_renderer::LuaFrameRenderer;
 pub use migrate::migrate;
 pub use monitor::Monitor;
 pub use monitor_lua::{TopLua, TopProcessInfo};
@@ -75,6 +53,9 @@ pub use plugins::{
 pub use plugins::{Paint, Shape};
 pub use programs::{Bell, Programs};
 pub use project::Project;
+pub use renderer::{
+    RenderDamageConfig, RenderGlyphsConfig, RenderImagesConfig, RenderPixelsConfig, RendererConfig,
+};
 pub use scaffold::{File, preset, scaffold, scaffold_minimal};
 pub use skins::{Skin, skin_literal, skins, theme_literal};
 pub use smart::Smart;
@@ -82,10 +63,6 @@ pub use snippets::Snippet;
 pub use styles::{Scene, Style, style, style_bar, styles};
 pub use styles_user::{StyleSpec, UserStyle, user_styles};
 pub use theme::{Theme, builtin_names};
-pub use lua_renderer::LuaFrameRenderer;
-pub use renderer::{
-    RenderDamageConfig, RenderGlyphsConfig, RenderImagesConfig, RenderPixelsConfig, RendererConfig,
-};
 pub use tools::Tools;
 pub use tools_lua::{ListEntryHook, ToolsLua};
 pub use tuning::Tuning;

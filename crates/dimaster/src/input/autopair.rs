@@ -1,7 +1,7 @@
 //! Умное автозакрытие скобок и кавычек (аналог zsh-autopair) без плагинов shell.
 
+use crate::platform::{Key, ModifiersState, NamedKey};
 use dimaster_grid::Terminal;
-use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 /// Возвращает байты автопары/перешагивания/удаления или `None`, если ввод обычный.
 pub(crate) fn handle(

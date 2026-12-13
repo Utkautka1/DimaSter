@@ -124,12 +124,20 @@ docker pull ghcr.io/utkautka1/dimaster:latest
 
 ### Из исходников
 
-Нужны Rust, `fontconfig`, `libxkbcommon`, заголовки `wayland`, `x11`, `xcb`, загрузчик Vulkan или Mesa (для `renderer = "gpu"`); `ffmpeg` — по желанию.
+Нужны Rust, `fontconfig`, `libxkbcommon`, заголовки `libwayland-client` и `libX11`; загрузчик Vulkan или Mesa — только для опциональной сборки `--features gpu`; `ffmpeg` — по желанию.
 
 ```sh
 git clone https://github.com/Utkautka1/DimaSter.git
 cd DimaSter
 ./install.sh
+```
+
+Или напрямую через Cargo:
+
+```sh
+cargo run --release -p dimaster                # стандартный CPU-рендерер (без wgpu и winit)
+cargo run --release -p dimaster --features gpu # опциональный GPU-рендерер (wgpu)
+DIMASTER_BACKEND=x11 cargo run --release -p dimaster
 ```
 
 ## Оформление
@@ -317,7 +325,7 @@ dimaster ssh-terminfo u@host   # описание терминала на сер
 -- ~/.config/dimaster/local.lua
 return {
   language = "ru",
-  renderer = "gpu",
+  renderer = "cpu",
   font = { size = 12 },
   window = { opacity = 0.85 },
 }
@@ -341,7 +349,9 @@ return {
 
 ```sh
 cargo test --workspace
+cargo check -p dimaster --features gpu
 cargo clippy --workspace --all-targets -- -D warnings
+cargo bench -p dimaster-render --bench raster
 cargo bench -p dimaster-grid
 ```
 
@@ -351,9 +361,9 @@ cargo bench -p dimaster-grid
 | `dimaster-grid` | состояние терминала, экран, история, графика |
 | `dimaster-pty` | псевдотерминал и процессы |
 | `dimaster-font` | шрифты, шейпинг, растеризация |
-| `dimaster-render` | отрисовка процессором и на `wgpu` |
+| `dimaster-render` | собственный CPU-рендерер (`wl_shm` / `libX11`), атлас, bidi, API Lua-рендерера, опциональный `wgpu` (`--features gpu`) |
 | `dimaster-image` | PNG, GIF, Sixel |
-| `dimaster-config` | конфиг на Lua, импорт, плагины |
+| `dimaster-config` | конфиг на Lua 5.4 (`settings/renderer.lua`, `settings/render_*.lua`, `renderers/*.lua`), импорт, плагины |
 | `dimaster-limits` | защитные пределы, изменяемые из Lua |
 | `dimaster-top` | монитор процессов |
 | `dimaster-access` | экранные дикторы (AT-SPI) |
@@ -361,7 +371,7 @@ cargo bench -p dimaster-grid
 | `dimaster-data` | чтение табличных форматов для `view` |
 | `dimaster-view` | экран `dimaster view` |
 | `dimaster-docker` | экран `dimaster docker` |
-| `dimaster` | окно, ввод, режимы, CLI |
+| `dimaster` | нативное окно Wayland (`xdg-shell`) / X11 (`libX11`) и ввод (`libxkbcommon`), свои SVG-иконки, режимы, CLI |
 
 Диаграммы архитектуры: [docs/UML.md](docs/UML.md).
 
