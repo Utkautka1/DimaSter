@@ -266,12 +266,12 @@ impl View {
             let gap = std::time::Duration::from_micros(
                 1_000_000 / u64::from(self.config.renderer.fps_limit),
             );
-            if let Some(last) = self.last_draw {
-                if now.duration_since(last) < gap {
-                    let next = last + gap;
-                    self.animate_at = Some(self.animate_at.map_or(next, |a| a.min(next)));
-                    return;
-                }
+            if let Some(last) = self.last_draw
+                && now.duration_since(last) < gap
+            {
+                let next = last + gap;
+                self.animate_at = Some(self.animate_at.map_or(next, |a| a.min(next)));
+                return;
             }
             self.last_draw = Some(now);
         }

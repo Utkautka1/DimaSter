@@ -80,9 +80,14 @@ pub struct Appearance {
     pub palette: BTreeMap<u8, Rgb>,
 }
 
-impl Default for Appearance {
-    fn default() -> Self {
-        Self {
+const DEFAULT_ANSI: [Rgb; 16] = [
+    0x45475a, 0xf38ba8, 0xa6e3a1, 0xf9e2af, 0x89b4fa, 0xf5c2e7, 0x94e2d5, 0xbac2de, 0x585b70,
+    0xf7aec2, 0xc2ecbf, 0xfcd682, 0xaeccfc, 0xf398da, 0xb1eae1, 0xa6adc8,
+];
+
+macro_rules! default_appearance {
+    () => {
+        Appearance {
             foreground: 0xcdd6f4,
             background: 0x1e1e2e,
             cursor: 0xcba6f7,
@@ -90,10 +95,7 @@ impl Default for Appearance {
             selection: 0xf5e0dc,
             selection_text: Some(0x1e1e2e),
             bold: None,
-            ansi: [
-                0x45475a, 0xf38ba8, 0xa6e3a1, 0xf9e2af, 0x89b4fa, 0xf5c2e7, 0x94e2d5, 0xbac2de,
-                0x585b70, 0xf7aec2, 0xc2ecbf, 0xfcd682, 0xaeccfc, 0xf398da, 0xb1eae1, 0xa6adc8,
-            ],
+            ansi: DEFAULT_ANSI,
             padding: (25, 20),
             rtl: true,
             minimum_contrast: 1.0,
@@ -115,6 +117,12 @@ impl Default for Appearance {
             wallpaper: None,
             palette: BTreeMap::new(),
         }
+    };
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        default_appearance!()
     }
 }
 

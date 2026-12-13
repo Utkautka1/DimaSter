@@ -380,6 +380,16 @@ impl View {
 
     pub(crate) fn perform(&mut self, action: Action) {
         let page = self.term.screen().rows().len() as isize;
+        if self.perform_basic(&action, page) {
+            return;
+        }
+        if self.perform_renderer_action(&action) {
+            return;
+        }
+        self.perform_other(action);
+    }
+
+    fn perform_basic(&mut self, action: &Action, page: isize) -> bool {
         match action {
             Action::Copy => self.copy(Target::Clipboard),
             Action::Paste => self.paste(Target::Clipboard),
@@ -395,46 +405,67 @@ impl View {
             Action::Search => self.open_search(),
             Action::ViMode => self.open_vi(),
             Action::CommandPalette => self.open_palette(),
-            Action::ResetDefaultCpuRenderer => {
-                self.config.renderer.reset_to_default_cpu();
-                self.config.cpu_render = true;
-                if self.renderer.is_gpu() {
-                    let sz = self.window.inner_size();
-                    if let Ok(cpu) = dimaster_render::Renderer::cpu(
-                        self.window.clone(),
-                        self.window.clone(),
-                        (sz.width, sz.height),
-                    ) {
-                        self.renderer = cpu;
-                        self.apply_to_terminal();
-                    }
+            _ => return false,
+        }
+        true
+    }
+
+    fn perform_renderer_action(&mut self, action: &Action) -> bool {
+        match action {
+            Action::ResetDefaultCpuRenderer => self.reset_cpu_renderer(),
+            Action::SelectGpuRenderer => self.select_gpu_renderer(),
+            _ => return false,
+        }
+        true
+    }
+
+    fn reset_cpu_renderer(&mut self) {
+        self.config.renderer.reset_to_default_cpu();
+        self.config.cpu_render = true;
+        if self.renderer.is_gpu() {
+            self.recreate_cpu_renderer();
+        }
+        self.renderer.set_custom_renderer(None);
+        self.window.request_redraw();
+        log::info!("Сброс на стандартный CPU-рендерер выполнен из палитры команд");
+    }
+
+    fn recreate_cpu_renderer(&mut self) {
+        let size = self.window.inner_size();
+        if let Ok(cpu) = dimaster_render::Renderer::cpu(
+            self.window.clone(),
+            self.window.clone(),
+            (size.width, size.height),
+        ) {
+            self.renderer = cpu;
+            self.apply_to_terminal();
+        }
+    }
+
+    fn select_gpu_renderer(&mut self) {
+        #[cfg(feature = "gpu")]
+        if !self.renderer.is_gpu() {
+            let size = self.window.inner_size();
+            match dimaster_render::Renderer::gpu(
+                self.window.clone(),
+                self.window.clone(),
+                (size.width, size.height),
+            ) {
+                Ok(gpu) => {
+                    self.renderer = gpu;
+                    self.config.renderer.active = "gpu".to_owned();
+                    self.config.cpu_render = false;
+                    self.apply_to_terminal();
+                    self.window.request_redraw();
+                    log::info!("Переключено на GPU-рендерер из палитры команд");
                 }
-                self.renderer.set_custom_renderer(None);
-                self.window.request_redraw();
-                log::info!("Сброс на стандартный CPU-рендерер выполнен из палитры команд");
+                Err(error) => log::error!("Не удалось переключиться на GPU: {error}"),
             }
-            Action::SelectGpuRenderer =>
-            {
-                #[cfg(feature = "gpu")]
-                if !self.renderer.is_gpu() {
-                    let sz = self.window.inner_size();
-                    match dimaster_render::Renderer::gpu(
-                        self.window.clone(),
-                        self.window.clone(),
-                        (sz.width, sz.height),
-                    ) {
-                        Ok(gpu) => {
-                            self.renderer = gpu;
-                            self.config.renderer.active = "gpu".to_owned();
-                            self.config.cpu_render = false;
-                            self.apply_to_terminal();
-                            self.window.request_redraw();
-                            log::info!("Переключено на GPU-рендерер из палитры команд");
-                        }
-                        Err(e) => log::error!("Не удалось переключиться на GPU: {e}"),
-                    }
-                }
-            }
+        }
+    }
+
+    fn perform_other(&mut self, action: Action) {
+        match action {
             Action::Plugin(name) => self.run_plugin(&name),
             Action::Send(text) => self.type_bytes(text.into_bytes()),
             Action::ToggleFullscreen => self.toggle_fullscreen(),

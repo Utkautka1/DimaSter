@@ -142,7 +142,16 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> X11Surface<D, W> {
         if w == 0 || h == 0 {
             return true;
         }
-        let age = self.prepare_buffer(size, w * h);
+        let Some(pixel_count) = w.checked_mul(h) else {
+            return false;
+        };
+        let Some(byte_len) = pixel_count.checked_mul(std::mem::size_of::<u32>()) else {
+            return false;
+        };
+        if byte_len > super::MAX_FRAME_BYTES {
+            return false;
+        }
+        let age = self.prepare_buffer(size, pixel_count);
         let canvas = Canvas {
             pixels: &mut self.pixels,
             width: w,
@@ -163,9 +172,18 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> X11Surface<D, W> {
     }
 
     fn put_image(&mut self, width: u32, height: u32) -> bool {
-        // SAFETY: `self.display`, `self.window`, `self.gc` и `self.visual` валидны.
-        unsafe {
-            let image = XCreateImage(
+        let Some(image) = self.create_image(width, height) else {
+            return false;
+        };
+        self.submit_image(image, width, height);
+        true
+    }
+
+    fn create_image(&mut self, width: u32, height: u32) -> Option<*mut XImage> {
+        let bytes_per_line = c_int::try_from(width.checked_mul(4)?).ok()?;
+        // SAFETY: pixel storage remains owned by `self` until XPutImage completes.
+        let image = unsafe {
+            XCreateImage(
                 self.display,
                 self.visual,
                 self.depth,
@@ -175,11 +193,15 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> X11Surface<D, W> {
                 width,
                 height,
                 32,
-                (width as c_int) * 4,
-            );
-            if image.is_null() {
-                return false;
-            }
+                bytes_per_line,
+            )
+        };
+        (!image.is_null()).then_some(image)
+    }
+
+    fn submit_image(&mut self, image: *mut XImage, width: u32, height: u32) {
+        // SAFETY: XImage refers to this surface's live pixel vector and is freed before return.
+        unsafe {
             XPutImage(
                 self.display,
                 self.window,
@@ -195,7 +217,6 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> X11Surface<D, W> {
             XFree(image.cast::<c_void>());
             XFlush(self.display);
         }
-        true
     }
 }
 

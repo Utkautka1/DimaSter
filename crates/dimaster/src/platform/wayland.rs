@@ -330,6 +330,7 @@ struct PointerListener {
     axis_discrete: Option<unsafe extern "C" fn(*mut c_void, *mut c_void, u32, i32)>,
 }
 
+#[derive(Default)]
 struct RepeatState {
     rate_hz: i32,
     delay_ms: i32,
@@ -365,7 +366,48 @@ struct SharedState {
     events: Vec<WindowEvent>,
 }
 
+macro_rules! initial_shared_state {
+    ($xkb:expr, $size:expr) => {
+        SharedState {
+            compositor: ptr::null_mut(),
+            wm_base: ptr::null_mut(),
+            seat: ptr::null_mut(),
+            keyboard: ptr::null_mut(),
+            pointer: ptr::null_mut(),
+            surface: ptr::null_mut(),
+            viewporter: ptr::null_mut(),
+            viewport: ptr::null_mut(),
+            fractional_manager: ptr::null_mut(),
+            fractional_scale: ptr::null_mut(),
+            decoration_manager: ptr::null_mut(),
+            decoration: ptr::null_mut(),
+            xkb: $xkb,
+            last_mods: ModifiersState::empty(),
+            pointer_serial: 0,
+            pointer_pos: PhysicalPosition::new(0.0, 0.0),
+            scale_120: DEFAULT_SCALE_120,
+            logical_size: $size,
+            pending_logical: None,
+            has_compositor_size: false,
+            size: $size,
+            configured: false,
+            maximized: false,
+            fullscreen: None,
+            repeat: RepeatState {
+                rate_hz: 25,
+                delay_ms: 400,
+                active_key: None,
+            },
+            events: Vec::new(),
+        }
+    };
+}
+
 impl SharedState {
+    fn initial(xkb: Xkb, size: PhysicalSize<u32>) -> Self {
+        initial_shared_state!(xkb, size)
+    }
+
     fn scale_factor(&self) -> f64 {
         f64::from(self.scale_120) / f64::from(DEFAULT_SCALE_120)
     }
@@ -399,45 +441,69 @@ unsafe fn bind_extension(
     name: u32,
     iface: &[u8],
     version: u32,
-    data: *mut c_void,
+    _: *mut c_void,
 ) {
-    unsafe {
-        match iface {
-            b"wp_viewporter" if st.viewporter.is_null() => {
-                log::debug!("wayland global: wp_viewporter v{version}");
-                st.viewporter = bind_registry(
-                    registry,
-                    name,
-                    c"wp_viewporter".as_ptr(),
-                    &WP_VIEWPORTER_INTERFACE,
-                    version.min(1),
-                );
-            }
-            b"wp_fractional_scale_manager_v1" if st.fractional_manager.is_null() => {
-                log::debug!("wayland global: wp_fractional_scale_manager_v1 v{version}");
-                st.fractional_manager = bind_registry(
-                    registry,
-                    name,
-                    c"wp_fractional_scale_manager_v1".as_ptr(),
-                    &WP_FRACTIONAL_SCALE_MANAGER_INTERFACE,
-                    version.min(1),
-                );
-            }
-            b"zxdg_decoration_manager_v1" if st.decoration_manager.is_null() => {
-                log::debug!("wayland global: zxdg_decoration_manager_v1 v{version}");
-                st.decoration_manager = bind_registry(
-                    registry,
-                    name,
-                    c"zxdg_decoration_manager_v1".as_ptr(),
-                    &ZXDG_DECORATION_MANAGER_INTERFACE,
-                    version.min(2),
-                );
-            }
-            _ => {
-                let _ = data;
-            }
-        }
+    match iface {
+        b"wp_viewporter" if st.viewporter.is_null() => unsafe {
+            bind_viewporter(st, registry, name, version)
+        },
+        b"wp_fractional_scale_manager_v1" if st.fractional_manager.is_null() => unsafe {
+            bind_fractional_manager(st, registry, name, version)
+        },
+        b"zxdg_decoration_manager_v1" if st.decoration_manager.is_null() => unsafe {
+            bind_decoration_manager(st, registry, name, version)
+        },
+        _ => {}
     }
+}
+
+unsafe fn bind_viewporter(st: &mut SharedState, registry: *mut c_void, name: u32, version: u32) {
+    log::debug!("wayland global: wp_viewporter v{version}");
+    st.viewporter = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"wp_viewporter".as_ptr(),
+            &WP_VIEWPORTER_INTERFACE,
+            version.min(1),
+        )
+    };
+}
+
+unsafe fn bind_fractional_manager(
+    st: &mut SharedState,
+    registry: *mut c_void,
+    name: u32,
+    version: u32,
+) {
+    log::debug!("wayland global: wp_fractional_scale_manager_v1 v{version}");
+    st.fractional_manager = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"wp_fractional_scale_manager_v1".as_ptr(),
+            &WP_FRACTIONAL_SCALE_MANAGER_INTERFACE,
+            version.min(1),
+        )
+    };
+}
+
+unsafe fn bind_decoration_manager(
+    st: &mut SharedState,
+    registry: *mut c_void,
+    name: u32,
+    version: u32,
+) {
+    log::debug!("wayland global: zxdg_decoration_manager_v1 v{version}");
+    st.decoration_manager = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"zxdg_decoration_manager_v1".as_ptr(),
+            &ZXDG_DECORATION_MANAGER_INTERFACE,
+            version.min(2),
+        )
+    };
 }
 
 unsafe extern "C" fn on_registry_global(
@@ -448,51 +514,89 @@ unsafe extern "C" fn on_registry_global(
     version: u32,
 ) {
     unsafe {
-        let st = &mut *data.cast::<SharedState>();
+        let state = &mut *data.cast::<SharedState>();
         let iface = CStr::from_ptr(interface).to_bytes();
-        match iface {
-            b"wl_compositor" if st.compositor.is_null() => {
-                st.compositor = bind_registry(
-                    registry,
-                    name,
-                    c"wl_compositor".as_ptr(),
-                    &wl_compositor_interface,
-                    version.min(6),
-                );
-            }
-            b"xdg_wm_base" if st.wm_base.is_null() => {
-                st.wm_base = bind_registry(
-                    registry,
-                    name,
-                    c"xdg_wm_base".as_ptr(),
-                    &XDG_WM_BASE_INTERFACE,
-                    version.min(5),
-                );
-                if !st.wm_base.is_null() {
-                    wl_proxy_add_listener(
-                        st.wm_base,
-                        (&raw const WM_BASE_LISTENER).cast::<*const c_void>(),
-                        data,
-                    );
-                }
-            }
-            b"wl_seat" if st.seat.is_null() => {
-                st.seat = bind_registry(
-                    registry,
-                    name,
-                    c"wl_seat".as_ptr(),
-                    &wl_seat_interface,
-                    version.min(7),
-                );
-                if !st.seat.is_null() {
-                    wl_proxy_add_listener(
-                        st.seat,
-                        (&raw const SEAT_LISTENER).cast::<*const c_void>(),
-                        data,
-                    );
-                }
-            }
-            _ => bind_extension(st, registry, name, iface, version, data),
+        if !bind_core_global(state, registry, name, iface, version, data) {
+            bind_extension(state, registry, name, iface, version, data);
+        }
+    }
+}
+
+unsafe fn bind_core_global(
+    st: &mut SharedState,
+    registry: *mut c_void,
+    name: u32,
+    iface: &[u8],
+    version: u32,
+    data: *mut c_void,
+) -> bool {
+    match iface {
+        b"wl_compositor" if st.compositor.is_null() => unsafe {
+            bind_compositor(st, registry, name, version)
+        },
+        b"xdg_wm_base" if st.wm_base.is_null() => unsafe {
+            bind_wm_base(st, registry, name, version, data)
+        },
+        b"wl_seat" if st.seat.is_null() => unsafe { bind_seat(st, registry, name, version, data) },
+        _ => return false,
+    }
+    true
+}
+
+unsafe fn bind_compositor(st: &mut SharedState, registry: *mut c_void, name: u32, version: u32) {
+    st.compositor = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"wl_compositor".as_ptr(),
+            &wl_compositor_interface,
+            version.min(6),
+        )
+    };
+}
+
+unsafe fn bind_wm_base(
+    st: &mut SharedState,
+    registry: *mut c_void,
+    name: u32,
+    version: u32,
+    data: *mut c_void,
+) {
+    st.wm_base = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"xdg_wm_base".as_ptr(),
+            &XDG_WM_BASE_INTERFACE,
+            version.min(5),
+        )
+    };
+    if !st.wm_base.is_null() {
+        unsafe {
+            wl_proxy_add_listener(st.wm_base, (&raw const WM_BASE_LISTENER).cast(), data);
+        }
+    }
+}
+
+unsafe fn bind_seat(
+    st: &mut SharedState,
+    registry: *mut c_void,
+    name: u32,
+    version: u32,
+    data: *mut c_void,
+) {
+    st.seat = unsafe {
+        bind_registry(
+            registry,
+            name,
+            c"wl_seat".as_ptr(),
+            &wl_seat_interface,
+            version.min(7),
+        )
+    };
+    if !st.seat.is_null() {
+        unsafe {
+            wl_proxy_add_listener(st.seat, (&raw const SEAT_LISTENER).cast(), data);
         }
     }
 }
@@ -508,32 +612,47 @@ unsafe extern "C" fn on_wm_ping(_: *mut c_void, wm_base: *mut c_void, serial: u3
 
 /// Обновляет `wp_viewport.set_destination` или `wl_surface.set_buffer_scale`.
 unsafe fn sync_surface_scale(st: &SharedState) {
-    unsafe {
-        if !st.viewport.is_null() {
-            let ver = wl_proxy_get_version(st.viewport);
-            wl_proxy_marshal_flags(
-                st.viewport,
-                WP_VIEWPORT_SET_DESTINATION,
-                ptr::null(),
-                ver,
-                0,
-                st.logical_size.width as i32,
-                st.logical_size.height as i32,
-            );
-        } else if !st.surface.is_null() {
-            let ver = wl_proxy_get_version(st.surface);
-            if ver >= 3 {
-                let int_scale = ((st.scale_120 + 60) / DEFAULT_SCALE_120).max(1) as i32;
-                wl_proxy_marshal_flags(
-                    st.surface,
-                    WL_SURFACE_SET_BUFFER_SCALE,
-                    ptr::null(),
-                    ver,
-                    0,
-                    int_scale,
-                );
-            }
+    if !st.viewport.is_null() {
+        unsafe {
+            set_viewport_destination(st);
         }
+    } else if !st.surface.is_null() {
+        unsafe {
+            set_surface_scale(st);
+        }
+    }
+}
+
+unsafe fn set_viewport_destination(st: &SharedState) {
+    let version = unsafe { wl_proxy_get_version(st.viewport) };
+    unsafe {
+        wl_proxy_marshal_flags(
+            st.viewport,
+            WP_VIEWPORT_SET_DESTINATION,
+            ptr::null(),
+            version,
+            0,
+            st.logical_size.width as i32,
+            st.logical_size.height as i32,
+        );
+    }
+}
+
+unsafe fn set_surface_scale(st: &SharedState) {
+    let version = unsafe { wl_proxy_get_version(st.surface) };
+    if version < 3 {
+        return;
+    }
+    let scale = ((st.scale_120 + 60) / DEFAULT_SCALE_120).max(1) as i32;
+    unsafe {
+        wl_proxy_marshal_flags(
+            st.surface,
+            WL_SURFACE_SET_BUFFER_SCALE,
+            ptr::null(),
+            version,
+            0,
+            scale,
+        );
     }
 }
 
@@ -542,19 +661,27 @@ unsafe fn apply_scale_change(st: &mut SharedState, next_scale_120: u32) {
         return;
     }
     st.scale_120 = next_scale_120;
-    let phys = scale_physical_size(st.logical_size, next_scale_120);
-    let size_changed = st.size != phys;
-    st.size = phys;
+    let physical = scale_physical_size(st.logical_size, next_scale_120);
+    let changed = st.size != physical;
+    st.size = physical;
     if st.configured {
-        unsafe { sync_surface_scale(st) };
-        st.events.push(WindowEvent::ScaleFactorChanged {
-            scale_factor: st.scale_factor(),
-        });
-        if size_changed {
-            st.events.push(WindowEvent::Resized(phys));
+        unsafe {
+            emit_scale_change(st, physical, changed);
         }
-        st.events.push(WindowEvent::RedrawRequested);
     }
+}
+
+unsafe fn emit_scale_change(st: &mut SharedState, physical: PhysicalSize<u32>, changed: bool) {
+    unsafe {
+        sync_surface_scale(st);
+    }
+    st.events.push(WindowEvent::ScaleFactorChanged {
+        scale_factor: st.scale_factor(),
+    });
+    if changed {
+        st.events.push(WindowEvent::Resized(physical));
+    }
+    st.events.push(WindowEvent::RedrawRequested);
 }
 
 unsafe extern "C" fn on_fractional_scale(data: *mut c_void, _: *mut c_void, scale_120: u32) {
@@ -643,41 +770,50 @@ unsafe extern "C" fn on_toplevel_caps(_: *mut c_void, _: *mut c_void, _: *const 
 
 unsafe extern "C" fn on_seat_caps(data: *mut c_void, seat: *mut c_void, caps: u32) {
     unsafe {
-        let st = &mut *data.cast::<SharedState>();
-        let ver = wl_proxy_get_version(seat);
-        if caps & 1 != 0 && st.pointer.is_null() {
-            st.pointer = wl_proxy_marshal_flags(
-                seat,
-                WL_SEAT_GET_POINTER,
-                &wl_pointer_interface,
-                ver,
-                0,
-                ptr::null_mut::<c_void>(),
-            );
-            if !st.pointer.is_null() {
-                wl_proxy_add_listener(
-                    st.pointer,
-                    (&raw const POINTER_LISTENER).cast::<*const c_void>(),
-                    data,
-                );
-            }
+        let state = &mut *data.cast::<SharedState>();
+        if caps & 1 != 0 && state.pointer.is_null() {
+            bind_pointer(state, seat, data);
         }
-        if caps & 2 != 0 && st.keyboard.is_null() {
-            st.keyboard = wl_proxy_marshal_flags(
-                seat,
-                WL_SEAT_GET_KEYBOARD,
-                &wl_keyboard_interface,
-                ver,
-                0,
-                ptr::null_mut::<c_void>(),
-            );
-            if !st.keyboard.is_null() {
-                wl_proxy_add_listener(
-                    st.keyboard,
-                    (&raw const KEYBOARD_LISTENER).cast::<*const c_void>(),
-                    data,
-                );
-            }
+        if caps & 2 != 0 && state.keyboard.is_null() {
+            bind_keyboard(state, seat, data);
+        }
+    }
+}
+
+unsafe fn bind_pointer(st: &mut SharedState, seat: *mut c_void, data: *mut c_void) {
+    let pointer = unsafe {
+        wl_proxy_marshal_flags(
+            seat,
+            WL_SEAT_GET_POINTER,
+            &wl_pointer_interface,
+            wl_proxy_get_version(seat),
+            0,
+            ptr::null_mut::<c_void>(),
+        )
+    };
+    st.pointer = pointer;
+    if !pointer.is_null() {
+        unsafe {
+            wl_proxy_add_listener(pointer, (&raw const POINTER_LISTENER).cast(), data);
+        }
+    }
+}
+
+unsafe fn bind_keyboard(st: &mut SharedState, seat: *mut c_void, data: *mut c_void) {
+    let keyboard = unsafe {
+        wl_proxy_marshal_flags(
+            seat,
+            WL_SEAT_GET_KEYBOARD,
+            &wl_keyboard_interface,
+            wl_proxy_get_version(seat),
+            0,
+            ptr::null_mut::<c_void>(),
+        )
+    };
+    st.keyboard = keyboard;
+    if !keyboard.is_null() {
+        unsafe {
+            wl_proxy_add_listener(keyboard, (&raw const KEYBOARD_LISTENER).cast(), data);
         }
     }
 }
@@ -940,79 +1076,308 @@ unsafe fn attach_surface_helpers(
     toplevel: *mut c_void,
     decorations: bool,
 ) {
+    st.surface = surface;
     unsafe {
-        st.surface = surface;
-        let data = st_ptr.cast::<c_void>();
-        wl_proxy_add_listener(
+        add_surface_listener(st_ptr, surface);
+    }
+    unsafe {
+        create_viewport(st, surface);
+    }
+    unsafe {
+        create_fractional_scale(st, st_ptr, surface);
+    }
+    unsafe {
+        create_decoration(st, st_ptr, toplevel, decorations);
+    }
+}
+
+unsafe fn add_surface_listener(state: *mut SharedState, surface: *mut c_void) {
+    unsafe {
+        wl_proxy_add_listener(surface, (&raw const SURFACE_LISTENER).cast(), state.cast());
+    }
+}
+
+unsafe fn create_viewport(st: &mut SharedState, surface: *mut c_void) {
+    if st.viewporter.is_null() {
+        return;
+    }
+    st.viewport = unsafe {
+        wl_proxy_marshal_flags(
+            st.viewporter,
+            WP_VIEWPORTER_GET_VIEWPORT,
+            &WP_VIEWPORT_INTERFACE,
+            wl_proxy_get_version(st.viewporter),
+            0,
+            ptr::null_mut::<c_void>(),
             surface,
-            (&raw const SURFACE_LISTENER).cast::<*const c_void>(),
-            data,
+        )
+    };
+}
+
+unsafe fn create_fractional_scale(
+    st: &mut SharedState,
+    data: *mut SharedState,
+    surface: *mut c_void,
+) {
+    if st.fractional_manager.is_null() {
+        return;
+    }
+    let scale = unsafe {
+        wl_proxy_marshal_flags(
+            st.fractional_manager,
+            WP_FRACTIONAL_GET,
+            &WP_FRACTIONAL_SCALE_INTERFACE,
+            wl_proxy_get_version(st.fractional_manager),
+            0,
+            ptr::null_mut::<c_void>(),
+            surface,
+        )
+    };
+    if !scale.is_null() {
+        unsafe {
+            wl_proxy_add_listener(
+                scale,
+                (&raw const FRACTIONAL_SCALE_LISTENER).cast(),
+                data.cast(),
+            );
+        }
+    }
+    st.fractional_scale = scale;
+}
+
+unsafe fn create_decoration(
+    st: &mut SharedState,
+    data: *mut SharedState,
+    toplevel: *mut c_void,
+    decorations: bool,
+) {
+    if st.decoration_manager.is_null() {
+        return;
+    }
+    let decoration = unsafe {
+        wl_proxy_marshal_flags(
+            st.decoration_manager,
+            ZXDG_DEC_MANAGER_GET,
+            &ZXDG_TOPLEVEL_DECORATION_INTERFACE,
+            wl_proxy_get_version(st.decoration_manager),
+            0,
+            ptr::null_mut::<c_void>(),
+            toplevel,
+        )
+    };
+    if decoration.is_null() {
+        return;
+    }
+    unsafe { add_decoration_listener(decoration, data) };
+    set_decoration_mode(decoration, decorations);
+    st.decoration = decoration;
+}
+
+unsafe fn add_decoration_listener(decoration: *mut c_void, data: *mut SharedState) {
+    unsafe {
+        wl_proxy_add_listener(
+            decoration,
+            (&raw const DECORATION_LISTENER).cast(),
+            data.cast(),
         );
-        if !st.viewporter.is_null() {
-            let v = wl_proxy_get_version(st.viewporter);
-            st.viewport = wl_proxy_marshal_flags(
-                st.viewporter,
-                WP_VIEWPORTER_GET_VIEWPORT,
-                &WP_VIEWPORT_INTERFACE,
-                v,
+    }
+}
+
+fn set_decoration_mode(decoration: *mut c_void, decorations: bool) {
+    let mode = if decorations {
+        ZXDG_MODE_SERVER_SIDE
+    } else {
+        ZXDG_MODE_CLIENT_SIDE
+    };
+    unsafe {
+        wl_proxy_marshal_flags(
+            decoration,
+            ZXDG_DEC_SET_MODE,
+            ptr::null(),
+            wl_proxy_get_version(decoration),
+            0,
+            mode,
+        );
+    }
+}
+
+fn connect_wayland() -> Result<*mut c_void, String> {
+    let display = unsafe { wl_display_connect(ptr::null()) };
+    if display.is_null() {
+        Err("wl_display_connect вернул NULL".to_owned())
+    } else {
+        Ok(display)
+    }
+}
+
+fn discover_globals(
+    display: *mut c_void,
+    state: &mut Box<SharedState>,
+) -> Result<*mut c_void, String> {
+    let registry = unsafe { create_display_registry(display)? };
+    let pointer = &mut **state as *mut SharedState;
+    unsafe {
+        install_registry_listener(registry, pointer);
+    }
+    unsafe {
+        wl_display_roundtrip(display);
+        wl_display_roundtrip(display);
+    }
+    if state.compositor.is_null() || state.wm_base.is_null() {
+        unsafe {
+            wl_proxy_destroy(registry);
+            wl_display_disconnect(display);
+        }
+        return Err("Композитор не предоставил wl_compositor или xdg_wm_base".to_owned());
+    }
+    Ok(registry)
+}
+
+unsafe fn create_display_registry(display: *mut c_void) -> Result<*mut c_void, String> {
+    let registry = unsafe {
+        wl_proxy_marshal_flags(
+            display,
+            WL_DISPLAY_GET_REGISTRY,
+            &wl_registry_interface,
+            wl_proxy_get_version(display),
+            0,
+            ptr::null_mut::<c_void>(),
+        )
+    };
+    if registry.is_null() {
+        Err("не удалось получить Wayland registry".to_owned())
+    } else {
+        Ok(registry)
+    }
+}
+
+unsafe fn install_registry_listener(registry: *mut c_void, state: *mut SharedState) {
+    unsafe {
+        wl_proxy_add_listener(
+            registry,
+            (&raw const REGISTRY_LISTENER).cast(),
+            state.cast(),
+        );
+    }
+}
+
+fn create_shell(
+    state: &mut SharedState,
+    title: &str,
+    app_id: &str,
+    decorations: bool,
+) -> (*mut c_void, *mut c_void, *mut c_void) {
+    unsafe { create_shell_proxies(state, title, app_id, decorations) }
+}
+
+unsafe fn create_shell_proxies(
+    state: &mut SharedState,
+    title: &str,
+    app_id: &str,
+    decorations: bool,
+) -> (*mut c_void, *mut c_void, *mut c_void) {
+    let data = (state as *mut SharedState).cast::<c_void>();
+    let surface = unsafe { make_surface(state.compositor) };
+    let xdg_surface = unsafe { make_xdg_surface(state.wm_base, surface, data) };
+    let toplevel = unsafe { make_toplevel(xdg_surface, data) };
+    let state_ptr = state as *mut SharedState;
+    unsafe {
+        attach_surface_helpers(state, state_ptr, surface, toplevel, decorations);
+        set_shell_identity(toplevel, title, app_id);
+        commit_surface(surface);
+    }
+    (surface, xdg_surface, toplevel)
+}
+
+unsafe fn make_surface(compositor: *mut c_void) -> *mut c_void {
+    unsafe {
+        wl_proxy_marshal_flags(
+            compositor,
+            WL_COMPOSITOR_CREATE_SURFACE,
+            &wl_surface_interface,
+            wl_proxy_get_version(compositor),
+            0,
+            ptr::null_mut::<c_void>(),
+        )
+    }
+}
+
+unsafe fn make_xdg_surface(
+    wm: *mut c_void,
+    surface: *mut c_void,
+    data: *mut c_void,
+) -> *mut c_void {
+    let xdg = unsafe {
+        wl_proxy_marshal_flags(
+            wm,
+            XDG_WM_BASE_GET_XDG_SURFACE,
+            &XDG_SURFACE_INTERFACE,
+            wl_proxy_get_version(wm),
+            0,
+            ptr::null_mut::<c_void>(),
+            surface,
+        )
+    };
+    unsafe {
+        wl_proxy_add_listener(xdg, (&raw const XDG_SURFACE_LISTENER).cast(), data);
+    }
+    xdg
+}
+
+unsafe fn make_toplevel(xdg: *mut c_void, data: *mut c_void) -> *mut c_void {
+    let top = unsafe {
+        wl_proxy_marshal_flags(
+            xdg,
+            XDG_SURFACE_GET_TOPLEVEL,
+            &XDG_TOPLEVEL_INTERFACE,
+            wl_proxy_get_version(xdg),
+            0,
+            ptr::null_mut::<c_void>(),
+        )
+    };
+    unsafe {
+        wl_proxy_add_listener(top, (&raw const XDG_TOPLEVEL_LISTENER).cast(), data);
+    }
+    top
+}
+
+unsafe fn set_shell_identity(top: *mut c_void, title: &str, app_id: &str) {
+    let version = unsafe { wl_proxy_get_version(top) };
+    if let Ok(title) = CString::new(title) {
+        unsafe {
+            wl_proxy_marshal_flags(
+                top,
+                XDG_TOPLEVEL_SET_TITLE,
+                ptr::null(),
+                version,
                 0,
-                ptr::null_mut::<c_void>(),
-                surface,
+                title.as_ptr(),
             );
         }
-        if !st.fractional_manager.is_null() {
-            let v = wl_proxy_get_version(st.fractional_manager);
-            let fs = wl_proxy_marshal_flags(
-                st.fractional_manager,
-                WP_FRACTIONAL_GET,
-                &WP_FRACTIONAL_SCALE_INTERFACE,
-                v,
+    }
+    if let Ok(app_id) = CString::new(app_id) {
+        unsafe {
+            wl_proxy_marshal_flags(
+                top,
+                XDG_TOPLEVEL_SET_APP_ID,
+                ptr::null(),
+                version,
                 0,
-                ptr::null_mut::<c_void>(),
-                surface,
+                app_id.as_ptr(),
             );
-            if !fs.is_null() {
-                wl_proxy_add_listener(
-                    fs,
-                    (&raw const FRACTIONAL_SCALE_LISTENER).cast::<*const c_void>(),
-                    data,
-                );
-            }
-            st.fractional_scale = fs;
         }
-        if !st.decoration_manager.is_null() {
-            let v = wl_proxy_get_version(st.decoration_manager);
-            let dec = wl_proxy_marshal_flags(
-                st.decoration_manager,
-                ZXDG_DEC_MANAGER_GET,
-                &ZXDG_TOPLEVEL_DECORATION_INTERFACE,
-                v,
-                0,
-                ptr::null_mut::<c_void>(),
-                toplevel,
-            );
-            if !dec.is_null() {
-                wl_proxy_add_listener(
-                    dec,
-                    (&raw const DECORATION_LISTENER).cast::<*const c_void>(),
-                    data,
-                );
-                let mode = if decorations {
-                    ZXDG_MODE_SERVER_SIDE
-                } else {
-                    ZXDG_MODE_CLIENT_SIDE
-                };
-                wl_proxy_marshal_flags(
-                    dec,
-                    ZXDG_DEC_SET_MODE,
-                    ptr::null(),
-                    wl_proxy_get_version(dec),
-                    0,
-                    mode,
-                );
-            }
-            st.decoration = dec;
-        }
+    }
+}
+
+unsafe fn commit_surface(surface: *mut c_void) {
+    unsafe {
+        wl_proxy_marshal_flags(
+            surface,
+            WL_SURFACE_COMMIT,
+            ptr::null(),
+            wl_proxy_get_version(surface),
+            0,
+        );
     }
 }
 
@@ -1027,140 +1392,19 @@ impl WaylandWindow {
     ) -> Result<Self, String> {
         let xkb = Xkb::new_default()
             .ok_or_else(|| "не удалось инициализировать libxkbcommon".to_owned())?;
-        // SAFETY: стандартное подключение Wayland и binding глобалов.
-        unsafe {
-            let display = wl_display_connect(ptr::null());
-            if display.is_null() {
-                return Err("wl_display_connect вернул NULL".to_owned());
-            }
-            let init_size = PhysicalSize::new(width.max(100), height.max(100));
-            let mut state = Box::new(SharedState {
-                compositor: ptr::null_mut(),
-                wm_base: ptr::null_mut(),
-                seat: ptr::null_mut(),
-                keyboard: ptr::null_mut(),
-                pointer: ptr::null_mut(),
-                surface: ptr::null_mut(),
-                viewporter: ptr::null_mut(),
-                viewport: ptr::null_mut(),
-                fractional_manager: ptr::null_mut(),
-                fractional_scale: ptr::null_mut(),
-                decoration_manager: ptr::null_mut(),
-                decoration: ptr::null_mut(),
-                xkb,
-                last_mods: ModifiersState::empty(),
-                pointer_serial: 0,
-                pointer_pos: PhysicalPosition::new(0.0, 0.0),
-                scale_120: DEFAULT_SCALE_120,
-                logical_size: init_size,
-                pending_logical: None,
-                has_compositor_size: false,
-                size: init_size,
-                configured: false,
-                maximized: false,
-                fullscreen: None,
-                repeat: RepeatState {
-                    rate_hz: 25,
-                    delay_ms: 400,
-                    active_key: None,
-                },
-                events: Vec::new(),
-            });
-            let ver = wl_proxy_get_version(display);
-            let registry = wl_proxy_marshal_flags(
-                display,
-                WL_DISPLAY_GET_REGISTRY,
-                &wl_registry_interface,
-                ver,
-                0,
-                ptr::null_mut::<c_void>(),
-            );
-            let st_ptr: *mut SharedState = &mut *state;
-            wl_proxy_add_listener(
-                registry,
-                (&raw const REGISTRY_LISTENER).cast::<*const c_void>(),
-                st_ptr.cast::<c_void>(),
-            );
-            wl_display_roundtrip(display);
-            wl_display_roundtrip(display);
-            if state.compositor.is_null() || state.wm_base.is_null() {
-                wl_proxy_destroy(registry);
-                wl_display_disconnect(display);
-                return Err("Композитор не предоставил wl_compositor или xdg_wm_base".to_owned());
-            }
-            let comp_ver = wl_proxy_get_version(state.compositor);
-            let surface = wl_proxy_marshal_flags(
-                state.compositor,
-                WL_COMPOSITOR_CREATE_SURFACE,
-                &wl_surface_interface,
-                comp_ver,
-                0,
-                ptr::null_mut::<c_void>(),
-            );
-            let wm_ver = wl_proxy_get_version(state.wm_base);
-            let xdg_surface = wl_proxy_marshal_flags(
-                state.wm_base,
-                XDG_WM_BASE_GET_XDG_SURFACE,
-                &XDG_SURFACE_INTERFACE,
-                wm_ver,
-                0,
-                ptr::null_mut::<c_void>(),
-                surface,
-            );
-            wl_proxy_add_listener(
-                xdg_surface,
-                (&raw const XDG_SURFACE_LISTENER).cast::<*const c_void>(),
-                st_ptr.cast::<c_void>(),
-            );
-            let xs_ver = wl_proxy_get_version(xdg_surface);
-            let toplevel = wl_proxy_marshal_flags(
-                xdg_surface,
-                XDG_SURFACE_GET_TOPLEVEL,
-                &XDG_TOPLEVEL_INTERFACE,
-                xs_ver,
-                0,
-                ptr::null_mut::<c_void>(),
-            );
-            wl_proxy_add_listener(
-                toplevel,
-                (&raw const XDG_TOPLEVEL_LISTENER).cast::<*const c_void>(),
-                st_ptr.cast::<c_void>(),
-            );
-            attach_surface_helpers(&mut state, st_ptr, surface, toplevel, decorations);
-            let tl_ver = wl_proxy_get_version(toplevel);
-            if let Ok(c) = CString::new(title) {
-                wl_proxy_marshal_flags(
-                    toplevel,
-                    XDG_TOPLEVEL_SET_TITLE,
-                    ptr::null(),
-                    tl_ver,
-                    0,
-                    c.as_ptr(),
-                );
-            }
-            if let Ok(c) = CString::new(app_id) {
-                wl_proxy_marshal_flags(
-                    toplevel,
-                    XDG_TOPLEVEL_SET_APP_ID,
-                    ptr::null(),
-                    tl_ver,
-                    0,
-                    c.as_ptr(),
-                );
-            }
-            let surf_ver = wl_proxy_get_version(surface);
-            wl_proxy_marshal_flags(surface, WL_SURFACE_COMMIT, ptr::null(), surf_ver, 0);
-            wl_display_roundtrip(display);
-            state.events.clear();
-            Ok(Self {
-                display,
-                surface,
-                registry,
-                xdg_surface,
-                toplevel,
-                state,
-            })
-        }
+        let size = PhysicalSize::new(width.max(100), height.max(100));
+        let display = connect_wayland()?;
+        let mut state = Box::new(SharedState::initial(xkb, size));
+        let registry = discover_globals(display, &mut state)?;
+        let (surface, xdg_surface, toplevel) = create_shell(&mut state, title, app_id, decorations);
+        Ok(Self {
+            display,
+            surface,
+            registry,
+            xdg_surface,
+            toplevel,
+            state,
+        })
     }
 
     pub(crate) fn fd(&self) -> c_int {
@@ -1328,24 +1572,14 @@ impl WaylandWindow {
         if self.state.seat.is_null() {
             return Err(());
         }
-        let edge: u32 = match dir {
-            ResizeDirection::North => 1,
-            ResizeDirection::South => 2,
-            ResizeDirection::West => 4,
-            ResizeDirection::NorthWest => 5,
-            ResizeDirection::SouthWest => 6,
-            ResizeDirection::East => 8,
-            ResizeDirection::NorthEast => 9,
-            ResizeDirection::SouthEast => 10,
-        };
-        // SAFETY: `self.toplevel`, `self.state.seat` и serial валидны.
+        let edge = resize_edge(dir);
         unsafe {
-            let ver = wl_proxy_get_version(self.toplevel);
+            let version = wl_proxy_get_version(self.toplevel);
             wl_proxy_marshal_flags(
                 self.toplevel,
                 XDG_TOPLEVEL_RESIZE,
                 ptr::null(),
-                ver,
+                version,
                 0,
                 self.state.seat,
                 self.state.pointer_serial,
@@ -1408,78 +1642,93 @@ impl WaylandWindow {
 
 impl Drop for WaylandWindow {
     fn drop(&mut self) {
-        // SAFETY: уничтожаем Wayland-прокси строго в порядке зависимостей (decoration/viewport до surface/toplevel).
         unsafe {
-            if !self.state.decoration.is_null() {
-                let dv = wl_proxy_get_version(self.state.decoration);
-                wl_proxy_marshal_flags(
-                    self.state.decoration,
-                    ZXDG_DEC_DESTROY,
-                    ptr::null(),
-                    dv,
-                    WL_MARSHAL_FLAG_DESTROY,
-                );
-            }
-            if !self.state.fractional_scale.is_null() {
-                let fv = wl_proxy_get_version(self.state.fractional_scale);
-                wl_proxy_marshal_flags(
-                    self.state.fractional_scale,
-                    WP_FRACTIONAL_DESTROY,
-                    ptr::null(),
-                    fv,
-                    WL_MARSHAL_FLAG_DESTROY,
-                );
-            }
-            if !self.state.viewport.is_null() {
-                let vv = wl_proxy_get_version(self.state.viewport);
-                wl_proxy_marshal_flags(
-                    self.state.viewport,
-                    WP_VIEWPORT_DESTROY,
-                    ptr::null(),
-                    vv,
-                    WL_MARSHAL_FLAG_DESTROY,
-                );
-            }
-            let tl_ver = wl_proxy_get_version(self.toplevel);
-            wl_proxy_marshal_flags(
-                self.toplevel,
-                XDG_TOPLEVEL_DESTROY,
-                ptr::null(),
-                tl_ver,
-                WL_MARSHAL_FLAG_DESTROY,
-            );
-            let xs_ver = wl_proxy_get_version(self.xdg_surface);
-            wl_proxy_marshal_flags(
-                self.xdg_surface,
-                XDG_SURFACE_DESTROY,
-                ptr::null(),
-                xs_ver,
-                WL_MARSHAL_FLAG_DESTROY,
-            );
-            let sf_ver = wl_proxy_get_version(self.surface);
-            wl_proxy_marshal_flags(
-                self.surface,
-                WL_SURFACE_DESTROY,
-                ptr::null(),
-                sf_ver,
-                WL_MARSHAL_FLAG_DESTROY,
-            );
-            for ptr in [
-                self.state.keyboard,
-                self.state.pointer,
-                self.state.seat,
-                self.state.decoration_manager,
-                self.state.fractional_manager,
-                self.state.viewporter,
-                self.state.wm_base,
-                self.state.compositor,
-            ] {
-                if !ptr.is_null() {
-                    wl_proxy_destroy(ptr);
-                }
-            }
-            wl_proxy_destroy(self.registry);
+            destroy_optional_surface_objects(&self.state);
+        }
+        unsafe {
+            destroy_shell_objects(self.toplevel, self.xdg_surface, self.surface);
+        }
+        unsafe {
+            destroy_globals(&self.state, self.registry);
+        }
+        unsafe {
             wl_display_disconnect(self.display);
+        }
+    }
+}
+
+fn resize_edge(dir: ResizeDirection) -> u32 {
+    match dir {
+        ResizeDirection::North => 1,
+        ResizeDirection::South => 2,
+        ResizeDirection::West => 4,
+        ResizeDirection::NorthWest => 5,
+        ResizeDirection::SouthWest => 6,
+        ResizeDirection::East => 8,
+        ResizeDirection::NorthEast => 9,
+        ResizeDirection::SouthEast => 10,
+    }
+}
+
+unsafe fn destroy_optional_surface_objects(state: &SharedState) {
+    unsafe {
+        destroy_proxy_request(state.decoration, ZXDG_DEC_DESTROY);
+    }
+    unsafe {
+        destroy_proxy_request(state.fractional_scale, WP_FRACTIONAL_DESTROY);
+    }
+    unsafe {
+        destroy_proxy_request(state.viewport, WP_VIEWPORT_DESTROY);
+    }
+}
+
+unsafe fn destroy_proxy_request(proxy: *mut c_void, opcode: u32) {
+    if proxy.is_null() {
+        return;
+    }
+    unsafe {
+        wl_proxy_marshal_flags(
+            proxy,
+            opcode,
+            ptr::null(),
+            wl_proxy_get_version(proxy),
+            WL_MARSHAL_FLAG_DESTROY,
+        );
+    }
+}
+
+unsafe fn destroy_shell_objects(
+    toplevel: *mut c_void,
+    surface: *mut c_void,
+    wl_surface: *mut c_void,
+) {
+    unsafe {
+        destroy_proxy_request(toplevel, XDG_TOPLEVEL_DESTROY);
+    }
+    unsafe {
+        destroy_proxy_request(surface, XDG_SURFACE_DESTROY);
+    }
+    unsafe {
+        destroy_proxy_request(wl_surface, WL_SURFACE_DESTROY);
+    }
+}
+
+unsafe fn destroy_globals(state: &SharedState, registry: *mut c_void) {
+    for proxy in [
+        state.keyboard,
+        state.pointer,
+        state.seat,
+        state.decoration_manager,
+        state.fractional_manager,
+        state.viewporter,
+        state.wm_base,
+        state.compositor,
+        registry,
+    ] {
+        if !proxy.is_null() {
+            unsafe {
+                wl_proxy_destroy(proxy);
+            }
         }
     }
 }

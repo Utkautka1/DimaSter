@@ -117,67 +117,138 @@ fn push_cubic(contour: &mut Contour, p0: Pt, p1: Pt, p2: Pt, p3: Pt) {
     }
 }
 
+struct ArcShape {
+    center: Pt,
+    radii: Pt,
+    rotation: Pt,
+    angles: Pt,
+}
+
 fn push_arc(
     contour: &mut Contour,
     p0: Pt,
-    r: (f32, f32),
-    rot_deg: f32,
+    radii: Pt,
+    rotation: f32,
     large: bool,
     sweep: bool,
     p1: Pt,
 ) {
-    if (p0.0 - p1.0).abs() < 1e-4 && (p0.1 - p1.1).abs() < 1e-4 {
+    if same_point(p0, p1) {
         return;
     }
-    let (mut rx, mut ry) = (r.0.abs(), r.1.abs());
-    if rx < 1e-4 || ry < 1e-4 {
+    let Some(local) = arc_local(p0, p1, radii, rotation) else {
+        contour.push(p1);
+        return;
+    };
+    if local.radii.0 < 1e-4 || local.radii.1 < 1e-4 {
         contour.push(p1);
         return;
     }
-    let phi = rot_deg.to_radians();
+    let shape = arc_shape(p0, p1, local, large, sweep);
+    append_arc_points(contour, shape, sweep);
+}
+
+fn same_point(a: Pt, b: Pt) -> bool {
+    (a.0 - b.0).abs() < 1e-4 && (a.1 - b.1).abs() < 1e-4
+}
+
+#[derive(Clone, Copy)]
+struct ArcLocal {
+    radii: Pt,
+    rotation: Pt,
+    endpoint: Pt,
+}
+
+fn arc_local(p0: Pt, p1: Pt, radii: Pt, rotation: f32) -> Option<ArcLocal> {
+    let phi = rotation.to_radians();
     let (sp, cp) = phi.sin_cos();
-    let dx = (p0.0 - p1.0) * 0.5;
-    let dy = (p0.1 - p1.1) * 0.5;
-    let x1p = cp * dx + sp * dy;
-    let y1p = -sp * dx + cp * dy;
-    let lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
-    if lam > 1.0 {
-        let s = lam.sqrt();
-        rx *= s;
-        ry *= s;
+    let (dx, dy) = ((p0.0 - p1.0) * 0.5, (p0.1 - p1.1) * 0.5);
+    let endpoint = (cp * dx + sp * dy, -sp * dx + cp * dy);
+    let mut radii = (radii.0.abs(), radii.1.abs());
+    if radii.0 < 1e-4 || radii.1 < 1e-4 {
+        return Some(ArcLocal {
+            radii,
+            rotation: (sp, cp),
+            endpoint,
+        });
     }
-    let num = (rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p).max(0.0);
-    let den = (rx * rx * y1p * y1p + ry * ry * x1p * x1p).max(1e-6);
+    let lambda = endpoint.0.powi(2) / radii.0.powi(2) + endpoint.1.powi(2) / radii.1.powi(2);
+    if lambda > 1.0 {
+        let scale = lambda.sqrt();
+        radii = (radii.0 * scale, radii.1 * scale);
+    }
+    Some(ArcLocal {
+        radii,
+        rotation: (sp, cp),
+        endpoint,
+    })
+}
+
+fn arc_shape(p0: Pt, p1: Pt, local: ArcLocal, large: bool, sweep: bool) -> ArcShape {
+    let (rx, ry) = local.radii;
+    let (x1p, y1p) = local.endpoint;
+    let num =
+        (rx.powi(2) * ry.powi(2) - rx.powi(2) * y1p.powi(2) - ry.powi(2) * x1p.powi(2)).max(0.0);
+    let den = (rx.powi(2) * y1p.powi(2) + ry.powi(2) * x1p.powi(2)).max(1e-6);
     let sign = if large == sweep { -1.0 } else { 1.0 };
     let k = sign * (num / den).sqrt();
-    let cxp = k * rx * y1p / ry;
-    let cyp = -k * ry * x1p / rx;
-    let cx = cp * cxp - sp * cyp + (p0.0 + p1.0) * 0.5;
-    let cy = sp * cxp + cp * cyp + (p0.1 + p1.1) * 0.5;
-    let ang = |ux: f32, uy: f32, vx: f32, vy: f32| -> f32 {
-        let dot = ux * vx + uy * vy;
-        let len = ((ux * ux + uy * uy) * (vx * vx + vy * vy)).sqrt().max(1e-6);
-        let a = (dot / len).clamp(-1.0, 1.0).acos();
-        if ux * vy - uy * vx < 0.0 { -a } else { a }
-    };
-    let t1 = ang(1.0, 0.0, (x1p - cxp) / rx, (y1p - cyp) / ry);
-    let mut dt = ang(
-        (x1p - cxp) / rx,
-        (y1p - cyp) / ry,
-        (-x1p - cxp) / rx,
-        (-y1p - cyp) / ry,
-    );
-    if !sweep && dt > 0.0 {
-        dt -= std::f32::consts::TAU;
-    } else if sweep && dt < 0.0 {
-        dt += std::f32::consts::TAU;
+    let control = (k * rx * y1p / ry, -k * ry * x1p / rx);
+    let center = rotate_center(p0, p1, control, local.rotation);
+    let angles = arc_angles(local, control, sweep);
+    ArcShape {
+        center,
+        radii: local.radii,
+        rotation: local.rotation,
+        angles,
     }
+}
+
+fn rotate_center(p0: Pt, p1: Pt, control: Pt, rotation: Pt) -> Pt {
+    let (sp, cp) = rotation;
+    (
+        cp * control.0 - sp * control.1 + (p0.0 + p1.0) * 0.5,
+        sp * control.0 + cp * control.1 + (p0.1 + p1.1) * 0.5,
+    )
+}
+
+fn arc_angles(local: ArcLocal, control: Pt, sweep: bool) -> Pt {
+    let (rx, ry) = local.radii;
+    let (x1p, y1p) = local.endpoint;
+    let u = ((x1p - control.0) / rx, (y1p - control.1) / ry);
+    let v = ((-x1p - control.0) / rx, (-y1p - control.1) / ry);
+    let start = vector_angle((1.0, 0.0), u);
+    let mut delta = vector_angle(u, v);
+    if !sweep && delta > 0.0 {
+        delta -= std::f32::consts::TAU;
+    }
+    if sweep && delta < 0.0 {
+        delta += std::f32::consts::TAU;
+    }
+    (start, delta)
+}
+
+fn vector_angle(u: Pt, v: Pt) -> f32 {
+    let dot = u.0 * v.0 + u.1 * v.1;
+    let len = ((u.0.powi(2) + u.1.powi(2)) * (v.0.powi(2) + v.1.powi(2)))
+        .sqrt()
+        .max(1e-6);
+    let angle = (dot / len).clamp(-1.0, 1.0).acos();
+    if u.0 * v.1 - u.1 * v.0 < 0.0 {
+        -angle
+    } else {
+        angle
+    }
+}
+
+fn append_arc_points(contour: &mut Contour, shape: ArcShape, _sweep: bool) {
+    let (sp, cp) = shape.rotation;
+    let (rx, ry) = shape.radii;
     for i in 1..=16 {
-        let a = t1 + dt * (i as f32 / 16.0);
-        let (sa, ca) = a.sin_cos();
+        let angle = shape.angles.0 + shape.angles.1 * (i as f32 / 16.0);
+        let (sa, ca) = angle.sin_cos();
         contour.push((
-            cx + cp * rx * ca - sp * ry * sa,
-            cy + sp * rx * ca + cp * ry * sa,
+            shape.center.0 + cp * rx * ca - sp * ry * sa,
+            shape.center.1 + sp * rx * ca + cp * ry * sa,
         ));
     }
 }
@@ -187,100 +258,154 @@ struct Subpath {
     closed: bool,
 }
 
-fn parse_path(data: &str) -> Option<Vec<Subpath>> {
-    let mut p = Parser {
-        bytes: data.as_bytes(),
-        pos: 0,
-    };
-    let mut paths: Vec<Subpath> = Vec::new();
-    let mut cur: Pt = (0.0, 0.0);
-    let mut start: Pt = (0.0, 0.0);
-    let mut cmd = 0u8;
-    for _ in 0..MAX_COMMANDS {
-        if let Some(c) = p.peek_cmd() {
-            cmd = c;
-        } else {
-            p.skip_sep();
-            if p.pos >= p.bytes.len() {
-                break;
-            }
-            if cmd == 0 {
-                return None;
-            }
+struct PathParser<'a> {
+    parser: Parser<'a>,
+    paths: Vec<Subpath>,
+    current: Pt,
+    start: Pt,
+    command: u8,
+}
+
+impl PathParser<'_> {
+    fn next_command(&mut self) -> Option<bool> {
+        if let Some(command) = self.parser.peek_cmd() {
+            self.command = command;
+            return Some(true);
         }
-        let rel = cmd.is_ascii_lowercase();
-        let abs_pt = |dx: f32, dy: f32, base: Pt| {
-            if rel {
-                (base.0 + dx, base.1 + dy)
-            } else {
-                (dx, dy)
-            }
-        };
-        match cmd.to_ascii_uppercase() {
-            b'M' => {
-                cur = abs_pt(p.next_num()?, p.next_num()?, cur);
-                start = cur;
-                paths.push(Subpath {
-                    pts: vec![cur],
-                    closed: false,
-                });
-                cmd = if rel { b'l' } else { b'L' };
-            }
-            b'L' => {
-                cur = abs_pt(p.next_num()?, p.next_num()?, cur);
-                paths.last_mut()?.pts.push(cur);
-            }
-            b'H' => {
-                let x = p.next_num()?;
-                cur.0 = if rel { cur.0 + x } else { x };
-                paths.last_mut()?.pts.push(cur);
-            }
-            b'V' => {
-                let y = p.next_num()?;
-                cur.1 = if rel { cur.1 + y } else { y };
-                paths.last_mut()?.pts.push(cur);
-            }
-            b'Q' => {
-                let p1 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                let p2 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                push_quad(&mut paths.last_mut()?.pts, cur, p1, p2);
-                cur = p2;
-            }
-            b'C' => {
-                let p1 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                let p2 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                let p3 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                push_cubic(&mut paths.last_mut()?.pts, cur, p1, p2, p3);
-                cur = p3;
-            }
-            b'A' => {
-                let (rx, ry) = (p.next_num()?, p.next_num()?);
-                let rot = p.next_num()?;
-                let large = p.next_flag()?;
-                let sweep = p.next_flag()?;
-                let p2 = abs_pt(p.next_num()?, p.next_num()?, cur);
-                push_arc(
-                    &mut paths.last_mut()?.pts,
-                    cur,
-                    (rx, ry),
-                    rot,
-                    large,
-                    sweep,
-                    p2,
-                );
-                cur = p2;
-            }
+        self.parser.skip_sep();
+        if self.parser.pos >= self.parser.bytes.len() {
+            return Some(false);
+        }
+        if self.command == 0 { None } else { Some(true) }
+    }
+
+    fn point(&mut self, relative: bool) -> Option<Pt> {
+        let point = (self.parser.next_num()?, self.parser.next_num()?);
+        Some(if relative {
+            (self.current.0 + point.0, self.current.1 + point.1)
+        } else {
+            point
+        })
+    }
+
+    fn step(&mut self) -> Option<()> {
+        let relative = self.command.is_ascii_lowercase();
+        match self.command.to_ascii_uppercase() {
+            b'M' => self.move_to(relative),
+            b'L' => self.line_to(relative),
+            b'H' => self.horizontal(relative),
+            b'V' => self.vertical(relative),
+            b'Q' => self.quadratic(relative),
+            b'C' => self.cubic(relative),
+            b'A' => self.arc(relative),
             b'Z' => {
-                if let Some(last) = paths.last_mut() {
-                    last.closed = true;
-                }
-                cur = start;
-                cmd = 0;
+                self.close();
+                Some(())
             }
-            _ => return None,
+            _ => None,
         }
     }
-    (!paths.is_empty()).then_some(paths)
+
+    fn move_to(&mut self, relative: bool) -> Option<()> {
+        self.current = self.point(relative)?;
+        self.start = self.current;
+        self.paths.push(Subpath {
+            pts: vec![self.current],
+            closed: false,
+        });
+        self.command = if relative { b'l' } else { b'L' };
+        Some(())
+    }
+
+    fn line_to(&mut self, relative: bool) -> Option<()> {
+        self.current = self.point(relative)?;
+        self.paths.last_mut()?.pts.push(self.current);
+        Some(())
+    }
+
+    fn horizontal(&mut self, relative: bool) -> Option<()> {
+        let x = self.parser.next_num()?;
+        self.current.0 = if relative { self.current.0 + x } else { x };
+        self.paths.last_mut()?.pts.push(self.current);
+        Some(())
+    }
+
+    fn vertical(&mut self, relative: bool) -> Option<()> {
+        let y = self.parser.next_num()?;
+        self.current.1 = if relative { self.current.1 + y } else { y };
+        self.paths.last_mut()?.pts.push(self.current);
+        Some(())
+    }
+
+    fn quadratic(&mut self, relative: bool) -> Option<()> {
+        let control = self.point(relative)?;
+        let end = self.point(relative)?;
+        push_quad(&mut self.paths.last_mut()?.pts, self.current, control, end);
+        self.current = end;
+        Some(())
+    }
+
+    fn cubic(&mut self, relative: bool) -> Option<()> {
+        let first = self.point(relative)?;
+        let second = self.point(relative)?;
+        let end = self.point(relative)?;
+        push_cubic(
+            &mut self.paths.last_mut()?.pts,
+            self.current,
+            first,
+            second,
+            end,
+        );
+        self.current = end;
+        Some(())
+    }
+
+    fn arc(&mut self, relative: bool) -> Option<()> {
+        let radii = (self.parser.next_num()?, self.parser.next_num()?);
+        let rotation = self.parser.next_num()?;
+        let large = self.parser.next_flag()?;
+        let sweep = self.parser.next_flag()?;
+        let end = self.point(relative)?;
+        push_arc(
+            &mut self.paths.last_mut()?.pts,
+            self.current,
+            radii,
+            rotation,
+            large,
+            sweep,
+            end,
+        );
+        self.current = end;
+        Some(())
+    }
+
+    fn close(&mut self) {
+        if let Some(path) = self.paths.last_mut() {
+            path.closed = true;
+        }
+        self.current = self.start;
+        self.command = 0;
+    }
+}
+
+fn parse_path(data: &str) -> Option<Vec<Subpath>> {
+    let mut state = PathParser {
+        parser: Parser {
+            bytes: data.as_bytes(),
+            pos: 0,
+        },
+        paths: Vec::new(),
+        current: (0.0, 0.0),
+        start: (0.0, 0.0),
+        command: 0,
+    };
+    for _ in 0..MAX_COMMANDS {
+        if !state.next_command()? {
+            break;
+        }
+        state.step()?;
+    }
+    (!state.paths.is_empty()).then_some(state.paths)
 }
 
 fn dist_sq_seg(p: Pt, a: Pt, b: Pt) -> f32 {
@@ -336,26 +461,51 @@ fn rasterize(data: &str, look: Look) -> Option<Vec<u8>> {
     let stroke = look.style.line > 0.0;
     let mut mask = vec![0u8; size * size];
     for y in 0..size {
-        for x in 0..size {
-            let mut hits = 0u32;
-            for sy in 0..4 {
-                for sx in 0..4 {
-                    let pt = (
-                        (x as f32 + (sx as f32 + 0.5) * 0.25) * inv,
-                        (y as f32 + (sy as f32 + 0.5) * 0.25) * inv,
-                    );
-                    let hit = if stroke {
-                        hit_stroke(pt, &paths, r2)
-                    } else {
-                        inside_even_odd(pt, &paths)
-                    };
-                    hits += u32::from(hit);
-                }
-            }
-            mask[y * size + x] = ((hits * 255 + 8) / 16) as u8;
-        }
+        rasterize_row(
+            &mut mask[y * size..(y + 1) * size],
+            y,
+            inv,
+            &paths,
+            r2,
+            stroke,
+        );
     }
     Some(mask)
+}
+
+fn rasterize_row(row: &mut [u8], y: usize, inv: f32, paths: &[Subpath], r2: f32, stroke: bool) {
+    let style = RasterStyle { inv, r2, stroke };
+    for (x, alpha) in row.iter_mut().enumerate() {
+        let hits = (0..4)
+            .flat_map(|sy| (0..4).map(move |sx| (sx, sy)))
+            .filter(|&(sx, sy)| sample_hit((x, y), (sx, sy), paths, style))
+            .count() as u32;
+        *alpha = ((hits * 255 + 8) / 16) as u8;
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RasterStyle {
+    inv: f32,
+    r2: f32,
+    stroke: bool,
+}
+
+fn sample_hit(
+    pixel: (usize, usize),
+    sample: (usize, usize),
+    paths: &[Subpath],
+    style: RasterStyle,
+) -> bool {
+    let point = (
+        (pixel.0 as f32 + (sample.0 as f32 + 0.5) * 0.25) * style.inv,
+        (pixel.1 as f32 + (sample.1 as f32 + 0.5) * 0.25) * style.inv,
+    );
+    if style.stroke {
+        hit_stroke(point, paths, style.r2)
+    } else {
+        inside_even_odd(point, paths)
+    }
 }
 
 fn runs(row: &[u8]) -> Vec<(u32, u32, u8)> {

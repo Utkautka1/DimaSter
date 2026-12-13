@@ -113,30 +113,29 @@ pub(crate) struct Window {
 unsafe impl Send for Window {}
 unsafe impl Sync for Window {}
 
+fn create_wayland_window(attrs: &WindowAttributes) -> Result<WaylandWindow, String> {
+    WaylandWindow::new(
+        &attrs.title,
+        &attrs.app_id,
+        attrs.width,
+        attrs.height,
+        attrs.decorations,
+    )
+}
+
 impl Window {
-    fn create(attrs: WindowAttributes, wake_wr: c_int) -> Result<Self, String> {
-        let force_x11 = std::env::var("WINIT_UNIX_BACKEND").ok().as_deref() == Some("x11")
-            || std::env::var("DIMASTER_BACKEND").ok().as_deref() == Some("x11");
-        let has_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
-        if !force_x11 && has_wayland {
-            if let Ok(wl) = WaylandWindow::new(
-                &attrs.title,
-                &attrs.app_id,
-                attrs.width,
-                attrs.height,
-                attrs.decorations,
-            ) {
-                let d = WaylandDisplayHandle::new(NonNull::new(wl.display).unwrap());
-                let w = WaylandWindowHandle::new(NonNull::new(wl.surface).unwrap());
-                return Ok(Self {
-                    backend: Mutex::new(Backend::Wayland(wl)),
-                    redraw_pending: AtomicBool::new(true),
-                    wake_wr,
-                    display_raw: RawDisplayHandle::Wayland(d),
-                    window_raw: RawWindowHandle::Wayland(w),
-                });
-            }
+    fn from_wayland(window: WaylandWindow, wake_wr: c_int) -> Self {
+        let display = WaylandDisplayHandle::new(NonNull::new(window.display).unwrap());
+        let surface = WaylandWindowHandle::new(NonNull::new(window.surface).unwrap());
+        Self {
+            backend: Mutex::new(Backend::Wayland(window)),
+            redraw_pending: AtomicBool::new(true),
+            wake_wr,
+            display_raw: RawDisplayHandle::Wayland(display),
+            window_raw: RawWindowHandle::Wayland(surface),
         }
+    }
+    fn from_x11(attrs: WindowAttributes, wake_wr: c_int) -> Result<Self, String> {
         let x11 = X11Window::new(
             &attrs.title,
             &attrs.app_id,
@@ -147,15 +146,28 @@ impl Window {
         if attrs.visible {
             x11.set_visible(true);
         }
-        let d = XlibDisplayHandle::new(NonNull::new(x11.display_ptr()), 0);
-        let w = XlibWindowHandle::new(x11.window as c_ulong);
+        let display = XlibDisplayHandle::new(NonNull::new(x11.display_ptr()), 0);
+        let window = XlibWindowHandle::new(x11.window as c_ulong);
         Ok(Self {
             backend: Mutex::new(Backend::X11(x11)),
             redraw_pending: AtomicBool::new(true),
             wake_wr,
-            display_raw: RawDisplayHandle::Xlib(d),
-            window_raw: RawWindowHandle::Xlib(w),
+            display_raw: RawDisplayHandle::Xlib(display),
+            window_raw: RawWindowHandle::Xlib(window),
         })
+    }
+
+    fn create(attrs: WindowAttributes, wake_wr: c_int) -> Result<Self, String> {
+        let force_x11 = std::env::var("WINIT_UNIX_BACKEND").ok().as_deref() == Some("x11")
+            || std::env::var("DIMASTER_BACKEND").ok().as_deref() == Some("x11");
+        let has_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+        if !force_x11
+            && has_wayland
+            && let Ok(window) = create_wayland_window(&attrs)
+        {
+            return Ok(Self::from_wayland(window, wake_wr));
+        }
+        Self::from_x11(attrs, wake_wr)
     }
 
     pub(crate) fn id(&self) -> WindowId {
@@ -471,60 +483,69 @@ impl<T: 'static> EventLoop<T> {
         app.resumed(&active);
         let mut events = Vec::new();
         while !active.exiting.load(Ordering::Acquire) {
-            while let Some(ev) = {
-                let mut q = self.queue.lock().unwrap();
-                q.pop_front()
-            } {
-                app.user_event(&active, ev);
-                if active.exiting.load(Ordering::Acquire) {
-                    break;
-                }
-            }
-            if active.exiting.load(Ordering::Acquire) {
-                break;
-            }
-            let win_opt = active.window.lock().unwrap().clone();
-            if let Some(win) = win_opt.as_ref() {
-                win.drain_events(&mut events);
-                for ev in events.drain(..) {
-                    app.window_event(&active, WindowId(1), ev);
-                    if active.exiting.load(Ordering::Acquire) {
-                        break;
-                    }
-                }
-            }
-            if active.exiting.load(Ordering::Acquire) {
-                break;
-            }
+            dispatch_user_events(&self.queue, &active, app);
+            let window = active.window.lock().unwrap().clone();
+            dispatch_window_events(window.as_deref(), &mut events, &active, app);
             app.about_to_wait(&active);
-            if active.exiting.load(Ordering::Acquire) {
-                break;
+            if !active.exiting.load(Ordering::Acquire) {
+                let repeat = window.as_ref().and_then(|win| win.next_repeat_at());
+                wait_fds(window.as_deref(), self.wake_rd, timeout_ms(&active, repeat));
             }
-            let repeat_at = win_opt.as_ref().and_then(|w| w.next_repeat_at());
-            let cf = *active.control_flow.lock().unwrap();
-            let mut timeout_ms = match cf {
-                ControlFlow::Poll => 0,
-                ControlFlow::Wait => -1,
-                ControlFlow::WaitUntil(t) => t
-                    .saturating_duration_since(Instant::now())
-                    .as_millis()
-                    .min(i32::MAX as u128) as c_int,
-            };
-            if let Some(rep) = repeat_at {
-                let rep_ms = rep
-                    .saturating_duration_since(Instant::now())
-                    .as_millis()
-                    .min(i32::MAX as u128) as c_int;
-                timeout_ms = if timeout_ms < 0 {
-                    rep_ms
-                } else {
-                    timeout_ms.min(rep_ms)
-                };
-            }
-            wait_fds(win_opt.as_deref(), self.wake_rd, timeout_ms);
         }
         Ok(())
     }
+}
+
+fn dispatch_user_events<T: 'static, A: ApplicationHandler<T>>(
+    queue: &Mutex<VecDeque<T>>,
+    active: &ActiveEventLoop,
+    app: &mut A,
+) {
+    while !active.exiting.load(Ordering::Acquire) {
+        let event = queue.lock().unwrap().pop_front();
+        let Some(event) = event else {
+            break;
+        };
+        app.user_event(active, event);
+    }
+}
+
+fn dispatch_window_events<A: ApplicationHandler<T>, T: 'static>(
+    window: Option<&Window>,
+    events: &mut Vec<WindowEvent>,
+    active: &ActiveEventLoop,
+    app: &mut A,
+) {
+    let Some(window) = window else {
+        return;
+    };
+    window.drain_events(events);
+    for event in events.drain(..) {
+        app.window_event(active, WindowId(1), event);
+        if active.exiting.load(Ordering::Acquire) {
+            break;
+        }
+    }
+}
+
+fn timeout_ms(active: &ActiveEventLoop, repeat: Option<Instant>) -> c_int {
+    let flow = *active.control_flow.lock().unwrap();
+    let wait = match flow {
+        ControlFlow::Poll => 0,
+        ControlFlow::Wait => -1,
+        ControlFlow::WaitUntil(time) => millis_until(time),
+    };
+    repeat.map_or(wait, |time| merge_timeout(wait, millis_until(time)))
+}
+
+fn millis_until(time: Instant) -> c_int {
+    time.saturating_duration_since(Instant::now())
+        .as_millis()
+        .min(i32::MAX as u128) as c_int
+}
+
+fn merge_timeout(wait: c_int, repeat: c_int) -> c_int {
+    if wait < 0 { repeat } else { wait.min(repeat) }
 }
 
 impl<T> Drop for EventLoop<T> {
@@ -552,50 +573,61 @@ fn wake_pipe(fd: c_int) {
 }
 
 fn wait_fds(window: Option<&Window>, wake_rd: c_int, timeout_ms: c_int) {
-    let mut prepared_wl = false;
-    let disp_fd = if let Some(win) = window {
-        let guard = win.backend.lock().unwrap();
-        match &*guard {
-            Backend::Wayland(w) => {
-                w.flush();
-                prepared_wl = w.prepare_read();
-                w.fd()
-            }
-            Backend::X11(x) => x.fd(),
-        }
-    } else {
-        -1
-    };
-    let mut fds = [
-        libc::pollfd {
-            fd: wake_rd,
-            events: libc::POLLIN,
-            revents: 0,
-        },
-        libc::pollfd {
-            fd: disp_fd,
-            events: libc::POLLIN,
-            revents: 0,
-        },
-    ];
-    let nfds = if disp_fd >= 0 { 2 } else { 1 };
-    // SAFETY: `fds` валиден, `nfds` <= 2.
-    let rc = unsafe { libc::poll(fds.as_mut_ptr(), nfds, timeout_ms) };
+    let (display_fd, prepared) = prepare_display(window);
+    let (mut fds, count) = poll_descriptors(wake_rd, display_fd);
+    let rc = unsafe { libc::poll(fds.as_mut_ptr(), count, timeout_ms) };
     if rc > 0 && fds[0].revents & libc::POLLIN != 0 {
-        let mut buf = [0u8; 64];
-        // SAFETY: очищаем wake pipe.
-        unsafe { while libc::read(wake_rd, buf.as_mut_ptr().cast::<c_void>(), buf.len()) > 0 {} }
+        drain_wake_pipe(wake_rd);
     }
-    if let Some(win) = window {
-        if prepared_wl {
-            let guard = win.backend.lock().unwrap();
-            if let Backend::Wayland(w) = &*guard {
-                if rc > 0 && fds[1].revents & libc::POLLIN != 0 {
-                    w.read_events();
-                } else {
-                    w.cancel_read();
-                }
-            }
+    finish_wayland_read(window, prepared, rc, fds[1].revents);
+}
+
+fn prepare_display(window: Option<&Window>) -> (c_int, bool) {
+    let Some(window) = window else {
+        return (-1, false);
+    };
+    let guard = window.backend.lock().unwrap();
+    match &*guard {
+        Backend::Wayland(wayland) => {
+            wayland.flush();
+            (wayland.fd(), wayland.prepare_read())
+        }
+        Backend::X11(x11) => (x11.fd(), false),
+    }
+}
+
+fn poll_descriptors(wake_rd: c_int, display_fd: c_int) -> ([libc::pollfd; 2], libc::nfds_t) {
+    let wake = libc::pollfd {
+        fd: wake_rd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    let display = libc::pollfd {
+        fd: display_fd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    ([wake, display], if display_fd >= 0 { 2 } else { 1 })
+}
+
+fn drain_wake_pipe(fd: c_int) {
+    let mut buffer = [0u8; 64];
+    unsafe { while libc::read(fd, buffer.as_mut_ptr().cast(), buffer.len()) > 0 {} }
+}
+
+fn finish_wayland_read(window: Option<&Window>, prepared: bool, rc: c_int, revents: i16) {
+    if !prepared {
+        return;
+    }
+    let Some(window) = window else {
+        return;
+    };
+    let guard = window.backend.lock().unwrap();
+    if let Backend::Wayland(wayland) = &*guard {
+        if rc > 0 && revents & libc::POLLIN != 0 {
+            wayland.read_events();
+        } else {
+            wayland.cancel_read();
         }
     }
 }

@@ -137,38 +137,40 @@ fn cursor_look(config: &Config) -> CursorLook {
 }
 
 pub(crate) fn appearance(config: &Config, cell_height: u32) -> Appearance {
+    let mut look = Appearance::default();
     let theme = config.theme;
-    Appearance {
-        foreground: theme.foreground,
-        background: theme.background,
-        cursor: theme.cursor,
-        cursor_look: cursor_look(config),
-        selection: theme.selection,
-        selection_text: theme.selection_text,
-        bold: None,
-        ansi: theme.ansi,
-        padding: config.padding,
-        rtl: config.rtl,
-        minimum_contrast: config.minimum_contrast,
-        opacity: config.window.opacity * config.renderer.pixels.opacity,
-        damage_enabled: config.renderer.damage.enabled,
-        scroll_copy: config.renderer.damage.scroll_copy,
-        smooth_scroll: config.renderer.smooth_scroll,
-        fps_limit: config.renderer.fps_limit,
-        antialiasing: config.renderer.glyphs.antialiasing,
-        premultiplied_alpha: config.renderer.pixels.premultiplied_alpha
-            && config.renderer.pixels.alpha_mode != "straight",
-        opaque_xrgb: config.renderer.pixels.color_format == "xrgb8888",
-        frame_cache: config.renderer.damage.frame_cache,
-        image_nearest: config.renderer.images.filtering == "nearest",
-        images_over_text: config.renderer.images.layer_order == "over_text",
-        ligatures: config.renderer.glyphs.ligatures,
-        color_glyphs: config.renderer.glyphs.color_glyphs,
-        atlas_size: config.renderer.glyphs.atlas_size,
-        top: title_height(config, cell_height),
-        wallpaper: None,
-        palette: Default::default(),
-    }
+    look.foreground = theme.foreground;
+    look.background = theme.background;
+    look.cursor = theme.cursor;
+    look.cursor_look = cursor_look(config);
+    look.selection = theme.selection;
+    look.selection_text = theme.selection_text;
+    look.ansi = theme.ansi;
+    apply_renderer_appearance(&mut look, config, cell_height);
+    look
+}
+
+fn apply_renderer_appearance(look: &mut Appearance, config: &Config, cell_height: u32) {
+    let renderer = &config.renderer;
+    look.padding = config.padding;
+    look.rtl = config.rtl;
+    look.minimum_contrast = config.minimum_contrast;
+    look.opacity = config.window.opacity * renderer.pixels.opacity;
+    look.damage_enabled = renderer.damage.enabled;
+    look.scroll_copy = renderer.damage.scroll_copy;
+    look.smooth_scroll = renderer.smooth_scroll;
+    look.fps_limit = renderer.fps_limit;
+    look.antialiasing = renderer.glyphs.antialiasing;
+    look.premultiplied_alpha =
+        renderer.pixels.premultiplied_alpha && renderer.pixels.alpha_mode != "straight";
+    look.opaque_xrgb = renderer.pixels.color_format == "xrgb8888";
+    look.frame_cache = renderer.damage.frame_cache;
+    look.image_nearest = renderer.images.filtering == "nearest";
+    look.images_over_text = renderer.images.layer_order == "over_text";
+    look.ligatures = renderer.glyphs.ligatures;
+    look.color_glyphs = renderer.glyphs.color_glyphs;
+    look.atlas_size = renderer.glyphs.atlas_size;
+    look.top = title_height(config, cell_height);
 }
 
 // из каталога берётся случайная картинка, иначе — заданный файл

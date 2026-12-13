@@ -297,6 +297,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)] // Integration-style test documents the full failure and recovery path.
     fn partial_error_can_be_recovered_by_full_repaint() {
         let mut pixels = vec![0u32; 16 * 16];
         let atlas_data = vec![255u8; 4 * 4 * 4];

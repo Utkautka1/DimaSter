@@ -152,77 +152,26 @@ struct Buffer {
 
 impl Buffer {
     fn new(shm: *mut c_void, queue: *mut c_void, size: (u32, u32)) -> Option<Self> {
-        let width = i32::try_from(size.0).ok()?;
-        let height = i32::try_from(size.1).ok()?;
-        let stride = width.checked_mul(4)?;
-        let byte_len = usize::try_from(stride.checked_mul(height)?).ok()?;
-        if byte_len == 0 {
-            return None;
-        }
-        let (fd, ptr) = alloc_shm(byte_len)?;
+        let geometry = buffer_dimensions(size)?;
+        let (fd, ptr) = alloc_shm(geometry.3)?;
         let free = Arc::new(AtomicBool::new(true));
         let free_raw = Arc::into_raw(free.clone());
-        // SAFETY: `shm` и `queue` валидны, `fd` открыт и запечатан.
-        unsafe {
-            let shm_ver = wl_proxy_get_version(shm);
-            let pool = wl_proxy_marshal_flags(
-                shm,
-                WL_SHM_CREATE_POOL,
-                &wl_shm_pool_interface,
-                shm_ver,
-                0,
-                ptr::null_mut::<c_void>(),
-                fd,
-                byte_len as i32,
-            );
-            if pool.is_null() {
-                drop(Arc::from_raw(free_raw));
-                cleanup_shm(fd, ptr, byte_len);
-                return None;
-            }
-            let pool_ver = wl_proxy_get_version(pool);
-            let wl_buffer = wl_proxy_marshal_flags(
-                pool,
-                WL_SHM_POOL_CREATE_BUFFER,
-                &wl_buffer_interface,
-                pool_ver,
-                0,
-                ptr::null_mut::<c_void>(),
-                0i32,
-                width,
-                height,
-                stride,
-                WL_SHM_FORMAT_ARGB8888,
-            );
-            wl_proxy_marshal_flags(
-                pool,
-                WL_SHM_POOL_DESTROY,
-                ptr::null(),
-                pool_ver,
-                WL_MARSHAL_FLAG_DESTROY,
-            );
-            if wl_buffer.is_null() {
-                drop(Arc::from_raw(free_raw));
-                cleanup_shm(fd, ptr, byte_len);
-                return None;
-            }
-            wl_proxy_set_queue(wl_buffer, queue);
-            wl_proxy_add_listener(
-                wl_buffer,
-                (&raw const BUFFER_LISTENER).cast::<*const c_void>(),
-                free_raw.cast_mut().cast::<c_void>(),
-            );
-            Some(Self {
-                wl_buffer,
-                fd,
-                ptr,
-                byte_len,
-                size,
-                free,
-                free_raw,
-                age: 0,
-            })
-        }
+        let buffer = create_buffer(shm, queue, fd, geometry, free_raw);
+        let Some(wl_buffer) = buffer else {
+            unsafe { drop(Arc::from_raw(free_raw)) };
+            unsafe { cleanup_shm(fd, ptr, geometry.3) };
+            return None;
+        };
+        Some(Self {
+            wl_buffer,
+            fd,
+            ptr,
+            byte_len: geometry.3,
+            size,
+            free,
+            free_raw,
+            age: 0,
+        })
     }
 
     fn pixels_mut(&mut self) -> &mut [u32] {
@@ -247,6 +196,104 @@ impl Drop for Buffer {
             cleanup_shm(self.fd, self.ptr, self.byte_len);
             drop(Arc::from_raw(self.free_raw));
         }
+    }
+}
+
+fn buffer_dimensions(size: (u32, u32)) -> Option<(i32, i32, i32, usize)> {
+    let width = i32::try_from(size.0).ok()?;
+    let height = i32::try_from(size.1).ok()?;
+    let stride = width.checked_mul(4)?;
+    let byte_len = usize::try_from(stride.checked_mul(height)?).ok()?;
+    (byte_len > 0 && byte_len <= super::MAX_FRAME_BYTES)
+        .then_some((width, height, stride, byte_len))
+}
+
+fn create_buffer(
+    shm: *mut c_void,
+    queue: *mut c_void,
+    fd: c_int,
+    geometry: (i32, i32, i32, usize),
+    free_raw: *const AtomicBool,
+) -> Option<*mut c_void> {
+    let (width, height, stride, byte_len) = geometry;
+    let pool = make_pool(shm, fd, byte_len)?;
+    let buffer = make_wl_buffer(pool, width, height, stride);
+    destroy_pool(pool);
+    if buffer.is_null() || !add_release_listener(buffer, queue, free_raw) {
+        if !buffer.is_null() {
+            destroy_wl_buffer(buffer);
+        }
+        return None;
+    }
+    Some(buffer)
+}
+
+fn make_pool(shm: *mut c_void, fd: c_int, byte_len: usize) -> Option<*mut c_void> {
+    unsafe {
+        let pool = wl_proxy_marshal_flags(
+            shm,
+            WL_SHM_CREATE_POOL,
+            &wl_shm_pool_interface,
+            wl_proxy_get_version(shm),
+            0,
+            ptr::null_mut::<c_void>(),
+            fd,
+            byte_len as i32,
+        );
+        (!pool.is_null()).then_some(pool)
+    }
+}
+
+fn make_wl_buffer(pool: *mut c_void, width: i32, height: i32, stride: i32) -> *mut c_void {
+    unsafe {
+        wl_proxy_marshal_flags(
+            pool,
+            WL_SHM_POOL_CREATE_BUFFER,
+            &wl_buffer_interface,
+            wl_proxy_get_version(pool),
+            0,
+            ptr::null_mut::<c_void>(),
+            0i32,
+            width,
+            height,
+            stride,
+            WL_SHM_FORMAT_ARGB8888,
+        )
+    }
+}
+
+fn destroy_pool(pool: *mut c_void) {
+    unsafe {
+        wl_proxy_marshal_flags(
+            pool,
+            WL_SHM_POOL_DESTROY,
+            ptr::null(),
+            wl_proxy_get_version(pool),
+            WL_MARSHAL_FLAG_DESTROY,
+        );
+    }
+}
+
+fn add_release_listener(buffer: *mut c_void, queue: *mut c_void, data: *const AtomicBool) -> bool {
+    unsafe {
+        wl_proxy_set_queue(buffer, queue);
+        wl_proxy_add_listener(
+            buffer,
+            (&raw const BUFFER_LISTENER).cast::<*const c_void>(),
+            data.cast_mut().cast::<c_void>(),
+        ) == 0
+    }
+}
+
+fn destroy_wl_buffer(buffer: *mut c_void) {
+    unsafe {
+        wl_proxy_marshal_flags(
+            buffer,
+            WL_BUFFER_DESTROY,
+            ptr::null(),
+            wl_proxy_get_version(buffer),
+            WL_MARSHAL_FLAG_DESTROY,
+        );
     }
 }
 
@@ -322,76 +369,49 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Shm<D, W> {
     }
 
     fn acquire(&mut self, size: (u32, u32)) -> Option<usize> {
-        // SAFETY: `display` и `queue` валидны на время жизни `Shm`.
-        unsafe {
-            if wl_display_dispatch_queue_pending(self.display, self.queue) < 0 {
-                return None;
-            }
+        if unsafe { wl_display_dispatch_queue_pending(self.display, self.queue) } < 0 {
+            return None;
         }
-        self.buffers.retain(|b| b.size == size);
-        let mut rounds = 0u8;
+        self.buffers.retain(|buffer| buffer.size == size);
+        let mut rounds = 0;
         loop {
-            if let Some(idx) = self
+            if let Some(index) = self
                 .buffers
                 .iter()
-                .position(|b| b.free.load(Ordering::Acquire))
+                .position(|buffer| buffer.free.load(Ordering::Acquire))
             {
-                return Some(idx);
+                return Some(index);
             }
-            if self.buffers.len() < BUFFERS {
-                self.buffers.push(Buffer::new(self.shm, self.queue, size)?);
-            } else if rounds >= 3 {
+            if !self.wait_for_buffer(size, &mut rounds)? {
                 return None;
-            } else {
-                // SAFETY: синхронизируемся только по нашей очереди `self.queue`.
-                let rc = unsafe { wl_display_roundtrip_queue(self.display, self.queue) };
-                if rc < 0 {
-                    return None;
-                }
-                rounds += 1;
             }
         }
     }
 
+    fn wait_for_buffer(&mut self, size: (u32, u32), rounds: &mut u8) -> Option<bool> {
+        if self.buffers.len() < BUFFERS {
+            self.buffers.push(Buffer::new(self.shm, self.queue, size)?);
+            return Some(true);
+        }
+        if *rounds >= 3 {
+            return Some(false);
+        }
+        let result = unsafe { wl_display_roundtrip_queue(self.display, self.queue) };
+        if result < 0 {
+            return None;
+        }
+        *rounds += 1;
+        Some(true)
+    }
+
     fn show(&mut self, index: usize) -> bool {
-        for buffer in self.buffers.iter_mut().filter(|b| b.age > 0) {
+        for buffer in self.buffers.iter_mut().filter(|buffer| buffer.age > 0) {
             buffer.age += 1;
         }
         let buffer = &mut self.buffers[index];
         buffer.age = 1;
         buffer.free.store(false, Ordering::Release);
-        // SAFETY: `surface`, `wl_buffer` и `display` валидны.
-        unsafe {
-            let ver = wl_proxy_get_version(self.surface);
-            wl_proxy_marshal_flags(
-                self.surface,
-                WL_SURFACE_ATTACH,
-                ptr::null(),
-                ver,
-                0,
-                buffer.wl_buffer,
-                0i32,
-                0i32,
-            );
-            let dmg = if ver >= 4 {
-                WL_SURFACE_DAMAGE_BUFFER
-            } else {
-                WL_SURFACE_DAMAGE
-            };
-            wl_proxy_marshal_flags(
-                self.surface,
-                dmg,
-                ptr::null(),
-                ver,
-                0,
-                0i32,
-                0i32,
-                i32::MAX,
-                i32::MAX,
-            );
-            wl_proxy_marshal_flags(self.surface, WL_SURFACE_COMMIT, ptr::null(), ver, 0);
-            wl_display_flush(self.display) >= 0
-        }
+        show_buffer(self.surface, buffer.wl_buffer, self.display)
     }
 
     /// Даёт нарисовать кадр и показывает его; `false` — кадр пропущен.
@@ -418,6 +438,46 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> Shm<D, W> {
     }
 }
 
+fn show_buffer(surface: *mut c_void, buffer: *mut c_void, display: *mut c_void) -> bool {
+    unsafe {
+        let version = wl_proxy_get_version(surface);
+        wl_proxy_marshal_flags(
+            surface,
+            WL_SURFACE_ATTACH,
+            ptr::null(),
+            version,
+            0,
+            buffer,
+            0i32,
+            0i32,
+        );
+        damage_surface(surface, version);
+        wl_proxy_marshal_flags(surface, WL_SURFACE_COMMIT, ptr::null(), version, 0);
+        wl_display_flush(display) >= 0
+    }
+}
+
+fn damage_surface(surface: *mut c_void, version: u32) {
+    unsafe {
+        let opcode = if version >= 4 {
+            WL_SURFACE_DAMAGE_BUFFER
+        } else {
+            WL_SURFACE_DAMAGE
+        };
+        wl_proxy_marshal_flags(
+            surface,
+            opcode,
+            ptr::null(),
+            version,
+            0,
+            0i32,
+            0i32,
+            i32::MAX,
+            i32::MAX,
+        );
+    }
+}
+
 impl<D, W> Drop for Shm<D, W> {
     fn drop(&mut self) {
         self.buffers.clear();
@@ -431,60 +491,103 @@ impl<D, W> Drop for Shm<D, W> {
 }
 
 fn bind_shm(display: *mut c_void) -> Option<(*mut c_void, *mut c_void)> {
-    // SAFETY: используем wrapper + отдельную очередь, чтобы не мешать winit.
-    unsafe {
-        let queue = wl_display_create_queue(display);
-        if queue.is_null() {
+    let queue = unsafe { wl_display_create_queue(display) };
+    if queue.is_null() {
+        return None;
+    }
+    let registry = match create_registry(display, queue) {
+        Some(registry) => registry,
+        None => {
+            unsafe { wl_event_queue_destroy(queue) };
             return None;
         }
+    };
+    let shm = bind_shared_memory(display, queue, registry);
+    unsafe {
+        wl_proxy_destroy(registry);
+    }
+    match shm {
+        Some(shm) => Some((queue, shm)),
+        None => {
+            unsafe { wl_event_queue_destroy(queue) };
+            None
+        }
+    }
+}
+
+fn create_registry(display: *mut c_void, queue: *mut c_void) -> Option<*mut c_void> {
+    unsafe {
         let wrapper = wl_proxy_create_wrapper(display);
         if wrapper.is_null() {
-            wl_event_queue_destroy(queue);
             return None;
         }
         wl_proxy_set_queue(wrapper, queue);
-        let reg_ver = wl_proxy_get_version(display);
         let registry = wl_proxy_marshal_flags(
             wrapper,
             WL_DISPLAY_GET_REGISTRY,
             &wl_registry_interface,
-            reg_ver,
+            wl_proxy_get_version(display),
             0,
             ptr::null_mut::<c_void>(),
         );
         wl_proxy_wrapper_destroy(wrapper);
-        if registry.is_null() {
-            wl_event_queue_destroy(queue);
-            return None;
-        }
-        let mut state = RegistryBind { shm_name: None };
+        (!registry.is_null()).then_some(registry)
+    }
+}
+
+fn bind_shared_memory(
+    display: *mut c_void,
+    queue: *mut c_void,
+    registry: *mut c_void,
+) -> Option<*mut c_void> {
+    let name = lookup_shm_global(display, queue, registry)?;
+    bind_shm_global(registry, name)
+}
+
+fn lookup_shm_global(
+    display: *mut c_void,
+    queue: *mut c_void,
+    registry: *mut c_void,
+) -> Option<u32> {
+    let mut state = RegistryBind { shm_name: None };
+    let listener = unsafe {
         wl_proxy_add_listener(
             registry,
             (&raw const REGISTRY_LISTENER).cast::<*const c_void>(),
             (&raw mut state).cast::<c_void>(),
-        );
-        let rc = wl_display_roundtrip_queue(display, queue);
-        if rc < 0 || state.shm_name.is_none() {
-            wl_proxy_destroy(registry);
-            wl_event_queue_destroy(queue);
-            return None;
-        }
-        let shm = wl_proxy_marshal_flags(
+        )
+    };
+    if listener != 0 || unsafe { wl_display_roundtrip_queue(display, queue) } < 0 {
+        return None;
+    }
+    state.shm_name
+}
+
+fn bind_shm_global(registry: *mut c_void, name: u32) -> Option<*mut c_void> {
+    let shm = unsafe {
+        wl_proxy_marshal_flags(
             registry,
             WL_REGISTRY_BIND,
             &wl_shm_interface,
             1,
             0,
-            state.shm_name.unwrap(),
+            name,
             c"wl_shm".as_ptr(),
             1u32,
             ptr::null_mut::<c_void>(),
-        );
-        wl_proxy_destroy(registry);
-        if shm.is_null() {
-            wl_event_queue_destroy(queue);
-            return None;
-        }
-        Some((queue, shm))
+        )
+    };
+    (!shm.is_null()).then_some(shm)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shm_buffer_geometry_obeys_the_cpu_memory_budget() {
+        assert_eq!(buffer_dimensions((0, 10)), None);
+        assert!(buffer_dimensions((8192, 8192)).is_some());
+        assert_eq!(buffer_dimensions((8193, 8192)), None);
     }
 }

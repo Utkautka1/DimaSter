@@ -78,6 +78,17 @@ pub(crate) fn run(
     let event_loop = EventLoop::<Wake>::with_user_event().build()?;
     let proxy = event_loop.create_proxy();
     watch_settings(&proxy, &config);
+    let mut app = create_app(args, config, proxy, restorable);
+    event_loop.run_app(&mut app)?;
+    app.error.map_or(Ok(()), Err)
+}
+
+fn create_app(
+    args: Vec<String>,
+    config: Config,
+    proxy: EventLoopProxy<Wake>,
+    restorable: bool,
+) -> App {
     let control = proxy.clone();
     let server = config
         .remote_control
@@ -88,11 +99,10 @@ pub(crate) fn run(
         })
         .flatten();
     let others = remote::live_sockets().len() > usize::from(server.is_some());
-    // команда после -e восстановления не требует
     let restore = (restorable && config.restore_session)
         .then(|| take_saved(others))
         .flatten();
-    let mut app = App {
+    App {
         args,
         config,
         proxy,
@@ -100,9 +110,7 @@ pub(crate) fn run(
         error: None,
         server,
         restore,
-    };
-    event_loop.run_app(&mut app)?;
-    app.error.map_or(Ok(()), Err)
+    }
 }
 
 fn chosen_renderer(

@@ -15,13 +15,16 @@ mod x11;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 use crate::backend::RenderError;
-use crate::backend::cpu::damage::Damage;
+use crate::backend::cpu::damage::{Band, Damage};
 use crate::backend::cpu::lua_renderer::{CustomFrameRenderer, FrameBuffer, SceneQuad};
 use crate::backend::cpu::raster::{Canvas, Texture, premultiplied_with};
 use crate::backend::cpu::wayland::Shm;
 use crate::backend::cpu::x11::X11Surface;
 use crate::scene::Scene;
 use crate::text::atlas::{Upload, atlas_size};
+
+// Frame buffers are capped so invalid window geometry cannot trigger multi-gigabyte mappings.
+pub(super) const MAX_FRAME_BYTES: usize = 256 * 1024 * 1024;
 
 trait Target {
     fn draw(&mut self, size: (u32, u32), paint: &mut dyn FnMut(Canvas<'_>, usize)) -> bool;
@@ -111,84 +114,37 @@ impl Cpu {
     }
 
     pub(crate) fn present(&mut self, scene: &Scene) -> bool {
-        let side = self.atlas_side;
         let atlas = Texture {
             data: &self.atlas,
-            width: side,
-            height: side,
+            width: self.atlas_side,
+            height: self.atlas_side,
         };
-        let height = self.size.1 as usize;
-        let next = damage::bands(scene, height);
-        let history = &self.damage;
-        let background = if scene.look.opaque_xrgb {
-            0xff00_0000 | (scene.background & 0x00ff_ffff)
-        } else {
-            premultiplied_with(
-                scene.background,
-                scene.look.opacity,
-                scene.look.premultiplied_alpha,
-            )
+        let next = damage::bands(scene, self.size.1 as usize);
+        let (shown, custom_failed) = {
+            let mut frame = FramePaint {
+                scene,
+                atlas,
+                background: frame_background(scene),
+                history: &self.damage,
+                next: &next,
+                custom: &mut self.custom,
+                custom_failed: false,
+            };
+            let shown = self
+                .target
+                .draw(self.size, &mut |canvas, age| frame.paint(canvas, age));
+            (shown, frame.custom_failed)
         };
-        let mut custom_failed = false;
-        let custom = &mut self.custom;
-        let shown = self.target.draw(self.size, &mut |mut canvas, age| {
-            if let Some(renderer) = custom.as_mut() {
-                let mut fb = FrameBuffer::new(
-                    Canvas {
-                        pixels: canvas.pixels,
-                        width: canvas.width,
-                        height: canvas.height,
-                        clip: canvas.clip.clone(),
-                    },
-                    atlas,
-                    &scene.quads,
-                    &scene.overlay,
-                    &scene.images.quads,
-                    scene.wallpaper,
-                    scene.look.antialiasing,
-                    scene.look.color_glyphs,
-                    scene.look.image_nearest,
-                );
-                let quads: Vec<SceneQuad> = scene
-                    .quads
-                    .iter()
-                    .map(|q| SceneQuad {
-                        x: q.position[0],
-                        y: q.position[1],
-                        w: q.size[0],
-                        h: q.size[1],
-                        color: q.color,
-                        is_solid: q.uv[0] < 0.0,
-                    })
-                    .collect();
-                match renderer.render(&mut fb, background, &quads) {
-                    Ok(()) => return,
-                    Err(e) => {
-                        log::error!(
-                            "Ошибка пользовательского рендерера '{}': {e}; возврат к стандартному CPU",
-                            renderer.name()
-                        );
-                        custom_failed = true;
-                        canvas.clip = 0..height;
-                        paint(&mut canvas, scene, atlas, background);
-                        return;
-                    }
-                }
-            }
-            if scene.look.damage_enabled {
-                let plan = history.plan(&next, age);
-                if scene.look.scroll_copy {
-                    shift(&mut canvas, &plan.copies);
-                }
-                for lines in plan.paint {
-                    canvas.clip = lines;
-                    paint(&mut canvas, scene, atlas, background);
-                }
-            } else {
-                canvas.clip = 0..height;
-                paint(&mut canvas, scene, atlas, background);
-            }
-        });
+        self.finish_present(shown, custom_failed, scene, next)
+    }
+
+    fn finish_present(
+        &mut self,
+        shown: bool,
+        custom_failed: bool,
+        scene: &Scene,
+        next: Vec<Band>,
+    ) -> bool {
         if custom_failed {
             self.custom = None;
             self.damage = Damage::default();
@@ -199,6 +155,150 @@ impl Cpu {
             self.damage.forget();
         }
         shown
+    }
+}
+
+fn frame_background(scene: &Scene) -> u32 {
+    if scene.look.opaque_xrgb {
+        0xff00_0000 | (scene.background & 0x00ff_ffff)
+    } else {
+        premultiplied_with(
+            scene.background,
+            scene.look.opacity,
+            scene.look.premultiplied_alpha,
+        )
+    }
+}
+
+struct FramePaint<'a> {
+    scene: &'a Scene,
+    atlas: Texture<'a>,
+    background: u32,
+    history: &'a Damage,
+    next: &'a [Band],
+    custom: &'a mut Option<Box<dyn CustomFrameRenderer>>,
+    custom_failed: bool,
+}
+
+impl FramePaint<'_> {
+    fn paint(&mut self, canvas: Canvas<'_>, age: usize) {
+        if self.custom.is_some() {
+            self.paint_custom(canvas);
+        } else {
+            paint_standard(
+                &mut { canvas },
+                age,
+                self.scene,
+                self.atlas,
+                self.background,
+                self.history,
+                self.next,
+            );
+        }
+    }
+
+    fn paint_custom(&mut self, mut canvas: Canvas<'_>) {
+        let renderer = self.custom.as_mut().expect("checked above");
+        let Err(error) = render_custom(
+            renderer.as_mut(),
+            &mut canvas,
+            self.scene,
+            self.atlas,
+            self.background,
+        ) else {
+            return;
+        };
+        log::error!(
+            "Пользовательский рендерер '{}' завершился с ошибкой: {error}; включён CPU fallback",
+            renderer.name()
+        );
+        canvas.clip = 0..canvas.height;
+        paint(&mut canvas, self.scene, self.atlas, self.background);
+        self.custom_failed = true;
+    }
+}
+
+fn render_custom(
+    renderer: &mut dyn CustomFrameRenderer,
+    canvas: &mut Canvas<'_>,
+    scene: &Scene,
+    atlas: Texture<'_>,
+    background: u32,
+) -> Result<(), String> {
+    let buffer = custom_framebuffer(
+        &mut *canvas.pixels,
+        canvas.width,
+        canvas.height,
+        canvas.clip.clone(),
+        scene,
+        atlas,
+    );
+    let mut buffer = buffer;
+    renderer.render(&mut buffer, background, &scene_quads(scene))
+}
+
+fn custom_framebuffer<'a>(
+    pixels: &'a mut [u32],
+    width: usize,
+    height: usize,
+    clip: std::ops::Range<usize>,
+    scene: &'a Scene,
+    atlas: Texture<'a>,
+) -> FrameBuffer<'a> {
+    FrameBuffer::new(
+        Canvas {
+            pixels,
+            width,
+            height,
+            clip,
+        },
+        atlas,
+        &scene.quads,
+        &scene.overlay,
+        &scene.images.quads,
+        scene.wallpaper,
+        scene.look.antialiasing,
+        scene.look.color_glyphs,
+        scene.look.image_nearest,
+    )
+}
+
+fn scene_quads(scene: &Scene) -> Vec<SceneQuad> {
+    scene
+        .quads
+        .iter()
+        .map(|quad| SceneQuad {
+            x: quad.position[0],
+            y: quad.position[1],
+            w: quad.size[0],
+            h: quad.size[1],
+            color: quad.color,
+            is_solid: quad.uv[0] < 0.0,
+        })
+        .collect()
+}
+
+fn paint_standard(
+    canvas: &mut Canvas<'_>,
+    age: usize,
+    scene: &Scene,
+    atlas: Texture<'_>,
+    background: u32,
+    history: &Damage,
+    next: &[Band],
+) {
+    if !scene.look.damage_enabled {
+        canvas.clip = 0..canvas.height;
+        paint(canvas, scene, atlas, background);
+        return;
+    }
+    let plan = history.plan(next, age);
+    if scene.look.scroll_copy {
+        shift(canvas, &plan.copies);
+    }
+    for lines in plan.paint {
+        canvas.clip = lines;
+        paint(canvas, scene, atlas, background);
     }
 }
 

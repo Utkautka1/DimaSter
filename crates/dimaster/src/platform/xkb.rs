@@ -96,18 +96,10 @@ impl Xkb {
             if keymap.is_null() {
                 return false;
             }
-            let state = xkb_state_new(keymap);
-            let unmod_state = xkb_state_new(keymap);
-            if state.is_null() || unmod_state.is_null() {
-                if !state.is_null() {
-                    xkb_state_unref(state);
-                }
-                if !unmod_state.is_null() {
-                    xkb_state_unref(unmod_state);
-                }
+            let Some((state, unmod_state)) = create_states(keymap) else {
                 xkb_keymap_unref(keymap);
                 return false;
-            }
+            };
             xkb_state_unref(self.state);
             xkb_state_unref(self.unmod_state);
             xkb_keymap_unref(self.keymap);
@@ -121,19 +113,11 @@ impl Xkb {
 
     unsafe fn from_keymap(ctx: *mut c_void, keymap: *mut c_void) -> Option<Self> {
         unsafe {
-            let state = xkb_state_new(keymap);
-            let unmod_state = xkb_state_new(keymap);
-            if state.is_null() || unmod_state.is_null() {
-                if !state.is_null() {
-                    xkb_state_unref(state);
-                }
-                if !unmod_state.is_null() {
-                    xkb_state_unref(unmod_state);
-                }
+            let Some((state, unmod_state)) = create_states(keymap) else {
                 xkb_keymap_unref(keymap);
                 xkb_context_unref(ctx);
                 return None;
-            }
+            };
             let mut this = Self {
                 ctx,
                 keymap,
@@ -256,6 +240,25 @@ impl Xkb {
     }
 }
 
+unsafe fn create_states(keymap: *mut c_void) -> Option<(*mut c_void, *mut c_void)> {
+    let state = unsafe { xkb_state_new(keymap) };
+    let unmod_state = unsafe { xkb_state_new(keymap) };
+    if state.is_null() || unmod_state.is_null() {
+        unsafe { release_states(state, unmod_state) };
+        return None;
+    }
+    Some((state, unmod_state))
+}
+
+unsafe fn release_states(state: *mut c_void, unmod_state: *mut c_void) {
+    if !state.is_null() {
+        unsafe { xkb_state_unref(state) }
+    }
+    if !unmod_state.is_null() {
+        unsafe { xkb_state_unref(unmod_state) }
+    }
+}
+
 impl Drop for Xkb {
     fn drop(&mut self) {
         // SAFETY: освобождаем ресурсы в порядке, обратном созданию.
@@ -306,166 +309,232 @@ pub(crate) fn map_keysym(sym: u32) -> Key {
 }
 
 fn named_keysym(sym: u32) -> Option<NamedKey> {
-    Some(match sym {
-        0xff08 => NamedKey::Backspace,
-        0xff09 | 0xfe20 => NamedKey::Tab,
-        0xff0b => NamedKey::Clear,
-        0xff0d | 0xff8d => NamedKey::Enter,
-        0xff13 => NamedKey::Pause,
-        0xff14 => NamedKey::ScrollLock,
-        0xff1b => NamedKey::Escape,
-        0xff50 | 0xff95 => NamedKey::Home,
-        0xff51 | 0xff96 => NamedKey::ArrowLeft,
-        0xff52 | 0xff97 => NamedKey::ArrowUp,
-        0xff53 | 0xff98 => NamedKey::ArrowRight,
-        0xff54 | 0xff99 => NamedKey::ArrowDown,
-        0xff55 | 0xff9a => NamedKey::PageUp,
-        0xff56 | 0xff9b => NamedKey::PageDown,
-        0xff57 | 0xff9c => NamedKey::End,
-        0xff61 => NamedKey::PrintScreen,
-        0xff63 | 0xff9e => NamedKey::Insert,
-        0xff67 => NamedKey::ContextMenu,
-        0xff7f => NamedKey::NumLock,
-        0xffbe => NamedKey::F1,
-        0xffbf => NamedKey::F2,
-        0xffc0 => NamedKey::F3,
-        0xffc1 => NamedKey::F4,
-        0xffc2 => NamedKey::F5,
-        0xffc3 => NamedKey::F6,
-        0xffc4 => NamedKey::F7,
-        0xffc5 => NamedKey::F8,
-        0xffc6 => NamedKey::F9,
-        0xffc7 => NamedKey::F10,
-        0xffc8 => NamedKey::F11,
-        0xffc9 => NamedKey::F12,
-        0xffe1 | 0xffe2 => NamedKey::Shift,
-        0xffe3 | 0xffe4 => NamedKey::Control,
-        0xffe5 => NamedKey::CapsLock,
-        0xffe9 | 0xffea => NamedKey::Alt,
-        0xfe03 => NamedKey::AltGraph,
-        0xffeb | 0xffec => NamedKey::Super,
-        0xffff | 0xff9f => NamedKey::Delete,
-        0x0020 | 0xff80 => NamedKey::Space,
-        _ => return None,
-    })
+    named_keysym_group_0(sym)
+        .or_else(|| named_keysym_group_1(sym))
+        .or_else(|| named_keysym_group_2(sym))
 }
 
+fn named_keysym_group_0(sym: u32) -> Option<NamedKey> {
+    match sym {
+        0xff08 => Some(NamedKey::Backspace),
+        0xff09 | 0xfe20 => Some(NamedKey::Tab),
+        0xff0b => Some(NamedKey::Clear),
+        0xff0d | 0xff8d => Some(NamedKey::Enter),
+        0xff13 => Some(NamedKey::Pause),
+        0xff14 => Some(NamedKey::ScrollLock),
+        0xff1b => Some(NamedKey::Escape),
+        0xff50 | 0xff95 => Some(NamedKey::Home),
+        0xff51 | 0xff96 => Some(NamedKey::ArrowLeft),
+        0xff52 | 0xff97 => Some(NamedKey::ArrowUp),
+        0xff53 | 0xff98 => Some(NamedKey::ArrowRight),
+        0xff54 | 0xff99 => Some(NamedKey::ArrowDown),
+        0xff55 | 0xff9a => Some(NamedKey::PageUp),
+        0xff56 | 0xff9b => Some(NamedKey::PageDown),
+        0xff57 | 0xff9c => Some(NamedKey::End),
+        _ => None,
+    }
+}
+
+fn named_keysym_group_1(sym: u32) -> Option<NamedKey> {
+    match sym {
+        0xff61 => Some(NamedKey::PrintScreen),
+        0xff63 | 0xff9e => Some(NamedKey::Insert),
+        0xff67 => Some(NamedKey::ContextMenu),
+        0xff7f => Some(NamedKey::NumLock),
+        0xffbe => Some(NamedKey::F1),
+        0xffbf => Some(NamedKey::F2),
+        0xffc0 => Some(NamedKey::F3),
+        0xffc1 => Some(NamedKey::F4),
+        0xffc2 => Some(NamedKey::F5),
+        0xffc3 => Some(NamedKey::F6),
+        0xffc4 => Some(NamedKey::F7),
+        0xffc5 => Some(NamedKey::F8),
+        0xffc6 => Some(NamedKey::F9),
+        0xffc7 => Some(NamedKey::F10),
+        0xffc8 => Some(NamedKey::F11),
+        _ => None,
+    }
+}
+
+fn named_keysym_group_2(sym: u32) -> Option<NamedKey> {
+    match sym {
+        0xffc9 => Some(NamedKey::F12),
+        0xffe1 | 0xffe2 => Some(NamedKey::Shift),
+        0xffe3 | 0xffe4 => Some(NamedKey::Control),
+        0xffe5 => Some(NamedKey::CapsLock),
+        0xffe9 | 0xffea => Some(NamedKey::Alt),
+        0xfe03 => Some(NamedKey::AltGraph),
+        0xffeb | 0xffec => Some(NamedKey::Super),
+        0xffff | 0xff9f => Some(NamedKey::Delete),
+        0x0020 | 0xff80 => Some(NamedKey::Space),
+        _ => None,
+    }
+}
 /// Маппинг Linux evdev keycode в `PhysicalKey` и `KeyLocation`.
 pub(crate) fn map_evdev_code(evdev: c_uint) -> (PhysicalKey, KeyLocation) {
-    use KeyCode::*;
-    let (code, loc) = match evdev {
-        1 => (Escape, KeyLocation::Standard),
-        2 => (Digit1, KeyLocation::Standard),
-        3 => (Digit2, KeyLocation::Standard),
-        4 => (Digit3, KeyLocation::Standard),
-        5 => (Digit4, KeyLocation::Standard),
-        6 => (Digit5, KeyLocation::Standard),
-        7 => (Digit6, KeyLocation::Standard),
-        8 => (Digit7, KeyLocation::Standard),
-        9 => (Digit8, KeyLocation::Standard),
-        10 => (Digit9, KeyLocation::Standard),
-        11 => (Digit0, KeyLocation::Standard),
-        12 => (Minus, KeyLocation::Standard),
-        13 => (Equal, KeyLocation::Standard),
-        14 => (Backspace, KeyLocation::Standard),
-        15 => (Tab, KeyLocation::Standard),
-        16 => (KeyQ, KeyLocation::Standard),
-        17 => (KeyW, KeyLocation::Standard),
-        18 => (KeyE, KeyLocation::Standard),
-        19 => (KeyR, KeyLocation::Standard),
-        20 => (KeyT, KeyLocation::Standard),
-        21 => (KeyY, KeyLocation::Standard),
-        22 => (KeyU, KeyLocation::Standard),
-        23 => (KeyI, KeyLocation::Standard),
-        24 => (KeyO, KeyLocation::Standard),
-        25 => (KeyP, KeyLocation::Standard),
-        26 => (BracketLeft, KeyLocation::Standard),
-        27 => (BracketRight, KeyLocation::Standard),
-        28 => (Enter, KeyLocation::Standard),
-        29 => (ControlLeft, KeyLocation::Left),
-        30 => (KeyA, KeyLocation::Standard),
-        31 => (KeyS, KeyLocation::Standard),
-        32 => (KeyD, KeyLocation::Standard),
-        33 => (KeyF, KeyLocation::Standard),
-        34 => (KeyG, KeyLocation::Standard),
-        35 => (KeyH, KeyLocation::Standard),
-        36 => (KeyJ, KeyLocation::Standard),
-        37 => (KeyK, KeyLocation::Standard),
-        38 => (KeyL, KeyLocation::Standard),
-        39 => (Semicolon, KeyLocation::Standard),
-        40 => (Quote, KeyLocation::Standard),
-        41 => (Backquote, KeyLocation::Standard),
-        42 => (ShiftLeft, KeyLocation::Left),
-        43 => (Backslash, KeyLocation::Standard),
-        44 => (KeyZ, KeyLocation::Standard),
-        45 => (KeyX, KeyLocation::Standard),
-        46 => (KeyC, KeyLocation::Standard),
-        47 => (KeyV, KeyLocation::Standard),
-        48 => (KeyB, KeyLocation::Standard),
-        49 => (KeyN, KeyLocation::Standard),
-        50 => (KeyM, KeyLocation::Standard),
-        51 => (Comma, KeyLocation::Standard),
-        52 => (Period, KeyLocation::Standard),
-        53 => (Slash, KeyLocation::Standard),
-        54 => (ShiftRight, KeyLocation::Right),
-        55 => (NumpadMultiply, KeyLocation::Numpad),
-        56 => (AltLeft, KeyLocation::Left),
-        57 => (Space, KeyLocation::Standard),
-        58 => (CapsLock, KeyLocation::Standard),
-        59 => (F1, KeyLocation::Standard),
-        60 => (F2, KeyLocation::Standard),
-        61 => (F3, KeyLocation::Standard),
-        62 => (F4, KeyLocation::Standard),
-        63 => (F5, KeyLocation::Standard),
-        64 => (F6, KeyLocation::Standard),
-        65 => (F7, KeyLocation::Standard),
-        66 => (F8, KeyLocation::Standard),
-        67 => (F9, KeyLocation::Standard),
-        68 => (F10, KeyLocation::Standard),
-        69 => (NumLock, KeyLocation::Numpad),
-        70 => (ScrollLock, KeyLocation::Standard),
-        71 => (Numpad7, KeyLocation::Numpad),
-        72 => (Numpad8, KeyLocation::Numpad),
-        73 => (Numpad9, KeyLocation::Numpad),
-        74 => (NumpadSubtract, KeyLocation::Numpad),
-        75 => (Numpad4, KeyLocation::Numpad),
-        76 => (Numpad5, KeyLocation::Numpad),
-        77 => (Numpad6, KeyLocation::Numpad),
-        78 => (NumpadAdd, KeyLocation::Numpad),
-        79 => (Numpad1, KeyLocation::Numpad),
-        80 => (Numpad2, KeyLocation::Numpad),
-        81 => (Numpad3, KeyLocation::Numpad),
-        82 => (Numpad0, KeyLocation::Numpad),
-        83 => (NumpadDecimal, KeyLocation::Numpad),
-        87 => (F11, KeyLocation::Standard),
-        88 => (F12, KeyLocation::Standard),
-        96 => (NumpadEnter, KeyLocation::Numpad),
-        97 => (ControlRight, KeyLocation::Right),
-        98 => (NumpadDivide, KeyLocation::Numpad),
-        99 => (PrintScreen, KeyLocation::Standard),
-        100 => (AltRight, KeyLocation::Right),
-        102 => (Home, KeyLocation::Standard),
-        103 => (ArrowUp, KeyLocation::Standard),
-        104 => (PageUp, KeyLocation::Standard),
-        105 => (ArrowLeft, KeyLocation::Standard),
-        106 => (ArrowRight, KeyLocation::Standard),
-        107 => (End, KeyLocation::Standard),
-        108 => (ArrowDown, KeyLocation::Standard),
-        109 => (PageDown, KeyLocation::Standard),
-        110 => (Insert, KeyLocation::Standard),
-        111 => (Delete, KeyLocation::Standard),
-        117 => (NumpadEqual, KeyLocation::Numpad),
-        119 => (Pause, KeyLocation::Standard),
-        121 => (NumpadComma, KeyLocation::Numpad),
-        125 => (SuperLeft, KeyLocation::Left),
-        126 => (SuperRight, KeyLocation::Right),
-        127 => (ContextMenu, KeyLocation::Standard),
-        _ => {
-            return (
-                PhysicalKey::Unidentified(NativeKeyCode::Xkb(evdev + 8)),
-                KeyLocation::Standard,
-            );
-        }
+    let mapped = match evdev {
+        ..=17 => evdev_group_0(evdev),
+        18..=34 => evdev_group_1(evdev),
+        35..=51 => evdev_group_2(evdev),
+        52..=68 => evdev_group_3(evdev),
+        69..=92 => evdev_group_4(evdev),
+        93..=120 => evdev_group_5(evdev),
+        121.. => evdev_group_6(evdev),
     };
-    (PhysicalKey::Code(code), loc)
+    match mapped {
+        Some((code, location)) => (PhysicalKey::Code(code), location),
+        None => (
+            PhysicalKey::Unidentified(NativeKeyCode::Xkb(evdev + 8)),
+            KeyLocation::Standard,
+        ),
+    }
+}
+
+fn evdev_group_0(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        1 => Some((Escape, KeyLocation::Standard)),
+        2 => Some((Digit1, KeyLocation::Standard)),
+        3 => Some((Digit2, KeyLocation::Standard)),
+        4 => Some((Digit3, KeyLocation::Standard)),
+        5 => Some((Digit4, KeyLocation::Standard)),
+        6 => Some((Digit5, KeyLocation::Standard)),
+        7 => Some((Digit6, KeyLocation::Standard)),
+        8 => Some((Digit7, KeyLocation::Standard)),
+        9 => Some((Digit8, KeyLocation::Standard)),
+        10 => Some((Digit9, KeyLocation::Standard)),
+        11 => Some((Digit0, KeyLocation::Standard)),
+        12 => Some((Minus, KeyLocation::Standard)),
+        13 => Some((Equal, KeyLocation::Standard)),
+        14 => Some((Backspace, KeyLocation::Standard)),
+        15 => Some((Tab, KeyLocation::Standard)),
+        16 => Some((KeyQ, KeyLocation::Standard)),
+        17 => Some((KeyW, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_1(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        18 => Some((KeyE, KeyLocation::Standard)),
+        19 => Some((KeyR, KeyLocation::Standard)),
+        20 => Some((KeyT, KeyLocation::Standard)),
+        21 => Some((KeyY, KeyLocation::Standard)),
+        22 => Some((KeyU, KeyLocation::Standard)),
+        23 => Some((KeyI, KeyLocation::Standard)),
+        24 => Some((KeyO, KeyLocation::Standard)),
+        25 => Some((KeyP, KeyLocation::Standard)),
+        26 => Some((BracketLeft, KeyLocation::Standard)),
+        27 => Some((BracketRight, KeyLocation::Standard)),
+        28 => Some((Enter, KeyLocation::Standard)),
+        29 => Some((ControlLeft, KeyLocation::Left)),
+        30 => Some((KeyA, KeyLocation::Standard)),
+        31 => Some((KeyS, KeyLocation::Standard)),
+        32 => Some((KeyD, KeyLocation::Standard)),
+        33 => Some((KeyF, KeyLocation::Standard)),
+        34 => Some((KeyG, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_2(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        35 => Some((KeyH, KeyLocation::Standard)),
+        36 => Some((KeyJ, KeyLocation::Standard)),
+        37 => Some((KeyK, KeyLocation::Standard)),
+        38 => Some((KeyL, KeyLocation::Standard)),
+        39 => Some((Semicolon, KeyLocation::Standard)),
+        40 => Some((Quote, KeyLocation::Standard)),
+        41 => Some((Backquote, KeyLocation::Standard)),
+        42 => Some((ShiftLeft, KeyLocation::Left)),
+        43 => Some((Backslash, KeyLocation::Standard)),
+        44 => Some((KeyZ, KeyLocation::Standard)),
+        45 => Some((KeyX, KeyLocation::Standard)),
+        46 => Some((KeyC, KeyLocation::Standard)),
+        47 => Some((KeyV, KeyLocation::Standard)),
+        48 => Some((KeyB, KeyLocation::Standard)),
+        49 => Some((KeyN, KeyLocation::Standard)),
+        50 => Some((KeyM, KeyLocation::Standard)),
+        51 => Some((Comma, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_3(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        52 => Some((Period, KeyLocation::Standard)),
+        53 => Some((Slash, KeyLocation::Standard)),
+        54 => Some((ShiftRight, KeyLocation::Right)),
+        55 => Some((NumpadMultiply, KeyLocation::Numpad)),
+        56 => Some((AltLeft, KeyLocation::Left)),
+        57 => Some((Space, KeyLocation::Standard)),
+        58 => Some((CapsLock, KeyLocation::Standard)),
+        59 => Some((F1, KeyLocation::Standard)),
+        60 => Some((F2, KeyLocation::Standard)),
+        61 => Some((F3, KeyLocation::Standard)),
+        62 => Some((F4, KeyLocation::Standard)),
+        63 => Some((F5, KeyLocation::Standard)),
+        64 => Some((F6, KeyLocation::Standard)),
+        65 => Some((F7, KeyLocation::Standard)),
+        66 => Some((F8, KeyLocation::Standard)),
+        67 => Some((F9, KeyLocation::Standard)),
+        68 => Some((F10, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_4(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        69 => Some((NumLock, KeyLocation::Numpad)),
+        70 => Some((ScrollLock, KeyLocation::Standard)),
+        71 => Some((Numpad7, KeyLocation::Numpad)),
+        72 => Some((Numpad8, KeyLocation::Numpad)),
+        73 => Some((Numpad9, KeyLocation::Numpad)),
+        74 => Some((NumpadSubtract, KeyLocation::Numpad)),
+        75 => Some((Numpad4, KeyLocation::Numpad)),
+        76 => Some((Numpad5, KeyLocation::Numpad)),
+        77 => Some((Numpad6, KeyLocation::Numpad)),
+        78 => Some((NumpadAdd, KeyLocation::Numpad)),
+        79 => Some((Numpad1, KeyLocation::Numpad)),
+        80 => Some((Numpad2, KeyLocation::Numpad)),
+        81 => Some((Numpad3, KeyLocation::Numpad)),
+        82 => Some((Numpad0, KeyLocation::Numpad)),
+        83 => Some((NumpadDecimal, KeyLocation::Numpad)),
+        87 => Some((F11, KeyLocation::Standard)),
+        88 => Some((F12, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_5(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        96 => Some((NumpadEnter, KeyLocation::Numpad)),
+        97 => Some((ControlRight, KeyLocation::Right)),
+        98 => Some((NumpadDivide, KeyLocation::Numpad)),
+        99 => Some((PrintScreen, KeyLocation::Standard)),
+        100 => Some((AltRight, KeyLocation::Right)),
+        102 => Some((Home, KeyLocation::Standard)),
+        103 => Some((ArrowUp, KeyLocation::Standard)),
+        104 => Some((PageUp, KeyLocation::Standard)),
+        105 => Some((ArrowLeft, KeyLocation::Standard)),
+        106 => Some((ArrowRight, KeyLocation::Standard)),
+        107 => Some((End, KeyLocation::Standard)),
+        108 => Some((ArrowDown, KeyLocation::Standard)),
+        109 => Some((PageDown, KeyLocation::Standard)),
+        110 => Some((Insert, KeyLocation::Standard)),
+        111 => Some((Delete, KeyLocation::Standard)),
+        117 => Some((NumpadEqual, KeyLocation::Numpad)),
+        119 => Some((Pause, KeyLocation::Standard)),
+        _ => None,
+    }
+}
+fn evdev_group_6(evdev: c_uint) -> Option<(KeyCode, KeyLocation)> {
+    use KeyCode::*;
+    match evdev {
+        121 => Some((NumpadComma, KeyLocation::Numpad)),
+        125 => Some((SuperLeft, KeyLocation::Left)),
+        126 => Some((SuperRight, KeyLocation::Right)),
+        127 => Some((ContextMenu, KeyLocation::Standard)),
+        _ => None,
+    }
 }

@@ -1,3 +1,5 @@
+#![allow(clippy::too_many_lines)] // Criterion suites keep each benchmark setup beside its measured operation.
+
 use criterion::{Criterion, criterion_group, criterion_main};
 use dimaster_render::damage::{Band, Damage};
 use dimaster_render::frame::Quad;
@@ -6,11 +8,8 @@ use std::hint::black_box;
 
 fn make_atlas(side: usize) -> Vec<u8> {
     let mut data = vec![0u8; side * side * 4];
-    for (i, px) in data.chunks_exact_mut(4).enumerate() {
-        px[0] = 220;
-        px[1] = 220;
-        px[2] = 220;
-        px[3] = ((i % 256) as u8).max(32);
+    for (i, px) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        *px = [220, 220, 220, ((i % 256) as u8).max(32)];
     }
     data
 }

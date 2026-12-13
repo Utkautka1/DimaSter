@@ -16,82 +16,84 @@ struct LuaFb<'a>(*mut FrameBuffer<'a>);
 
 impl UserData for LuaFb<'_> {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("width", |_, this, ()| {
-            let fb = unsafe { &*this.0 };
-            Ok(fb.width())
-        });
-        methods.add_method("height", |_, this, ()| {
-            let fb = unsafe { &*this.0 };
-            Ok(fb.height())
-        });
-        methods.add_method_mut("clear", |_, this, color: u32| {
-            let fb = unsafe { &mut *this.0 };
-            fb.clear(color);
-            Ok(())
-        });
-        methods.add_method_mut(
-            "set_pixel",
-            |_, this, (x, y, color): (usize, usize, u32)| {
-                let fb = unsafe { &mut *this.0 };
-                fb.set_pixel(x, y, color);
-                Ok(())
-            },
-        );
-        methods.add_method_mut(
-            "fill_rect",
-            |_, this, (x, y, w, h, color): (i32, i32, i32, i32, u32)| {
-                let fb = unsafe { &mut *this.0 };
-                fb.fill_rect(x, y, w, h, color);
-                Ok(())
-            },
-        );
-        methods.add_method_mut(
-            "blend_rect",
-            |_, this, (x, y, w, h, color, alpha): (i32, i32, i32, i32, u32, f32)| {
-                let fb = unsafe { &mut *this.0 };
-                fb.blend_rect(x, y, w, h, color, alpha);
-                Ok(())
-            },
-        );
-        methods.add_method_mut("draw_quad", |_, this, index: usize| {
-            let fb = unsafe { &mut *this.0 };
-            Ok(fb.draw_quad(index))
-        });
-        methods.add_method_mut(
-            "draw_quad_at",
-            |_, this, (index, x, y, color): (usize, f32, f32, Option<u32>)| {
-                let fb = unsafe { &mut *this.0 };
-                Ok(fb.draw_quad_at(index, x, y, color))
-            },
-        );
-        methods.add_method_mut("draw_all_quads", |_, this, ()| {
-            let fb = unsafe { &mut *this.0 };
-            fb.draw_all_quads();
-            Ok(())
-        });
-        methods.add_method_mut("draw_images", |_, this, only_wallpaper: Option<bool>| {
-            let fb = unsafe { &mut *this.0 };
-            fb.draw_images(only_wallpaper.unwrap_or(false));
-            Ok(())
-        });
-        methods.add_method_mut("draw_overlay", |_, this, ()| {
-            let fb = unsafe { &mut *this.0 };
-            fb.draw_overlay();
-            Ok(())
-        });
-        methods.add_method("atlas_size", |_, this, ()| {
-            let fb = unsafe { &*this.0 };
-            Ok(fb.atlas_size())
-        });
-        methods.add_method("atlas_pixel", |_, this, (x, y): (usize, usize)| {
-            let fb = unsafe { &*this.0 };
-            Ok(fb.atlas_pixel(x, y).map(|(r, g, b, a)| [r, g, b, a]))
-        });
-        methods.add_method("image_count", |_, this, ()| {
-            let fb = unsafe { &*this.0 };
-            Ok(fb.image_count())
-        });
+        add_size_methods(methods);
+        add_pixel_methods(methods);
+        add_shape_methods(methods);
+        add_scene_methods(methods);
     }
+}
+
+fn add_size_methods<'a, M: UserDataMethods<LuaFb<'a>>>(methods: &mut M) {
+    methods.add_method("width", |_, this, ()| Ok(unsafe { (&*this.0).width() }));
+    methods.add_method("height", |_, this, ()| Ok(unsafe { (&*this.0).height() }));
+    methods.add_method("atlas_size", |_, this, ()| {
+        Ok(unsafe { (&*this.0).atlas_size() })
+    });
+    methods.add_method("image_count", |_, this, ()| {
+        Ok(unsafe { (&*this.0).image_count() })
+    });
+}
+
+fn add_pixel_methods<'a, M: UserDataMethods<LuaFb<'a>>>(methods: &mut M) {
+    methods.add_method_mut("clear", |_, this, color: u32| {
+        unsafe { (&mut *this.0).clear(color) };
+        Ok(())
+    });
+    methods.add_method_mut(
+        "set_pixel",
+        |_, this, (x, y, color): (usize, usize, u32)| {
+            unsafe { (&mut *this.0).set_pixel(x, y, color) };
+            Ok(())
+        },
+    );
+    methods.add_method("atlas_pixel", |_, this, (x, y): (usize, usize)| {
+        Ok(unsafe {
+            (&*this.0)
+                .atlas_pixel(x, y)
+                .map(|(r, g, b, a)| [r, g, b, a])
+        })
+    });
+}
+
+fn add_shape_methods<'a, M: UserDataMethods<LuaFb<'a>>>(methods: &mut M) {
+    methods.add_method_mut(
+        "fill_rect",
+        |_, this, (x, y, w, h, color): (i32, i32, i32, i32, u32)| {
+            unsafe { (&mut *this.0).fill_rect(x, y, w, h, color) };
+            Ok(())
+        },
+    );
+    methods.add_method_mut(
+        "blend_rect",
+        |_, this, (x, y, w, h, color, alpha): (i32, i32, i32, i32, u32, f32)| {
+            unsafe { (&mut *this.0).blend_rect(x, y, w, h, color, alpha) };
+            Ok(())
+        },
+    );
+}
+
+fn add_scene_methods<'a, M: UserDataMethods<LuaFb<'a>>>(methods: &mut M) {
+    methods.add_method_mut("draw_quad", |_, this, index: usize| {
+        Ok(unsafe { (&mut *this.0).draw_quad(index) })
+    });
+    methods.add_method_mut(
+        "draw_quad_at",
+        |_, this, (i, x, y, color): (usize, f32, f32, Option<u32>)| {
+            Ok(unsafe { (&mut *this.0).draw_quad_at(i, x, y, color) })
+        },
+    );
+    methods.add_method_mut("draw_all_quads", |_, this, ()| {
+        unsafe { (&mut *this.0).draw_all_quads() };
+        Ok(())
+    });
+    methods.add_method_mut("draw_images", |_, this, only: Option<bool>| {
+        unsafe { (&mut *this.0).draw_images(only.unwrap_or(false)) };
+        Ok(())
+    });
+    methods.add_method_mut("draw_overlay", |_, this, ()| {
+        unsafe { (&mut *this.0).draw_overlay() };
+        Ok(())
+    });
 }
 
 impl LuaFrameRenderer {
@@ -141,23 +143,7 @@ impl CustomFrameRenderer for LuaFrameRenderer {
             .registry_value(&self.render_fn)
             .map_err(|e| e.to_string())?;
         let ptr: *mut FrameBuffer<'_> = fb;
-        let lua_quads = self
-            .lua
-            .create_table_with_capacity(quads.len(), 0)
-            .map_err(|e| e.to_string())?;
-        for (i, q) in quads.iter().enumerate() {
-            let t = self
-                .lua
-                .create_table_with_capacity(0, 6)
-                .map_err(|e| e.to_string())?;
-            t.set("x", q.x).map_err(|e| e.to_string())?;
-            t.set("y", q.y).map_err(|e| e.to_string())?;
-            t.set("w", q.w).map_err(|e| e.to_string())?;
-            t.set("h", q.h).map_err(|e| e.to_string())?;
-            t.set("color", q.color).map_err(|e| e.to_string())?;
-            t.set("solid", q.is_solid).map_err(|e| e.to_string())?;
-            lua_quads.set(i + 1, t).map_err(|e| e.to_string())?;
-        }
+        let lua_quads = make_lua_quads(&self.lua, quads).map_err(|e| e.to_string())?;
         self.lua
             .scope(|scope| {
                 let ud = scope.create_userdata(LuaFb(ptr))?;
@@ -165,6 +151,21 @@ impl CustomFrameRenderer for LuaFrameRenderer {
             })
             .map_err(|e| e.to_string())
     }
+}
+
+fn make_lua_quads(lua: &Lua, quads: &[SceneQuad]) -> mlua::Result<Table> {
+    let table = lua.create_table_with_capacity(quads.len(), 0)?;
+    for (index, quad) in quads.iter().enumerate() {
+        let entry = lua.create_table_with_capacity(0, 6)?;
+        entry.set("x", quad.x)?;
+        entry.set("y", quad.y)?;
+        entry.set("w", quad.w)?;
+        entry.set("h", quad.h)?;
+        entry.set("color", quad.color)?;
+        entry.set("solid", quad.is_solid)?;
+        table.set(index + 1, entry)?;
+    }
+    Ok(table)
 }
 
 #[cfg(test)]
@@ -183,6 +184,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)] // Covers the Lua API, framebuffer results, and runtime error propagation.
     fn executes_lua_renderer_with_framebuffer_and_quads_and_reports_runtime_errors() {
         use dimaster_render::frame::Quad;
         use dimaster_render::raster::{Canvas, Texture};

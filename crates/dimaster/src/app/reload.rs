@@ -95,42 +95,59 @@ impl View {
     }
 
     fn sync_fonts(&mut self, prev: &Config) {
-        let font_changed = (
+        self.sync_font_family(prev);
+        self.sync_font_style(prev);
+        self.sync_renderer(prev);
+    }
+
+    fn sync_font_family(&mut self, prev: &Config) {
+        let now = (
             &self.config.font_family,
             &self.config.font_dirs,
             self.config.font_size,
-        ) != (&prev.font_family, &prev.font_dirs, prev.font_size);
-        if font_changed || self.config.font_styles != prev.font_styles {
+        );
+        let was = (&prev.font_family, &prev.font_dirs, prev.font_size);
+        if now != was || self.config.font_styles != prev.font_styles {
             self.zoom = 0.0;
             self.rebuild_fonts();
         }
+    }
+
+    fn sync_font_style(&mut self, prev: &Config) {
         let lig = self.config.ligatures && self.config.renderer.glyphs.ligatures;
-        let prev_lig = prev.ligatures && prev.renderer.glyphs.ligatures;
-        let style = (&self.config.line_height, lig, &self.config.font_features);
-        if style != (&prev.line_height, prev_lig, &prev.font_features) {
+        let old_lig = prev.ligatures && prev.renderer.glyphs.ligatures;
+        let now = (&self.config.line_height, lig, &self.config.font_features);
+        if now != (&prev.line_height, old_lig, &prev.font_features) {
             self.fonts.set_style(self.config.line_height, lig);
             self.fonts.set_features(&self.config.font_features);
             self.renderer.reset_glyphs();
         }
-        if self.config.renderer != prev.renderer {
-            let custom_name = self
-                .config
+    }
+
+    fn sync_renderer(&mut self, prev: &Config) {
+        if self.config.renderer == prev.renderer {
+            return;
+        }
+        let name = self.config.renderer.custom_renderer.clone().or_else(|| {
+            self.config
                 .renderer
-                .custom_renderer
-                .as_deref()
-                .or_else(|| self.config.renderer.active.strip_prefix("lua:"));
-            match (custom_name, dimaster_config::config_dir()) {
-                (Some(name), Some(dir)) => {
-                    match dimaster_config::LuaFrameRenderer::load(&dir, name) {
-                        Ok(lua_r) => self.renderer.set_custom_renderer(Some(Box::new(lua_r))),
-                        Err(e) => {
-                            log::error!("Не удалось загрузить Lua-рендерер '{name}': {e}");
-                            self.renderer.set_custom_renderer(None);
-                        }
-                    }
+                .active
+                .strip_prefix("lua:")
+                .map(str::to_owned)
+        });
+        self.reload_custom_renderer(name);
+    }
+
+    fn reload_custom_renderer(&mut self, name: Option<String>) {
+        match (name.as_deref(), dimaster_config::config_dir()) {
+            (Some(name), Some(dir)) => match dimaster_config::LuaFrameRenderer::load(&dir, name) {
+                Ok(renderer) => self.renderer.set_custom_renderer(Some(Box::new(renderer))),
+                Err(error) => {
+                    log::error!("Не удалось загрузить Lua-рендерер '{name}': {error}");
+                    self.renderer.set_custom_renderer(None);
                 }
-                _ => self.renderer.set_custom_renderer(None),
-            }
+            },
+            _ => self.renderer.set_custom_renderer(None),
         }
     }
 

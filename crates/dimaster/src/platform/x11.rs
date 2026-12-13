@@ -5,7 +5,7 @@ use std::mem::MaybeUninit;
 use std::ptr;
 
 use super::types::{
-    CursorIcon, ElementState, Fullscreen, ModifiersState, MouseButton, MouseScrollDelta,
+    CursorIcon, ElementState, Fullscreen, KeyEvent, ModifiersState, MouseButton, MouseScrollDelta,
     PhysicalPosition, PhysicalSize, ResizeDirection, UserAttentionType, WindowEvent,
 };
 use super::xkb::Xkb;
@@ -264,21 +264,25 @@ unsafe extern "C" {
 }
 
 /// Нативное окно и состояние X11.
+struct WindowAtoms {
+    wm_delete: c_ulong,
+    wm_state: c_ulong,
+    maximized_vertical: c_ulong,
+    maximized_horizontal: c_ulong,
+    fullscreen: c_ulong,
+    attention: c_ulong,
+    moveresize: c_ulong,
+    motif_hints: c_ulong,
+    net_wm_name: c_ulong,
+    utf8_string: c_ulong,
+}
+
 pub(crate) struct X11Window {
     display: *mut c_void,
     screen: c_int,
     root: c_ulong,
     pub(crate) window: c_ulong,
-    wm_delete: c_ulong,
-    wm_state: c_ulong,
-    wm_state_max_v: c_ulong,
-    wm_state_max_h: c_ulong,
-    wm_state_fullscreen: c_ulong,
-    wm_state_attention: c_ulong,
-    wm_moveresize: c_ulong,
-    motif_hints: c_ulong,
-    net_wm_name: c_ulong,
-    utf8_string: c_ulong,
+    atoms: WindowAtoms,
     xkb: Xkb,
     xim: *mut c_void,
     xic: *mut c_void,
@@ -297,6 +301,164 @@ pub(crate) struct X11Window {
 unsafe impl Send for X11Window {}
 unsafe impl Sync for X11Window {}
 
+struct NativeWindow {
+    screen: c_int,
+    root: c_ulong,
+    window: c_ulong,
+    width: u32,
+    height: u32,
+    wm_delete: c_ulong,
+}
+
+impl WindowAtoms {
+    fn load(display: *mut c_void, wm_delete: c_ulong) -> Self {
+        Self {
+            wm_delete,
+            wm_state: unsafe { XInternAtom(display, c"_NET_WM_STATE".as_ptr(), 0) },
+            maximized_vertical: unsafe {
+                XInternAtom(display, c"_NET_WM_STATE_MAXIMIZED_VERT".as_ptr(), 0)
+            },
+            maximized_horizontal: unsafe {
+                XInternAtom(display, c"_NET_WM_STATE_MAXIMIZED_HORZ".as_ptr(), 0)
+            },
+            fullscreen: unsafe { XInternAtom(display, c"_NET_WM_STATE_FULLSCREEN".as_ptr(), 0) },
+            attention: unsafe {
+                XInternAtom(display, c"_NET_WM_STATE_DEMANDS_ATTENTION".as_ptr(), 0)
+            },
+            moveresize: unsafe { XInternAtom(display, c"_NET_WM_MOVERESIZE".as_ptr(), 0) },
+            motif_hints: unsafe { XInternAtom(display, c"_MOTIF_WM_HINTS".as_ptr(), 0) },
+            net_wm_name: unsafe { XInternAtom(display, c"_NET_WM_NAME".as_ptr(), 0) },
+            utf8_string: unsafe { XInternAtom(display, c"UTF8_STRING".as_ptr(), 0) },
+        }
+    }
+}
+
+fn connect_x11() -> Result<*mut c_void, String> {
+    let display = unsafe { XOpenDisplay(ptr::null()) };
+    if display.is_null() {
+        Err("XOpenDisplay вернул NULL".to_owned())
+    } else {
+        Ok(display)
+    }
+}
+
+fn create_native_window(
+    display: *mut c_void,
+    width: u32,
+    height: u32,
+) -> Result<NativeWindow, String> {
+    let screen = unsafe { XDefaultScreen(display) };
+    let root = unsafe { XRootWindow(display, screen) };
+    let (window, size) = create_window_id(display, screen, root, width, height)?;
+    let wm_delete = unsafe { XInternAtom(display, c"WM_DELETE_WINDOW".as_ptr(), 0) };
+    unsafe {
+        XSetWMProtocols(display, window, &wm_delete as *const _ as *mut _, 1);
+    }
+    Ok(NativeWindow {
+        screen,
+        root,
+        window,
+        width: size.0,
+        height: size.1,
+        wm_delete,
+    })
+}
+
+fn create_window_id(
+    display: *mut c_void,
+    screen: c_int,
+    root: c_ulong,
+    width: u32,
+    height: u32,
+) -> Result<(c_ulong, (u32, u32)), String> {
+    let (visual, depth, colormap) = unsafe { pick_visual(display, screen, root) };
+    let size = (width.max(100), height.max(100));
+    let window = unsafe { create_window_with_attrs(display, root, visual, depth, colormap, size) };
+    if window == 0 {
+        Err("XCreateWindow не удалось".to_owned())
+    } else {
+        Ok((window, size))
+    }
+}
+
+unsafe fn create_window_with_attrs(
+    display: *mut c_void,
+    root: c_ulong,
+    visual: *mut c_void,
+    depth: c_int,
+    colormap: c_ulong,
+    size: (u32, u32),
+) -> c_ulong {
+    let mut attrs = unsafe { MaybeUninit::<XSetWindowAttributes>::zeroed().assume_init() };
+    attrs.background_pixel = 0;
+    attrs.border_pixel = 0;
+    attrs.colormap = colormap;
+    attrs.event_mask = EVENT_MASK;
+    unsafe {
+        XCreateWindow(
+            display,
+            root,
+            0,
+            0,
+            size.0,
+            size.1,
+            0,
+            depth,
+            INPUT_OUTPUT,
+            visual,
+            CW_BACK_PIXEL | CW_BORDER_PIXEL | CW_COLORMAP | CW_EVENT_MASK,
+            &mut attrs,
+        )
+    }
+}
+
+fn create_input_resources(
+    display: *mut c_void,
+    window: c_ulong,
+) -> (c_ulong, *mut c_void, *mut c_void) {
+    let cursor = unsafe { create_blank_cursor(display, window) };
+    let xim = unsafe { XOpenIM(display, ptr::null_mut(), ptr::null_mut(), ptr::null_mut()) };
+    let xic = if xim.is_null() {
+        ptr::null_mut()
+    } else {
+        unsafe { create_input_context(xim, window) }
+    };
+    (cursor, xim, xic)
+}
+
+unsafe fn create_blank_cursor(display: *mut c_void, window: c_ulong) -> c_ulong {
+    let pixmap = unsafe { XCreatePixmap(display, window, 1, 1, 1) };
+    let mut color = XColor {
+        pixel: 0,
+        red: 0,
+        green: 0,
+        blue: 0,
+        flags: 0,
+        pad: 0,
+    };
+    let cursor =
+        unsafe { XCreatePixmapCursor(display, pixmap, pixmap, &mut color, &mut color, 0, 0) };
+    unsafe {
+        XFreePixmap(display, pixmap);
+    }
+    cursor
+}
+
+unsafe fn create_input_context(xim: *mut c_void, window: c_ulong) -> *mut c_void {
+    unsafe {
+        XCreateIC(
+            xim,
+            c"inputStyle".as_ptr(),
+            0x0408 as c_long,
+            c"clientWindow".as_ptr(),
+            window,
+            c"focusWindow".as_ptr(),
+            window,
+            ptr::null::<c_void>(),
+        )
+    }
+}
+
 impl X11Window {
     /// Открывает дисплей X11 и создаёт окно с 32-битным ARGB visual при наличии.
     pub(crate) fn new(
@@ -308,116 +470,24 @@ impl X11Window {
     ) -> Result<Self, String> {
         let xkb = Xkb::new_default()
             .ok_or_else(|| "не удалось инициализировать libxkbcommon".to_owned())?;
-        // SAFETY: стандартная инициализация X11 окна и атомов.
+        let display = connect_x11()?;
+        let native = match create_native_window(display, width, height) {
+            Ok(native) => native,
+            Err(error) => {
+                unsafe {
+                    XCloseDisplay(display);
+                }
+                return Err(error);
+            }
+        };
+        let window = create_window_state(display, native, xkb);
+        window.set_title(title);
+        window.set_identity(app_id);
+        window.set_decorations(decorations);
         unsafe {
-            let display = XOpenDisplay(ptr::null());
-            if display.is_null() {
-                return Err("XOpenDisplay вернул NULL".to_owned());
-            }
-            let screen = XDefaultScreen(display);
-            let root = XRootWindow(display, screen);
-            let (visual, depth, colormap) = pick_visual(display, screen, root);
-            let mut attrs = MaybeUninit::<XSetWindowAttributes>::zeroed().assume_init();
-            attrs.background_pixel = 0;
-            attrs.border_pixel = 0;
-            attrs.colormap = colormap;
-            attrs.event_mask = EVENT_MASK;
-            let mask = CW_BACK_PIXEL | CW_BORDER_PIXEL | CW_COLORMAP | CW_EVENT_MASK;
-            let w = width.max(100);
-            let h = height.max(100);
-            let window = XCreateWindow(
-                display,
-                root,
-                0,
-                0,
-                w,
-                h,
-                0,
-                depth,
-                INPUT_OUTPUT,
-                visual,
-                mask,
-                &mut attrs,
-            );
-            if window == 0 {
-                XCloseDisplay(display);
-                return Err("XCreateWindow не удалось".to_owned());
-            }
-            let mut wm_delete = XInternAtom(display, c"WM_DELETE_WINDOW".as_ptr(), 0);
-            XSetWMProtocols(display, window, &mut wm_delete, 1);
-
-            let blank_pix = XCreatePixmap(display, window, 1, 1, 1);
-            let mut col = XColor {
-                pixel: 0,
-                red: 0,
-                green: 0,
-                blue: 0,
-                flags: 0,
-                pad: 0,
-            };
-            let blank_cursor =
-                XCreatePixmapCursor(display, blank_pix, blank_pix, &mut col, &mut col, 0, 0);
-            XFreePixmap(display, blank_pix);
-
-            let xim = XOpenIM(display, ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
-            let xic = if !xim.is_null() {
-                let style_name = c"inputStyle".as_ptr();
-                let client_win = c"clientWindow".as_ptr();
-                let focus_win = c"focusWindow".as_ptr();
-                // XIMPreeditNothing (0x0008) | XIMStatusNothing (0x0400) = 0x0408
-                XCreateIC(
-                    xim,
-                    style_name,
-                    0x0408 as c_long,
-                    client_win,
-                    window,
-                    focus_win,
-                    window,
-                    ptr::null::<c_void>(),
-                )
-            } else {
-                ptr::null_mut()
-            };
-
-            let scale = read_x11_scale(display);
-            let win = Self {
-                display,
-                screen,
-                root,
-                window,
-                wm_delete,
-                wm_state: XInternAtom(display, c"_NET_WM_STATE".as_ptr(), 0),
-                wm_state_max_v: XInternAtom(display, c"_NET_WM_STATE_MAXIMIZED_VERT".as_ptr(), 0),
-                wm_state_max_h: XInternAtom(display, c"_NET_WM_STATE_MAXIMIZED_HORZ".as_ptr(), 0),
-                wm_state_fullscreen: XInternAtom(display, c"_NET_WM_STATE_FULLSCREEN".as_ptr(), 0),
-                wm_state_attention: XInternAtom(
-                    display,
-                    c"_NET_WM_STATE_DEMANDS_ATTENTION".as_ptr(),
-                    0,
-                ),
-                wm_moveresize: XInternAtom(display, c"_NET_WM_MOVERESIZE".as_ptr(), 0),
-                motif_hints: XInternAtom(display, c"_MOTIF_WM_HINTS".as_ptr(), 0),
-                net_wm_name: XInternAtom(display, c"_NET_WM_NAME".as_ptr(), 0),
-                utf8_string: XInternAtom(display, c"UTF8_STRING".as_ptr(), 0),
-                xkb,
-                xim,
-                xic,
-                size: PhysicalSize::new(w, h),
-                scale,
-                last_pointer: PhysicalPosition::new(0.0, 0.0),
-                last_mods: ModifiersState::empty(),
-                blank_cursor,
-                cur_cursor: 0,
-                cursor_hidden: false,
-                maximized: false,
-                fullscreen: None,
-            };
-            win.set_title(title);
-            win.set_identity(app_id);
-            win.set_decorations(decorations);
             XFlush(display);
-            Ok(win)
         }
+        Ok(window)
     }
 
     pub(crate) fn display_ptr(&self) -> *mut c_void {
@@ -438,35 +508,11 @@ impl X11Window {
     }
 
     fn set_identity(&self, app_id: &str) {
-        // SAFETY: `self.display` и `self.window` валидны, атомы стандартны (`WM_CLASS`=67, `STRING`=31, `CARDINAL`=6).
         unsafe {
-            let mut wm_class = Vec::with_capacity(app_id.len() * 2 + 2);
-            wm_class.extend_from_slice(app_id.as_bytes());
-            wm_class.push(0);
-            wm_class.extend_from_slice(app_id.as_bytes());
-            wm_class.push(0);
-            XChangeProperty(
-                self.display,
-                self.window,
-                67,
-                31,
-                8,
-                0,
-                wm_class.as_ptr(),
-                wm_class.len() as c_int,
-            );
-            let pid_atom = XInternAtom(self.display, c"_NET_WM_PID".as_ptr(), 0);
-            let pid = libc::getpid() as c_ulong;
-            XChangeProperty(
-                self.display,
-                self.window,
-                pid_atom,
-                6,
-                32,
-                0,
-                (&raw const pid).cast::<u8>(),
-                1,
-            );
+            set_wm_class(self.display, self.window, app_id);
+        }
+        unsafe {
+            set_process_id(self.display, self.window);
         }
     }
 
@@ -478,8 +524,8 @@ impl X11Window {
                 XChangeProperty(
                     self.display,
                     self.window,
-                    self.net_wm_name,
-                    self.utf8_string,
+                    self.atoms.net_wm_name,
+                    self.atoms.utf8_string,
                     8,
                     0,
                     c.as_bytes().as_ptr(),
@@ -509,8 +555,8 @@ impl X11Window {
             XChangeProperty(
                 self.display,
                 self.window,
-                self.motif_hints,
-                self.motif_hints,
+                self.atoms.motif_hints,
+                self.atoms.motif_hints,
                 32,
                 0,
                 hints.as_ptr().cast::<u8>(),
@@ -584,8 +630,8 @@ impl X11Window {
         self.maximized = maximized;
         self.send_wm_state(
             c_long::from(maximized),
-            self.wm_state_max_v,
-            self.wm_state_max_h,
+            self.atoms.maximized_vertical,
+            self.atoms.maximized_horizontal,
         );
     }
 
@@ -595,11 +641,11 @@ impl X11Window {
 
     pub(crate) fn set_fullscreen(&mut self, fs: Option<Fullscreen>) {
         self.fullscreen = fs;
-        self.send_wm_state(c_long::from(fs.is_some()), self.wm_state_fullscreen, 0);
+        self.send_wm_state(c_long::from(fs.is_some()), self.atoms.fullscreen, 0);
     }
 
     pub(crate) fn request_user_attention(&self, kind: Option<UserAttentionType>) {
-        self.send_wm_state(c_long::from(kind.is_some()), self.wm_state_attention, 0);
+        self.send_wm_state(c_long::from(kind.is_some()), self.atoms.attention, 0);
     }
 
     pub(crate) fn drag_window(&self) -> Result<(), ()> {
@@ -644,7 +690,7 @@ impl X11Window {
                 send_event: 1,
                 display: self.display,
                 window: self.window,
-                message_type: self.wm_state,
+                message_type: self.atoms.wm_state,
                 format: 32,
                 data: [action, prop1 as c_long, prop2 as c_long, 1, 0],
             },
@@ -664,7 +710,7 @@ impl X11Window {
                 send_event: 1,
                 display: self.display,
                 window: self.window,
-                message_type: self.wm_moveresize,
+                message_type: self.atoms.moveresize,
                 format: 32,
                 data: [
                     self.last_pointer.x as c_long,
@@ -701,97 +747,108 @@ impl X11Window {
     unsafe fn handle_event(&mut self, ev: &mut XEvent, out: &mut Vec<WindowEvent>) {
         unsafe {
             match ev.kind {
-                CLIENT_MESSAGE => {
-                    if ev.client.data[0] as c_ulong == self.wm_delete {
-                        out.push(WindowEvent::CloseRequested);
-                    }
-                }
-                CONFIGURE_NOTIFY => {
-                    let w = ev.configure.width.max(1) as u32;
-                    let h = ev.configure.height.max(1) as u32;
-                    let next = PhysicalSize::new(w, h);
-                    if self.size != next {
-                        self.size = next;
-                        out.push(WindowEvent::Resized(next));
-                    }
-                }
+                CLIENT_MESSAGE => self.handle_client_message(ev, out),
+                CONFIGURE_NOTIFY => self.handle_configure(ev, out),
                 EXPOSE => out.push(WindowEvent::RedrawRequested),
-                FOCUS_IN => {
-                    if !self.xic.is_null() {
-                        XSetICFocus(self.xic);
-                    }
-                    out.push(WindowEvent::Focused(true));
-                }
-                FOCUS_OUT => {
-                    if !self.xic.is_null() {
-                        XUnsetICFocus(self.xic);
-                    }
-                    out.push(WindowEvent::Focused(false));
-                }
+                FOCUS_IN => self.handle_focus(true, out),
+                FOCUS_OUT => self.handle_focus(false, out),
                 KEY_PRESS | KEY_RELEASE => self.handle_key(ev, out),
                 BUTTON_PRESS | BUTTON_RELEASE => {
                     self.handle_button(ev.key, ev.kind == BUTTON_PRESS, out)
                 }
-                MOTION_NOTIFY => {
-                    let pos = PhysicalPosition::new(f64::from(ev.key.x), f64::from(ev.key.y));
-                    self.last_pointer = pos;
-                    out.push(WindowEvent::CursorMoved { position: pos });
-                }
+                MOTION_NOTIFY => self.handle_motion(ev, out),
                 LEAVE_NOTIFY => out.push(WindowEvent::CursorLeft),
                 _ => {}
             }
         }
     }
 
+    fn handle_client_message(&self, ev: &XEvent, out: &mut Vec<WindowEvent>) {
+        if unsafe { ev.client.data[0] } as c_ulong == self.atoms.wm_delete {
+            out.push(WindowEvent::CloseRequested);
+        }
+    }
+
+    fn handle_configure(&mut self, ev: &XEvent, out: &mut Vec<WindowEvent>) {
+        let size = unsafe {
+            PhysicalSize::new(
+                ev.configure.width.max(1) as u32,
+                ev.configure.height.max(1) as u32,
+            )
+        };
+        if self.size != size {
+            self.size = size;
+            out.push(WindowEvent::Resized(size));
+        }
+    }
+
+    fn handle_focus(&self, focused: bool, out: &mut Vec<WindowEvent>) {
+        if !self.xic.is_null() {
+            unsafe {
+                if focused {
+                    XSetICFocus(self.xic);
+                } else {
+                    XUnsetICFocus(self.xic);
+                }
+            }
+        }
+        out.push(WindowEvent::Focused(focused));
+    }
+
+    fn handle_motion(&mut self, ev: &XEvent, out: &mut Vec<WindowEvent>) {
+        let position = unsafe { PhysicalPosition::new(f64::from(ev.key.x), f64::from(ev.key.y)) };
+        self.last_pointer = position;
+        out.push(WindowEvent::CursorMoved { position });
+    }
+
     unsafe fn handle_key(&mut self, ev: &mut XEvent, out: &mut Vec<WindowEvent>) {
-        unsafe {
-            let pressed = ev.kind == KEY_PRESS;
-            let mut repeat = false;
-            if !pressed && XEventsQueued(self.display, QUEUED_AFTER_FLUSH) > 0 {
-                let mut next = MaybeUninit::<XEvent>::zeroed().assume_init();
-                XPeekEvent(self.display, &mut next);
-                if next.kind == KEY_PRESS
-                    && next.key.time == ev.key.time
-                    && next.key.keycode == ev.key.keycode
-                {
-                    XNextEvent(self.display, &mut next);
-                    repeat = true;
-                }
+        let pressed = unsafe { ev.kind == KEY_PRESS };
+        let repeat = unsafe { take_key_repeat(self.display, ev, pressed) };
+        self.push_modifiers(unsafe { ev.key.state }, out);
+        let state = if pressed || repeat {
+            ElementState::Pressed
+        } else {
+            ElementState::Released
+        };
+        let mut key = self.xkb.key_event(unsafe { ev.key.keycode }, state, repeat);
+        if (pressed || repeat) && !self.xic.is_null() {
+            unsafe {
+                self.lookup_key_text(ev, &mut key);
             }
-            let xstate = ev.key.state;
-            let mods = self.sync_x11_mods(xstate);
-            if mods != self.last_mods {
-                self.last_mods = mods;
-                out.push(WindowEvent::ModifiersChanged(mods));
+        }
+        out.push(WindowEvent::KeyboardInput { event: key });
+    }
+
+    fn push_modifiers(&mut self, state: c_uint, out: &mut Vec<WindowEvent>) {
+        let modifiers = self.sync_x11_mods(state);
+        if modifiers != self.last_mods {
+            self.last_mods = modifiers;
+            out.push(WindowEvent::ModifiersChanged(modifiers));
+        }
+    }
+
+    unsafe fn lookup_key_text(&self, ev: &mut XEvent, key: &mut KeyEvent) {
+        let mut buffer = [0u8; 64];
+        let (mut symbol, mut status) = (0 as c_ulong, 0);
+        let len = unsafe {
+            Xutf8LookupString(
+                self.xic,
+                &mut ev.key,
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as c_int,
+                &mut symbol,
+                &mut status,
+            )
+        };
+        if len <= 0 {
+            return;
+        }
+        if let Ok(text) = std::str::from_utf8(&buffer[..len as usize]) {
+            if text.is_empty() {
+                return;
             }
-            let ev_state = if pressed || repeat {
-                ElementState::Pressed
-            } else {
-                ElementState::Released
-            };
-            let mut key_ev = self.xkb.key_event(ev.key.keycode, ev_state, repeat);
-            if (pressed || repeat) && !self.xic.is_null() {
-                let mut buf = [0u8; 64];
-                let mut sym = 0 as c_ulong;
-                let mut status = 0;
-                let n = Xutf8LookupString(
-                    self.xic,
-                    &mut ev.key,
-                    buf.as_mut_ptr().cast::<c_char>(),
-                    buf.len() as c_int,
-                    &mut sym,
-                    &mut status,
-                );
-                if n > 0 {
-                    if let Ok(s) = std::str::from_utf8(&buf[..n as usize]) {
-                        if !s.is_empty() {
-                            key_ev.text = Some(s.to_owned());
-                            key_ev.text_all_modifiers = Some(s.to_owned());
-                        }
-                    }
-                }
-            }
-            out.push(WindowEvent::KeyboardInput { event: key_ev });
+            key.text = Some(text.to_owned());
+            key.text_all_modifiers = Some(text.to_owned());
         }
     }
 
@@ -804,31 +861,111 @@ impl X11Window {
 
     fn handle_button(&mut self, ev: XKeyEvent, pressed: bool, out: &mut Vec<WindowEvent>) {
         self.last_pointer = PhysicalPosition::new(f64::from(ev.x), f64::from(ev.y));
-        if pressed && (4..=7).contains(&ev.keycode) {
-            let delta = match ev.keycode {
-                4 => MouseScrollDelta::LineDelta(0.0, 1.0),
-                5 => MouseScrollDelta::LineDelta(0.0, -1.0),
-                6 => MouseScrollDelta::LineDelta(1.0, 0.0),
-                7 => MouseScrollDelta::LineDelta(-1.0, 0.0),
-                _ => return,
-            };
-            out.push(WindowEvent::MouseWheel { delta });
+        if self.push_scroll_button(ev.keycode, pressed, out) {
             return;
         }
-        let button = match ev.keycode {
-            1 => MouseButton::Left,
-            2 => MouseButton::Middle,
-            3 => MouseButton::Right,
-            8 => MouseButton::Back,
-            9 => MouseButton::Forward,
-            other => MouseButton::Other(other as u16),
-        };
+        let button = map_button(ev.keycode);
         let state = if pressed {
             ElementState::Pressed
         } else {
             ElementState::Released
         };
         out.push(WindowEvent::MouseInput { state, button });
+    }
+
+    fn push_scroll_button(&self, code: c_uint, pressed: bool, out: &mut Vec<WindowEvent>) -> bool {
+        if !pressed || !(4..=7).contains(&code) {
+            return false;
+        }
+        let delta = match code {
+            4 => MouseScrollDelta::LineDelta(0.0, 1.0),
+            5 => MouseScrollDelta::LineDelta(0.0, -1.0),
+            6 => MouseScrollDelta::LineDelta(1.0, 0.0),
+            _ => MouseScrollDelta::LineDelta(-1.0, 0.0),
+        };
+        out.push(WindowEvent::MouseWheel { delta });
+        true
+    }
+}
+
+fn create_window_state(display: *mut c_void, native: NativeWindow, xkb: Xkb) -> X11Window {
+    let (blank_cursor, xim, xic) = create_input_resources(display, native.window);
+    X11Window {
+        display,
+        screen: native.screen,
+        root: native.root,
+        window: native.window,
+        atoms: WindowAtoms::load(display, native.wm_delete),
+        xkb,
+        xim,
+        xic,
+        size: PhysicalSize::new(native.width, native.height),
+        scale: unsafe { read_x11_scale(display) },
+        last_pointer: PhysicalPosition::new(0.0, 0.0),
+        last_mods: ModifiersState::empty(),
+        blank_cursor,
+        cur_cursor: 0,
+        cursor_hidden: false,
+        maximized: false,
+        fullscreen: None,
+    }
+}
+
+unsafe fn take_key_repeat(display: *mut c_void, ev: &mut XEvent, pressed: bool) -> bool {
+    if pressed || unsafe { XEventsQueued(display, QUEUED_AFTER_FLUSH) == 0 } {
+        return false;
+    }
+    let mut next = unsafe { MaybeUninit::<XEvent>::zeroed().assume_init() };
+    unsafe {
+        XPeekEvent(display, &mut next);
+    }
+    let repeats = unsafe {
+        next.kind == KEY_PRESS && next.key.time == ev.key.time && next.key.keycode == ev.key.keycode
+    };
+    if repeats {
+        unsafe {
+            XNextEvent(display, &mut next);
+        }
+    }
+    repeats
+}
+
+fn map_button(code: c_uint) -> MouseButton {
+    match code {
+        1 => MouseButton::Left,
+        2 => MouseButton::Middle,
+        3 => MouseButton::Right,
+        8 => MouseButton::Back,
+        9 => MouseButton::Forward,
+        other => MouseButton::Other(other as u16),
+    }
+}
+
+unsafe fn set_wm_class(display: *mut c_void, window: c_ulong, app_id: &str) {
+    let mut value = Vec::with_capacity(app_id.len() * 2 + 2);
+    value.extend_from_slice(app_id.as_bytes());
+    value.push(0);
+    value.extend_from_slice(app_id.as_bytes());
+    value.push(0);
+    unsafe {
+        XChangeProperty(
+            display,
+            window,
+            67,
+            31,
+            8,
+            0,
+            value.as_ptr(),
+            value.len() as c_int,
+        );
+    }
+}
+
+unsafe fn set_process_id(display: *mut c_void, window: c_ulong) {
+    let atom = unsafe { XInternAtom(display, c"_NET_WM_PID".as_ptr(), 0) };
+    let pid = unsafe { libc::getpid() } as c_ulong;
+    unsafe {
+        XChangeProperty(display, window, atom, 6, 32, 0, (&raw const pid).cast(), 1);
     }
 }
 
