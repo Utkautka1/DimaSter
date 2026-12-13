@@ -75,13 +75,15 @@ return {
 
 | | `"cpu"` (default) | `"gpu"` (`--features gpu`) |
 |---|---|---|
-| Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 32 MB | about 80 MB |
+| Memory (RSS, one 788x898 window, idle, one AMD laptop) | about 33 MB | about 80 MB |
 | Vulkan / OpenGL driver | not loaded | loaded |
 | `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
 | Custom Lua renderers (`renderers/*.lua`) | supported, instant reset via `Super+Shift+P` | — |
 | Large screens and fast scrolling | incremental damage + scroll copy | fastest + WGSL shaders |
 
 Details (in Russian): [renderer settings & Lua renderer API](docs/lua/settings/renderer.md).
+
+The CPU renderer uses an in-tree rasterizer and presents frames through native Wayland/X11 APIs. It does not link the CPU path to `wgpu`, `naga`, `softbuffer`, `wayland-client`, or `winit`; the application still uses system libraries for windowing, fonts, accessibility, and input. `--features gpu` adds the optional `wgpu` renderer. Full-surface CPU work scales with the damaged pixel area, so 4K resize and full-screen scrolling need separate measurements. Renderer settings and custom CPU renderers are documented in the guide above. The release changelog records raster benchmark samples and their limits.
 
 ## Installation
 
@@ -124,8 +126,8 @@ Prebuilt packages for every major Linux distribution are published on [GitHub Re
 - **Arch Linux / CachyOS (`pacman`)**:
   ```sh
   # Direct pacman install from Release:
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1-x86_64.pkg.tar.zst
-  sudo pacman -U dimaster-1.2.6-1-x86_64.pkg.tar.zst
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-2.0.0-1-x86_64.pkg.tar.zst
+  sudo pacman -U dimaster-2.0.0-1-x86_64.pkg.tar.zst
   ```
   Or build locally via AUR-ready `PKGBUILD` ([packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) or prebuilt [packaging/aur/dimaster-bin/PKGBUILD](packaging/aur/dimaster-bin/PKGBUILD)):
   ```sh
@@ -133,14 +135,14 @@ Prebuilt packages for every major Linux distribution are published on [GitHub Re
   ```
 - **Debian / Ubuntu / Linux Mint (`.deb`)**:
   ```sh
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.6_amd64.deb
-  sudo apt install ./dimaster_1.2.6_amd64.deb
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_2.0.0_amd64.deb
+  sudo apt install ./dimaster_2.0.0_amd64.deb
   ```
   Or build locally: `./packaging/deb/build-deb.sh`
 - **Fedora / RHEL / openSUSE (`.rpm`)**:
   ```sh
-  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1.x86_64.rpm
-  sudo dnf install ./dimaster-1.2.6-1.x86_64.rpm
+  curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-2.0.0-1.x86_64.rpm
+  sudo dnf install ./dimaster-2.0.0-1.x86_64.rpm
   ```
   Or build locally: `./packaging/rpm/build-rpm.sh`
 

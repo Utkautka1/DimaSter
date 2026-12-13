@@ -165,11 +165,22 @@ jobs:
       - name: Checksums
         run: cd release-assets && sha256sum * > SHA256SUMS
 
+      - name: Prepare release notes from CHANGELOG
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v header="## ${VERSION} " '
+            index($0, header) == 1 { capture = 1 }
+            capture && /^## / && index($0, header) != 1 { exit }
+            capture { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
 
   aur:
     name: Publish AUR

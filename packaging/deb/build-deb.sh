@@ -2,7 +2,7 @@
 # Build a .deb package for Debian/Ubuntu from target/release/dimaster.
 set -eu
 
-VERSION="${1:-1.2.6}"
+VERSION="${1:-2.0.0}"
 ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 PKG="$ROOT/target/deb/dimaster_${VERSION}_${ARCH}"
@@ -41,7 +41,7 @@ Version: $VERSION
 Section: x11
 Priority: optional
 Architecture: $ARCH
-Depends: libc6, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libxcb1, libvulkan1
+Depends: libc6, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libxcb1
 Recommends: ffmpeg
 Maintainer: Utkautka1 <https://github.com/Utkautka1>
 Description: Linux terminal emulator with Lua configuration

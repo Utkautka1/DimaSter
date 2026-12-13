@@ -2,7 +2,7 @@
 # Build an .rpm package (Fedora / RHEL / openSUSE) from target/release/dimaster.
 set -eu
 
-VERSION="${1:-1.2.6}"
+VERSION="${1:-2.0.0}"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 TOP="$ROOT/target/rpm"
 
@@ -22,7 +22,7 @@ Summary:        Linux terminal emulator with Lua configuration
 License:        MIT
 URL:            https://github.com/Utkautka1/DimaSter
 BuildArch:      $(uname -m)
-Requires:       fontconfig, libxkbcommon, wayland-libs-client, libX11, libxcb, vulkan-loader
+Requires:       fontconfig, libxkbcommon, wayland-libs-client, libX11, libxcb
 
 %description
 DimaSter is a Rust Linux terminal emulator with modular Lua 5.4

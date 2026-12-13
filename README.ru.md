@@ -69,13 +69,15 @@ return {
 
 | | `"cpu"` (по умолчанию) | `"gpu"` (`--features gpu`) |
 |---|---|---|
-| Память (RSS, одно окно 788×898 в простое, один ноутбук на AMD) | около 32 МБ | около 80 МБ |
+| Память (RSS, одно окно 788×898 в простое, один ноутбук на AMD) | около 33 МБ | около 80 МБ |
 | Драйвер Vulkan / OpenGL | не загружается | загружается |
 | `window.opacity` | действует (на X11 нужен композитор) | действует (на X11 нужен композитор) |
 | Пользовательские Lua-рендереры (`renderers/*.lua`) | поддерживаются, сброс через `Super+Shift+P` | — |
 | Большой экран и быстрая прокрутка | инкрементальный damage + сдвиг строк | быстрее всего + WGSL-шейдеры |
 
 Подробнее: [настройки рендера и API пользовательского Lua-рендерера](docs/lua/settings/renderer.md).
+
+CPU-рендерер использует собственную растеризацию и выводит кадр через нативные API Wayland/X11. CPU-путь не связан с `wgpu`, `naga`, `softbuffer`, `wayland-client` или `winit`; при этом приложение использует системные библиотеки для окна, шрифтов, доступности и ввода. `--features gpu` добавляет опциональный рендерер `wgpu`. Время полного обновления CPU зависит от площади повреждённых пикселей, поэтому для 4K-resize и полноэкранной прокрутки нужны отдельные замеры. Настройки и пользовательский CPU-рендерер подробно описаны в руководстве выше. В changelog приведены замеры растеризации и ограничения их интерпретации.
 
 ## Установка
 
@@ -103,9 +105,9 @@ curl -fsSL https://raw.githubusercontent.com/Utkautka1/DimaSter/main/install.sh 
 
 | Система | Команды |
 |---|---|
-| Arch, CachyOS | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1-x86_64.pkg.tar.zst` и `sudo pacman -U dimaster-1.2.6-1-x86_64.pkg.tar.zst` |
-| Debian, Ubuntu, Mint | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_1.2.6_amd64.deb` и `sudo apt install ./dimaster_1.2.6_amd64.deb` |
-| Fedora, openSUSE | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-1.2.6-1.x86_64.rpm` и `sudo dnf install ./dimaster-1.2.6-1.x86_64.rpm` |
+| Arch, CachyOS | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-2.0.0-1-x86_64.pkg.tar.zst` и `sudo pacman -U dimaster-2.0.0-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu, Mint | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster_2.0.0_amd64.deb` и `sudo apt install ./dimaster_2.0.0_amd64.deb` |
+| Fedora, openSUSE | `curl -LO https://github.com/Utkautka1/DimaSter/releases/latest/download/dimaster-2.0.0-1.x86_64.rpm` и `sudo dnf install ./dimaster-2.0.0-1.x86_64.rpm` |
 | Любая | `DimaSter-<версия>-<архитектура>.AppImage`: `chmod +x` и запустить |
 
 Для ARM публикуются `tar.gz`, `deb`, `rpm` и AppImage. Рецепты для Arch лежат в [packaging/aur](packaging/aur).

@@ -2,7 +2,7 @@
 # Build an Arch Linux / CachyOS pacman package (.pkg.tar.zst) from target/release/dimaster.
 set -eu
 
-VERSION="${1:-1.2.6}"
+VERSION="${1:-2.0.0}"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 OUT="$ROOT/target/arch"
 
@@ -25,7 +25,7 @@ arch=('x86_64')
 url="https://github.com/Utkautka1/DimaSter"
 license=('MIT')
 options=('!debug')
-depends=('fontconfig' 'libxkbcommon' 'wayland' 'libx11' 'libxcb' 'vulkan-icd-loader')
+depends=('fontconfig' 'libxkbcommon' 'wayland' 'libx11' 'libxcb')
 optdepends=('ffmpeg: video and extra image formats in icat / Kitty protocol')
 
 package() {
