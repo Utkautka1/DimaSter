@@ -5,10 +5,9 @@ use crate::{Cell, Placement, Row};
 /// Оценочный размер строки в куче и структуре (в байтах).
 pub(crate) fn row_heap_bytes(row: &Row) -> usize {
     let extras: usize = row
-        .cells
+        .extras
         .iter()
-        .filter_map(|c| c.extra.as_ref())
-        .map(|s| size_of::<Box<str>>() + s.len())
+        .map(|(_, s)| size_of::<(u16, String)>() + s.capacity())
         .sum();
     let clip = row
         .clip

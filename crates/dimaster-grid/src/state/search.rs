@@ -103,7 +103,7 @@ impl Terminal {
                         .points
                         .push((logical.text.len(), Point { line, col }));
                     logical.text.push(cell.ch);
-                    if let Some(extra) = &cell.extra {
+                    if let Some(extra) = row.extra(col) {
                         logical.text.push_str(extra);
                     }
                 }

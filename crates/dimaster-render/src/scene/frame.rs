@@ -229,6 +229,7 @@ impl Builder<'_> {
             self.draw_cell(
                 &mut run,
                 cell,
+                row.extra(col),
                 (index, column),
                 (fg, bg),
                 row.cells.get(col + 1),
@@ -241,6 +242,7 @@ impl Builder<'_> {
         &mut self,
         run: &mut Run,
         cell: &Cell,
+        extra: Option<&str>,
         (index, column): (usize, usize),
         (fg, bg): (Rgb, Rgb),
         next: Option<&Cell>,
@@ -250,7 +252,7 @@ impl Builder<'_> {
         if !cell.style.flags.contains(Flags::HIDDEN) {
             let icon = matches!(cell.ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}');
             let roomy = icon && next.is_some_and(|n| n.ch == ' ');
-            self.text_cell(run, cell, fg, (index, column), roomy);
+            self.text_cell(run, cell, extra, fg, (index, column), roomy);
             self.lines(origin, cell, fg);
         }
     }

@@ -24,10 +24,10 @@ impl Run {
             && self.italic == cell.style.flags.contains(Flags::ITALIC)
     }
 
-    fn push(&mut self, cell: &Cell, column: usize, roomy: bool) {
+    fn push(&mut self, cell: &Cell, extra: Option<&str>, column: usize, roomy: bool) {
         let wide = cell.style.flags.contains(Flags::WIDE) || roomy;
         let span = if wide { 2 } else { 1 };
-        let extra = cell.extra.iter().flat_map(|e| e.chars());
+        let extra = extra.into_iter().flat_map(str::chars);
         for ch in std::iter::once(cell.ch).chain(extra) {
             self.cells.push((self.text.len(), column, span));
             self.text.push(ch);
@@ -51,11 +51,12 @@ impl Builder<'_> {
         &mut self,
         run: &mut Run,
         cell: &Cell,
+        extra: Option<&str>,
         color: Rgb,
         at: (usize, usize),
         roomy: bool,
     ) {
-        let blank = (cell.ch == ' ' && cell.extra.is_none()) || cell.ch == PLACEHOLDER_CHAR;
+        let blank = (cell.ch == ' ' && extra.is_none()) || cell.ch == PLACEHOLDER_CHAR;
         if blank || !run.accepts(cell, color) {
             self.flush(run, at.0);
         }
@@ -64,7 +65,7 @@ impl Builder<'_> {
             run.bold = flags.contains(Flags::BOLD);
             run.italic = flags.contains(Flags::ITALIC);
             run.color = color;
-            run.push(cell, at.1, roomy);
+            run.push(cell, extra, at.1, roomy);
         }
     }
 

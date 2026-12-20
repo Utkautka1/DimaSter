@@ -39,6 +39,7 @@ impl Builder<'_> {
                 self.text_cell(
                     &mut run,
                     cell,
+                    None,
                     color,
                     (cursor.row, cursor.col + offset),
                     false,
@@ -67,6 +68,7 @@ impl Builder<'_> {
                 self.text_cell(
                     &mut run,
                     cell,
+                    None,
                     self.look.foreground,
                     (cursor.row, start + col),
                     false,

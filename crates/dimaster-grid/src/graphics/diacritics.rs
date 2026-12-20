@@ -62,7 +62,7 @@ fn color_id(color: Color) -> u32 {
 }
 
 /// Извлекает идентификатор картинки и координаты ячейки из `U+10EEEE`.
-pub fn placeholder_info(cell: &Cell) -> Option<PlaceholderCell> {
+pub fn placeholder_info(cell: &Cell, extra: Option<&str>) -> Option<PlaceholderCell> {
     if cell.ch != PLACEHOLDER_CHAR {
         return None;
     }
@@ -70,10 +70,7 @@ pub fn placeholder_info(cell: &Cell) -> Option<PlaceholderCell> {
     if low_id == 0 {
         return None;
     }
-    let mut marks = cell
-        .extra
-        .as_deref()
-        .map(String::as_str)
+    let mut marks = extra
         .unwrap_or_default()
         .chars()
         .filter_map(diacritic_index);

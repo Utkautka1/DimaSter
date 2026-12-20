@@ -102,8 +102,9 @@ fn kitty_unicode_placeholders_animation_and_tmux_dcs() {
     assert_eq!((vp.cols, vp.rows), (4, 2));
     // Клетка-плейсхолдер с цветом fg=#00002a (id=42), underline_color=#000003 (p=3), row=1, col=2
     term.advance("\x1b[38;2;0;0;42m\x1b[58;2;0;0;3m\u{10EEEE}\u{030D}\u{030E}".as_bytes());
-    let cell = &term.screen().rows()[0].cells[0];
-    let info = dimaster_grid::placeholder_info(cell).unwrap();
+    let row = &term.screen().rows()[0];
+    let cell = &row.cells[0];
+    let info = dimaster_grid::placeholder_info(cell, row.extra(0)).unwrap();
     assert_eq!(
         (info.image_id, info.placement_id, info.row, info.col),
         (42, 3, 1, 2)

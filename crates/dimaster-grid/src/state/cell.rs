@@ -64,12 +64,10 @@ pub struct Style {
     pub(crate) link: u16,
 }
 
-/// Одна клетка экрана.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Одна клетка экрана (компактный Copy-тип без Drop-проверок).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cell {
     pub ch: char,
-    /// Комбинируемые знаки; Box, потому что встречаются редко и не должны раздувать ячейку.
-    pub extra: Option<Box<String>>,
     pub style: Style,
 }
 
@@ -77,7 +75,6 @@ impl Default for Cell {
     fn default() -> Self {
         Self {
             ch: ' ',
-            extra: None,
             style: Style::default(),
         }
     }
@@ -96,10 +93,6 @@ impl Cell {
     }
 
     pub fn new(ch: char, style: Style) -> Self {
-        Self {
-            ch,
-            extra: None,
-            style,
-        }
+        Self { ch, style }
     }
 }

@@ -133,11 +133,11 @@ impl Builder<'_> {
         let Some(row) = term.line(line) else { return };
         let mut col = 0;
         while col < row.cells.len() {
-            let Some(first) = placeholder_info(&row.cells[col]) else {
+            let Some(first) = placeholder_info(&row.cells[col], row.extra(col)) else {
                 col += 1;
                 continue;
             };
-            let span = placeholder_span(&row.cells[col..], first);
+            let span = placeholder_span(&row, col, first);
             self.push_placeholder(term, first, (screen_row, col), span);
             col += span;
         }
@@ -201,12 +201,12 @@ impl Builder<'_> {
     }
 }
 
-fn placeholder_span(cells: &[dimaster_grid::Cell], first: PlaceholderCell) -> usize {
-    cells
+fn placeholder_span(row: &dimaster_grid::Row, start: usize, first: PlaceholderCell) -> usize {
+    row.cells[start..]
         .iter()
         .enumerate()
         .take_while(|(offset, cell)| {
-            placeholder_info(cell).is_some_and(|p| {
+            placeholder_info(cell, row.extra(start + *offset)).is_some_and(|p| {
                 p.image_id == first.image_id
                     && p.placement_id == first.placement_id
                     && p.row == first.row

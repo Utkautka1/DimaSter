@@ -197,12 +197,15 @@ fn trim(cells: &mut Vec<Cell>) {
 fn chunk_row(chunk: &[Cell], cols: usize, wrapped: bool, mark: Option<PromptMark>) -> Row {
     let mut cells = chunk.to_vec();
     cells.resize(cols, Cell::default());
+    let has_wide = cells.iter().any(|c| c.style.flags.contains(Flags::WIDE));
     Row {
         cells,
+        extras: Vec::new(),
         wrapped,
         mark,
         images: Vec::new(),
         clip: None,
+        has_wide,
     }
 }
 

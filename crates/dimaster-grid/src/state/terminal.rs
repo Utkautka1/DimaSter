@@ -125,10 +125,16 @@ impl Terminal {
         target.rows.resize_with(src.rows.len(), crate::Row::empty);
         for (out, row) in target.rows.iter_mut().zip(src.rows.iter()) {
             out.cells.clone_from(&row.cells);
+            if out.extras.is_empty() && row.extras.is_empty() {
+                // самый частый путь: 0 аллокаций и 0 сравнений
+            } else {
+                out.extras.clone_from(&row.extras);
+            }
             out.wrapped = row.wrapped;
             out.mark = row.mark;
             out.images.clear();
             out.clip = None;
+            out.has_wide = row.has_wide;
         }
         dst.state.cursor = self.state.cursor;
         dst.state.modes = self.state.modes;
@@ -456,15 +462,20 @@ impl State {
     fn write_ascii(&mut self, chunk: &[u8]) {
         let (row, col) = (self.cursor.row, self.cursor.col);
         let end = col + chunk.len();
-        self.split_wide(row, col, end);
-        self.overwrite_images(row, col..end);
-        if end == self.screen.cols() {
-            self.screen.rows[row].wrapped = false;
+        if self.screen.rows[row].has_wide {
+            self.split_wide(row, col, end);
         }
+        if self.overwritable_images {
+            self.overwrite_images(row, col..end);
+        }
+        let target = &mut self.screen.rows[row];
+        if end == target.cells.len() {
+            target.wrapped = false;
+        }
+        target.clear_extras(col, end);
         let style = self.cursor.style;
-        for (cell, &byte) in self.screen.rows[row].cells[col..end].iter_mut().zip(chunk) {
+        for (cell, &byte) in target.cells[col..end].iter_mut().zip(chunk) {
             cell.ch = char::from(byte);
-            cell.extra = None;
             cell.style = style;
         }
         self.last_char = chunk.last().map(|&b| char::from(b));
@@ -496,9 +507,12 @@ impl State {
         }
         let mut style = self.cursor.style;
         style.flags.set(Flags::WIDE, width == 2);
-        let cells = &mut self.screen.rows[row].cells;
+        let row_ref = &mut self.screen.rows[row];
+        row_ref.clear_extras(col, col + width);
+        let cells = &mut row_ref.cells;
         cells[col] = Cell::new(ch, style);
         if width == 2 {
+            row_ref.has_wide = true;
             style.flags.set(Flags::WIDE, false);
             style.flags.set(Flags::WIDE_TAIL, true);
             cells[col + 1] = Cell::new(' ', style);
@@ -522,14 +536,10 @@ impl State {
         let Some(mut col) = self.cursor.col.checked_sub(back) else {
             return;
         };
-        let cells = &mut self.screen.rows[self.cursor.row].cells;
-        if cells[col].style.flags.contains(Flags::WIDE_TAIL) {
+        let row = &mut self.screen.rows[self.cursor.row];
+        if row.cells[col].style.flags.contains(Flags::WIDE_TAIL) {
             col = col.saturating_sub(1);
         }
-        let extra = cells[col].extra.get_or_insert_default();
-        // защита от «zalgo»-потока, раздувающего одну ячейку
-        if extra.len() < 32 {
-            extra.push(mark);
-        }
+        row.push_extra(col, mark);
     }
 }

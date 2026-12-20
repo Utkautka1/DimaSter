@@ -257,12 +257,25 @@ fn drain_queue(rx: &Receiver<Vec<u8>>, pending: &mut Vec<u8>) -> bool {
 
 fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
     let mut pending = Vec::with_capacity(PENDING_LIMIT_BYTES);
+    let mut last_wake: Option<std::time::Instant> = None;
+    let wake_gap = std::time::Duration::from_millis(4);
     while let Ok(chunk) = rx.recv() {
         pending.extend_from_slice(&chunk);
         let closed = drain_queue(&rx, &mut pending);
         let force = closed || pending.len() >= PENDING_LIMIT_BYTES;
-        if !handle_reply(output, replies, try_flush(output, &mut pending, force)) {
-            return;
+        let reply = try_flush(output, &mut pending, force);
+        if let Some(reply) = reply {
+            let now = std::time::Instant::now();
+            let due = closed || force || last_wake.is_none_or(|t| now.duration_since(t) >= wake_gap);
+            if !reply.is_empty() && !replies.reply(reply) {
+                output.signals.close();
+                output.signals.raise();
+                return (output.wake)();
+            }
+            if due && output.signals.raise() {
+                last_wake = Some(now);
+                (output.wake)();
+            }
         }
         if closed {
             break;

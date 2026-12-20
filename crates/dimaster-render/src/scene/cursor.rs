@@ -136,7 +136,7 @@ impl Builder<'_> {
                 .text_color
                 .unwrap_or(self.look.background);
             let mut run = Run::default();
-            self.text_cell(&mut run, cell, color, (cursor.row, column), false);
+            self.text_cell(&mut run, cell, None, color, (cursor.row, column), false);
             self.flush(&mut run, cursor.row);
         }
     }
