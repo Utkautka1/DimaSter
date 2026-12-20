@@ -21,6 +21,7 @@ return function(theme)
         output_enabled = true,     -- экран Output (Enter внутри Inspect)
         title = "DimaSter History",
         list_order = "bottom_up",  -- bottom_up (снизу вверх, по умолчанию) | top_down (сверху вниз)
+        arrows_edit = true,        -- true: ←/→ вставляют выбранную команду как Tab; false: двигают курсор
         filter_mode = "global",    -- global | host | session | directory
         max_results = 500,
         max_output_bytes = 262144,

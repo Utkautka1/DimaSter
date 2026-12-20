@@ -119,6 +119,8 @@ pub struct HistoryConfig {
     pub output_enabled: bool,
     /// Направление списка команд (`bottom_up` по умолчанию).
     pub list_order: ListOrder,
+    /// `←`/`→` в `Search` вставляют выбранную команду как `Tab` (по умолчанию `true`).
+    pub arrows_edit: bool,
     /// Подстроки команд, которые не записываются в историю (приватность).
     pub ignore_commands: Vec<String>,
     /// Необязательный пользовательский путь к SQLite-базе.
@@ -158,6 +160,7 @@ impl HistoryConfig {
             inspect_enabled: true,
             output_enabled: true,
             list_order: ListOrder::BottomUp,
+            arrows_edit: true,
             ignore_commands: Vec::new(),
             db_path: None,
             title: "DimaSter History".to_owned(),

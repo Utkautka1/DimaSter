@@ -44,6 +44,8 @@ fn handle_plain_search(app: &mut App<'_>, code: KeyCode) {
         KeyCode::Down => move_search(app, false, 1),
         KeyCode::PageUp => move_search(app, true, 10),
         KeyCode::PageDown => move_search(app, false, 10),
+        KeyCode::Left if app.cfg.arrows_edit => select_entry(app, false),
+        KeyCode::Right if app.cfg.arrows_edit => select_entry(app, false),
         KeyCode::Left => app.cursor = app.cursor.saturating_sub(1),
         KeyCode::Right => app.cursor = (app.cursor + 1).min(app.query.chars().count()),
         KeyCode::Home => app.cursor = 0,
