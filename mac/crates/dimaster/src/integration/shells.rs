@@ -83,24 +83,53 @@ fn has(out: &[u8], needle: &str) -> bool {
     out.windows(needle.len()).any(|w| w == needle.as_bytes())
 }
 
+fn bash_supports_ps0() -> bool {
+    let Ok(out) = std::process::Command::new("bash")
+        .args([
+            "-c",
+            "printf '%s' \"${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}\"",
+        ])
+        .output()
+    else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let Some((maj, min)) = text.trim().split_once('.') else {
+        return false;
+    };
+    let (Ok(maj), Ok(min)) = (maj.parse::<u32>(), min.parse::<u32>()) else {
+        return false;
+    };
+    (maj, min) >= (4, 4)
+}
+
 fn check_marks(shell: &str) {
     let Some(out) = session(shell, &["true", "false", "echo dimaster-ok"]) else {
         eprintln!("{shell} не установлен, проверка пропущена");
         return;
     };
     let text = String::from_utf8_lossy(&out);
-    for mark in [
-        "\x1b]133;A\x07",
-        "\x1b]133;C\x07",
-        "\x1b]133;D;0\x07",
-        "\x1b]133;D;1\x07",
-    ] {
+    let full = shell != "bash" || bash_supports_ps0();
+    let marks: &[&str] = if full {
+        &[
+            "\x1b]133;A\x07",
+            "\x1b]133;C\x07",
+            "\x1b]133;D;0\x07",
+            "\x1b]133;D;1\x07",
+        ]
+    } else {
+        // Встроенный bash 3.2 в macOS не поддерживает PS0 для метки 133;C.
+        &["\x1b]133;A\x07", "\x1b]133;D;0\x07", "\x1b]133;D;1\x07"]
+    };
+    for mark in marks {
         assert!(has(&out, mark), "{shell}: нет метки {mark:?} в {text:?}");
     }
-    assert!(
-        has(&out, "\x1b]633;E;false\x07"),
-        "{shell}: нет текста команды"
-    );
+    if full {
+        assert!(
+            has(&out, "\x1b]633;E;false\x07"),
+            "{shell}: нет текста команды"
+        );
+    }
 }
 
 #[test]

@@ -77,6 +77,31 @@ pub(crate) fn orphans(directory: &Path) -> Vec<PathBuf> {
     found
 }
 
+#[cfg(target_os = "linux")]
+fn pid_is_alive(pid: &str, path: &Path) -> bool {
+    let Ok(proc_meta) = Path::new("/proc").join(pid).metadata() else {
+        return false;
+    };
+    // Если процесс с этим PID стартовал позже файла сессии — PID уже переиспользован.
+    !matches!(
+        (proc_meta.modified(), path.metadata().and_then(|m| m.modified())),
+        (Ok(started), Ok(saved)) if started > saved
+    )
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pid_is_alive(pid: &str, _path: &Path) -> bool {
+    let Ok(pid_num) = pid.parse::<libc::pid_t>() else {
+        return false;
+    };
+    if pid_num <= 0 {
+        return false;
+    }
+    // SAFETY: сигнал 0 не отправляет сигнал, а лишь проверяет существование процесса.
+    let rc = unsafe { libc::kill(pid_num, 0) };
+    rc == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
 fn is_orphan(path: &Path) -> bool {
     if !path.extension().is_some_and(|e| e == "session") {
         return false;
@@ -85,14 +110,7 @@ fn is_orphan(path: &Path) -> bool {
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or_default();
-    let Ok(proc_meta) = Path::new("/proc").join(pid).metadata() else {
-        return true;
-    };
-    // Если процесс с этим PID стартовал позже файла сессии — PID уже переиспользован.
-    matches!(
-        (proc_meta.modified(), path.metadata().and_then(|m| m.modified())),
-        (Ok(started), Ok(saved)) if started > saved
-    )
+    !pid_is_alive(pid, path)
 }
 
 /// Забирает сессию себе, чтобы её не восстановили дважды.
