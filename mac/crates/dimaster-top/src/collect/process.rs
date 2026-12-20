@@ -25,6 +25,7 @@ pub(crate) struct Process {
 }
 
 // чужая командная строка может содержать управляющие последовательности
+#[cfg(any(target_os = "linux", test))]
 fn printable(raw: &[u8]) -> String {
     let text = String::from_utf8_lossy(raw).replace('\0', " ");
     let safe: String = text.chars().filter(|c| !c.is_control()).collect();
@@ -32,6 +33,7 @@ fn printable(raw: &[u8]) -> String {
 }
 
 /// Разбор `stat`; имя в скобках может содержать пробелы и скобки.
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn parse_stat(stat: &str, page: u64) -> Option<Process> {
     let open = stat.find('(')?;
     let close = stat.rfind(')')?;

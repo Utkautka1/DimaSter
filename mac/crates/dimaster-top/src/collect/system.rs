@@ -34,10 +34,12 @@ fn read(path: impl AsRef<Path>) -> String {
     read_to_string(path).unwrap_or_default()
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn number(text: &str) -> u64 {
     text.trim().parse().unwrap_or(0)
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn cpu_ticks(stat: &str) -> Vec<CpuTicks> {
     let lines = stat.lines().take_while(|l| l.starts_with("cpu"));
     let ticks = lines.map(|line| {
@@ -88,6 +90,7 @@ fn temperature() -> Option<f64> {
     (value > 0).then_some(value as f64 / 1000.0)
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn network(dev: &str) -> (u64, u64) {
     let lines = dev.lines().filter_map(|l| l.split_once(':'));
     lines

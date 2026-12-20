@@ -1,6 +1,7 @@
 //! Подробности процесса: пути, командная строка, порты и открытые файлы.
 //! Чужие процессы система не показывает — об этом сказано прямо.
 
+#[cfg(any(target_os = "linux", test))]
 use std::collections::HashSet;
 #[cfg(target_os = "linux")]
 use std::fs::{read_dir, read_link, read_to_string};
@@ -29,6 +30,7 @@ fn open_files(pid: i32) -> Option<Vec<String>> {
 }
 
 /// Порт строки `/proc/net/*`, если сокет принадлежит процессу и ждёт связи.
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn listening(line: &str, sockets: &HashSet<&str>, udp: bool) -> Option<u16> {
     let fields: Vec<&str> = line.split_whitespace().collect();
     // 0A — состояние LISTEN; у UDP состояний прослушивания нет
