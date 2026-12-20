@@ -71,8 +71,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build release binary
-        run: cargo build --release -p dimaster
+      - name: Build all profiles
+        run: |
+          cargo build --release -p dimaster
+          cargo build --profile release-fast -p dimaster
+          cargo build -p dimaster
 
       - name: Package
         run: |
@@ -80,11 +83,19 @@ jobs:
             refs/tags/v*) VERSION="${GITHUB_REF_NAME#v}" ;;
             *) VERSION="0.0.0" ;;
           esac
+          pack_tar() {
+            local bin="$1"
+            local out="$2"
+            mkdir -p "dist/$out"
+            cp "$bin" assets/dimaster.svg assets/dimaster.png \
+              assets/dimaster.terminfo LICENSE README.md "dist/$out/"
+            tar -C dist -czf "release-assets/$out.tar.gz" "$out"
+          }
+          mkdir -p release-assets
           NAME="dimaster-linux-${{ matrix.arch }}"
-          mkdir -p "dist/$NAME" release-assets
-          cp target/release/dimaster assets/dimaster.svg assets/dimaster.png \
-            assets/dimaster.terminfo LICENSE README.md "dist/$NAME/"
-          tar -C dist -czf "release-assets/$NAME.tar.gz" "$NAME"
+          pack_tar target/release/dimaster "$NAME"
+          pack_tar target/release-fast/dimaster "$NAME-release-fast"
+          pack_tar target/debug/dimaster "$NAME-dev"
 
           sh packaging/deb/build-deb.sh "$VERSION"
           cp target/deb/*.deb release-assets/

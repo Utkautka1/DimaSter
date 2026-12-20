@@ -5,7 +5,8 @@
 ### Новые возможности
 
 - **`dimaster prompt` (нативный аналог `starship` на чистом Rust):** новый крейт `crates/dimaster-prompt` (`#![forbid(unsafe_code)]`) с модулями `username`, `directory` (усечение и подмены), `git_branch` (прямое чтение `.git/HEAD`), `git_status` (настраиваемые символы, включая `!?`), `cmd_duration`, `status`, `time`, `character`, языками (`rust`, `python`, `nodejs`, `golang`, `c`, `java`, `php`), полной кастомизацией через `ui/prompt.lua` (с доступом к цветам темы), фоллбэком на `ui/starship.toml` и генератором `dimaster prompt init zsh|bash|fish`.
-- **`install.sh`:** убрана загрузка внешнего `starship`; при установке скрипт сам определяет текущую оболочку (`zsh`/`bash`/`fish`) и предлагает прописать `dimaster prompt init <shell>` в нужный rc-файл (идемпотентно, без дубликатов); при сборке из исходников добавлен интерактивный выбор профиля (`release-fast`, `release`, `dev`, также через `DIMASTER_PROFILE`).
+- **`install.sh`:** убрана загрузка внешнего `starship`; при установке скрипт сам определяет текущую оболочку (`zsh`/`bash`/`fish`) и предлагает прописать `dimaster prompt init <shell>` в нужный rc-файл (идемпотентно, без дубликатов); добавлен интерактивный выбор профиля (`release-fast`, `release`, `dev`, также через `DIMASTER_PROFILE`) как при сборке из исходников, так и при скачивании релиза.
+- **Release CI (`.github/workflows/ci.yml`):** при релизе собираются все 3 профиля (`release`, `release-fast`, `dev`) и публикуются отдельными архивами (`dimaster-linux-<arch>.tar.gz`, `dimaster-linux-<arch>-release-fast.tar.gz`, `dimaster-linux-<arch>-dev.tar.gz`) с контрольными суммами в `SHA256SUMS`.
 
 ## 2.0.1 — 20 декабря 2026
 

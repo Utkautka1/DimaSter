@@ -224,17 +224,32 @@ install_from_release() {
             exit 1
             ;;
     esac
+    choose_build_profile
+    case "$BUILD_PROFILE" in
+        release-fast) pkg_name="dimaster-$target-release-fast" ;;
+        dev|debug) pkg_name="dimaster-$target-dev" ;;
+        *) pkg_name="dimaster-$target" ;;
+    esac
     tmp="$(mktemp -d)"
     trap 'rm -rf -- "$tmp"' EXIT
     base="https://github.com/$REPO/releases/latest/download"
-    archive="dimaster-$target.tar.gz"
-    echo "Downloading DimaSter ($target) from GitHub Releases..."
-    curl -fsSL "$base/$archive" -o "$tmp/$archive"
+    archive="$pkg_name.tar.gz"
+    echo "Downloading DimaSter ($pkg_name) from GitHub Releases..."
+    if ! curl -fsSL "$base/$archive" -o "$tmp/$archive"; then
+        if [ "$pkg_name" != "dimaster-$target" ]; then
+            echo "Profile archive not found in latest release, falling back to optimized release." >&2
+            pkg_name="dimaster-$target"
+            archive="$pkg_name.tar.gz"
+            curl -fsSL "$base/$archive" -o "$tmp/$archive"
+        else
+            exit 1
+        fi
+    fi
     if curl -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS" 2>/dev/null; then
         (cd "$tmp" && sha256sum -c --ignore-missing SHA256SUMS)
     fi
     tar -xzf "$tmp/$archive" -C "$tmp"
-    pkg="$tmp/dimaster-$target"
+    pkg="$tmp/$pkg_name"
     mkdir -p -- "$BIN_DIR" "$ICON_DIR"
     install -m 755 "$pkg/dimaster" "$BIN_DIR/dimaster"
     if [ -f "$pkg/dimaster.svg" ]; then
