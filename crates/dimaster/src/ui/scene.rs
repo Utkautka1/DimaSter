@@ -257,7 +257,17 @@ impl View {
             rects: &rects,
             overrides: &overrides,
         };
-        self.renderer.prepare(&self.term, &mut self.fonts, view);
+        let detached = self.scroll == 0
+            && pose.offset == 0.0
+            && self.term.copy_viewport_into(&mut self.frame_term, 0);
+        if detached {
+            // отпускаем мьютекс до тяжёлой сборки квадов/атласа и загрузки в буфер
+            self.term.release();
+            self.renderer
+                .prepare(&self.frame_term, &mut self.fonts, view);
+        } else {
+            self.renderer.prepare(&self.term, &mut self.fonts, view);
+        }
     }
 
     pub(crate) fn draw(&mut self) {
@@ -278,7 +288,10 @@ impl View {
         self.sync_mode_selection_events();
         let (target, pose) = self.tick_cursor();
         self.render_prepared(target, pose);
-        self.publish_access_if_scrolled();
+        if self.access_scroll_changed() {
+            self.term.acquire();
+            self.publish_access_if_scrolled();
+        }
         self.show();
     }
 

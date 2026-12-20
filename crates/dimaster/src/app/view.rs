@@ -57,6 +57,8 @@ pub(crate) struct View {
     pub(crate) last_search: (String, bool),
     pub(crate) config_error: bool,
     pub(crate) term: Held,
+    // переиспользуемый снимок видимых строк: prepare() работает без удержания Mutex<Terminal>
+    pub(crate) frame_term: Terminal,
     signals: Arc<Signals>,
     // что окно видело в прошлый раз: по этому замечаются перемены
     seen: Seen,
@@ -167,6 +169,11 @@ impl View {
             zoom: 0.0,
             last_search: Default::default(),
             config_error: false,
+            frame_term: {
+                let mut t = Terminal::new(Size { rows: 1, cols: 2 });
+                t.set_history_limit(0);
+                t
+            },
             term: Held::new(term),
             signals: Arc::default(),
             seen: Seen::default(),

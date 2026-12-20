@@ -95,13 +95,15 @@ impl View {
 
     /// Прокрутка истории не приходит как вывод, поэтому проверяется на кадре.
     pub(crate) fn publish_access_if_scrolled(&mut self) {
-        let moved = self
-            .access
-            .as_ref()
-            .is_some_and(|a| a.published_scroll != self.scroll);
-        if moved {
+        if self.access_scroll_changed() {
             self.publish_access();
         }
+    }
+
+    pub(crate) fn access_scroll_changed(&self) -> bool {
+        self.access
+            .as_ref()
+            .is_some_and(|a| a.published_scroll != self.scroll)
     }
 }
 

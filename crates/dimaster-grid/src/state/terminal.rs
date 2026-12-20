@@ -107,6 +107,36 @@ impl Terminal {
     /// Разбирает до первой картинки для внешнего декодера. Возвращает число
     /// разобранных байтов и эту картинку; остаток передаётся после
     /// [`Terminal::finish_image`].
+    /// Возвращает видимые строки, если скролл внизу и картинок нет.
+    ///
+    /// Переиспользует буферы `dst`, чтобы рендер мог собрать кадр без удержания
+    /// мьютекса основного терминала и не мешать потоку разбора PTY.
+    pub fn copy_viewport_into(&self, dst: &mut Terminal, scroll: usize) -> bool {
+        let src = self.screen();
+        if scroll != 0
+            || self.state.overwritable_images
+            || !src.rows.iter().all(|r| r.images.is_empty())
+        {
+            return false;
+        }
+        let target = &mut dst.state.screen;
+        target.history.clear();
+        target.evicted = src.evicted + src.history.len() as u64;
+        target.rows.resize_with(src.rows.len(), crate::Row::empty);
+        for (out, row) in target.rows.iter_mut().zip(src.rows.iter()) {
+            out.cells.clone_from(&row.cells);
+            out.wrapped = row.wrapped;
+            out.mark = row.mark;
+            out.images.clear();
+            out.clip = None;
+        }
+        dst.state.cursor = self.state.cursor;
+        dst.state.modes = self.state.modes;
+        dst.state.overrides = self.state.overrides.clone();
+        dst.state.alternate = false;
+        true
+    }
+
     pub fn advance_part(&mut self, bytes: &[u8]) -> (usize, Option<SlowImage>) {
         let used = self.parser.advance(&mut self.state, bytes);
         (used, self.state.deferred.take())
