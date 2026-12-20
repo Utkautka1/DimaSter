@@ -89,6 +89,25 @@ fn is_readable_location(path: &Path) -> bool {
     !system || real.starts_with("/dev/shm")
 }
 
+#[cfg(target_os = "macos")]
+fn fd_real_path(file: &File) -> Option<std::path::PathBuf> {
+    let mut buf = [0u8; libc::PATH_MAX as usize];
+    // SAFETY: буфер выделен на PATH_MAX байт, как требует F_GETPATH на macOS.
+    let rc = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETPATH, buf.as_mut_ptr()) };
+    if rc == -1 {
+        return None;
+    }
+    let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
+    let text = std::str::from_utf8(&buf[..end]).ok()?;
+    Some(std::path::PathBuf::from(text))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn fd_real_path(file: &File) -> Option<std::path::PathBuf> {
+    let opened = format!("/proc/self/fd/{}", file.as_raw_fd());
+    std::fs::read_link(opened).ok()
+}
+
 // путь проверяется до открытия и ещё раз по открытому дескриптору: между ними
 // его могли подменить ссылкой
 fn open_checked(path: &Path) -> Option<File> {
@@ -97,8 +116,7 @@ fn open_checked(path: &Path) -> Option<File> {
         return None;
     }
     let file = File::open(path).ok()?;
-    let opened = format!("/proc/self/fd/{}", file.as_raw_fd());
-    let real = std::fs::read_link(opened).ok()?;
+    let real = fd_real_path(&file)?;
     let meta = file.metadata().ok()?;
     let fits = meta.is_file() && meta.len() <= dimaster_limits::KITTY_PAYLOAD_BYTES.size() as u64;
     (fits && is_readable_location(&real)).then_some(file)
@@ -517,6 +535,6 @@ mod tests {
         std::os::unix::fs::symlink("/proc/self/environ", &link).unwrap();
         assert!(open_checked(&link).is_none(), "ссылка в /proc");
         std::fs::remove_file(link).unwrap();
-        assert!(open_checked(Path::new("/etc/hostname")).is_some());
+        assert!(open_checked(Path::new("/etc/hosts")).is_some());
     }
 }

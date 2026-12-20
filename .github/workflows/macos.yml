@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install system dependencies
+        run: brew install ffmpeg
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
