@@ -316,24 +316,25 @@ fn paint(canvas: &mut Canvas<'_>, scene: &Scene, atlas: Texture<'_>, background:
     canvas.clear(background);
     let aa = scene.look.antialiasing;
     let cg = scene.look.color_glyphs;
+    let ta = scene.look.translucent_alpha;
     if scene.look.images_over_text {
         scene
             .quads
             .iter()
-            .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
+            .for_each(|quad| canvas.quad_styled_alpha(quad, atlas, aa, cg, ta));
         images(canvas, scene, 0..scene.images.quads.len());
     } else {
         images(canvas, scene, 0..scene.wallpaper);
         scene
             .quads
             .iter()
-            .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
+            .for_each(|quad| canvas.quad_styled_alpha(quad, atlas, aa, cg, ta));
         images(canvas, scene, scene.wallpaper..scene.images.quads.len());
     }
     scene
         .overlay
         .iter()
-        .for_each(|quad| canvas.quad_styled(quad, atlas, aa, cg));
+        .for_each(|quad| canvas.quad_styled_alpha(quad, atlas, aa, cg, ta));
 }
 
 fn images(canvas: &mut Canvas<'_>, scene: &Scene, which: std::ops::Range<usize>) {

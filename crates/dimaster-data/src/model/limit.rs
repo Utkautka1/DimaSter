@@ -16,6 +16,8 @@ pub struct Limits {
     pub time: Duration,
     /// Примерный объём результата в байтах.
     pub bytes: usize,
+    /// Во сколько раз размер входного файла может превышать `bytes` (минимум 1).
+    pub size_multiplier: u64,
 }
 
 impl Default for Limits {
@@ -23,6 +25,7 @@ impl Default for Limits {
         Self {
             time: dimaster_limits::TABLE_QUERY_SECS.secs(),
             bytes: dimaster_limits::TABLE_RESULT_BYTES.size(),
+            size_multiplier: 4,
         }
     }
 }

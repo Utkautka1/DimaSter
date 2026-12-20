@@ -66,7 +66,7 @@ impl Format {
 }
 
 /// Уточнения из командной строки.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Options {
     /// Явно заданный формат вместо автоопределения по расширению.
     pub format: Option<Format>,
@@ -74,12 +74,28 @@ pub struct Options {
     pub separator: Option<u8>,
     /// `true`, если первая строка содержит данные, а не заголовки колонок.
     pub no_header: bool,
+    /// Имя таблицы по умолчанию, если у файла нет базового имени.
+    pub default_table_name: String,
+    /// Имя колонки для строк формата [`Format::Log`].
+    pub default_log_column: String,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            format: None,
+            separator: None,
+            no_header: false,
+            default_table_name: "data".to_owned(),
+            default_log_column: "line".to_owned(),
+        }
+    }
 }
 
 // строки как есть: без угадывания чисел и разбора кавычек
-fn lines(text: &str) -> Table {
+fn lines(text: &str, column: &str) -> Table {
     let row = |line: &str| vec![Value::Text(line.to_owned())];
-    Table::new(vec!["line".to_owned()], text.lines().map(row).collect())
+    Table::new(vec![column.to_owned()], text.lines().map(row).collect())
 }
 
 // лист или пустое имя — тогда таблицу назовут по файлу
@@ -96,7 +112,7 @@ fn text_tables(format: Format, text: &str, options: &Options) -> Result<Vec<Tabl
         Format::Logfmt => vec![logfmt::parse(text)],
         Format::Html => markup::html(text),
         Format::Markdown => markup::markdown(text),
-        Format::Log => vec![lines(text)],
+        Format::Log => vec![lines(text, &options.default_log_column)],
         _ => return Err(DataError::UnknownFormat),
     })
 }
@@ -127,6 +143,18 @@ mod tests {
     fn log_keeps_every_line() {
         let tables = parse(Format::Log, b"a \"b, c\n\n007\n", &Options::default()).expect("лог");
         let rows: Vec<String> = tables[0].rows.iter().map(|r| r[0].text()).collect();
+        assert_eq!(tables[0].columns, ["line"]);
         assert_eq!(rows, ["a \"b, c", "", "007"]);
+    }
+
+    #[test]
+    fn log_uses_custom_column_name() {
+        let options = Options {
+            default_log_column: "msg".to_owned(),
+            ..Options::default()
+        };
+        let tables = parse(Format::Log, b"hello\n", &options).expect("лог");
+        assert_eq!(tables[0].columns, ["msg"]);
+        assert_eq!(options.default_table_name, "data");
     }
 }

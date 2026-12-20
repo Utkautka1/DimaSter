@@ -13,6 +13,7 @@ mod sixel;
 
 pub use animation::{Animation, Decoding, Frame, decode, decode_external, decode_native};
 pub use base64::{decode_base64, encode_base64};
+pub use external::{ffmpeg_bin, set_ffmpeg_bin};
 pub use gif::decode_gif;
 pub use png::decode_png;
 pub use sixel::decode_sixel;

@@ -1,6 +1,6 @@
 # DimaSter: диаграммы
 
-Обновлено: 2026-12-20 — добавлены крейты `dimaster-prompt` и `dimaster-history`, а также сгруппированы по смысловым подпапкам модули `dimaster-data`, `dimaster-docker`, `dimaster-font`, `dimaster-top`, `dimaster-view` и `dimaster-vt` (релиз 2.1.0).
+Обновлено: 2026-12-20 — добавлены крейты `dimaster-prompt` и `dimaster-history`, разложены по смысловым подпапкам 6 крейтов, закрыты все `missing_docs` и вынесены низкоуровневые дефолты в API/Lua (релиз 2.2.0).
 
 ## Зависимости крейтов
 

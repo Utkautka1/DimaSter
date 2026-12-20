@@ -16,6 +16,7 @@ pub(crate) fn render(
     glyph: GlyphId,
     cells: u32,
     metrics: Metrics,
+    colr_scale: f32,
 ) -> Option<Bitmap> {
     if !face.is_color_glyph(glyph) {
         return None;
@@ -24,7 +25,7 @@ pub(crate) fn render(
         (cells * metrics.cell_width) as usize,
         metrics.cell_height as usize,
     );
-    let (scale, ox, oy) = fit_transform(face, glyph, w, h)?;
+    let (scale, ox, oy) = fit_transform(face, glyph, w, h, colr_scale)?;
     let root = Transform::new(scale, 0.0, 0.0, -scale, ox, oy);
     let mut painter = ColrPainter::new(face, w, h, root);
     face.paint_color_glyph(glyph, 0, RgbaColor::new(255, 255, 255, 255), &mut painter)?;
@@ -45,6 +46,7 @@ fn fit_transform(
     glyph: GlyphId,
     box_w: usize,
     box_h: usize,
+    colr_scale: f32,
 ) -> Option<(f32, f32, f32)> {
     let upem = f32::from(face.units_per_em().max(1));
     let (xmin, ymin, xmax, ymax) = match face.glyph_bounding_box(glyph) {
@@ -62,7 +64,7 @@ fn fit_transform(
         ),
     };
     let (gw, gh) = ((xmax - xmin).max(1.0), (ymax - ymin).max(1.0));
-    let scale = (box_w as f32 / gw).min(box_h as f32 / gh) * 0.92;
+    let scale = (box_w as f32 / gw).min(box_h as f32 / gh) * colr_scale;
     let ox = (box_w as f32 - gw * scale) * 0.5 - xmin * scale;
     let oy = (box_h as f32 + gh * scale) * 0.5 + ymin * scale;
     Some((scale, ox, oy))

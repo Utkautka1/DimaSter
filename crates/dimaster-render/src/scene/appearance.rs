@@ -100,6 +100,8 @@ pub struct Appearance {
     pub ligatures: bool,
     /// Рисовать цветные глифы (эмодзи).
     pub color_glyphs: bool,
+    /// Непрозрачность полупрозрачных элементов оверлея (`0.0..=1.0`).
+    pub translucent_alpha: f32,
     /// Размер стороны текстурного атласа глифов в пикселях.
     pub atlas_size: u32,
     /// Высота своей полосы заголовка в пикселях; `0` — отсутствует.
@@ -142,6 +144,7 @@ macro_rules! default_appearance {
             images_over_text: false,
             ligatures: true,
             color_glyphs: true,
+            translucent_alpha: 0.35,
             atlas_size: 2048,
             top: 0,
             wallpaper: None,

@@ -1102,7 +1102,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -1138,7 +1138,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-access"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "accesskit",
  "unicode-width",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-config"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-i18n",
  "dimaster-limits",
@@ -1159,7 +1159,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-data"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "arrow-array",
  "arrow-cast",
@@ -1178,7 +1178,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-docker"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1193,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-font"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-i18n",
  "dimaster-image",
@@ -1206,7 +1206,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-grid"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "criterion",
  "dimaster-i18n",
@@ -1223,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-history"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1234,11 +1234,11 @@ dependencies = [
 
 [[package]]
 name = "dimaster-i18n"
-version = "2.1.0"
+version = "2.2.0"
 
 [[package]]
 name = "dimaster-image"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-limits",
  "proptest",
@@ -1246,11 +1246,11 @@ dependencies = [
 
 [[package]]
 name = "dimaster-limits"
-version = "2.1.0"
+version = "2.2.0"
 
 [[package]]
 name = "dimaster-prompt"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-config",
  "mlua",
@@ -1259,7 +1259,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-pty"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-i18n",
  "libc",
@@ -1268,7 +1268,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-render"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "bytemuck",
  "criterion",
@@ -1287,7 +1287,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-top"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1300,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-view"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "crossterm",
  "dimaster-config",
@@ -1314,7 +1314,7 @@ dependencies = [
 
 [[package]]
 name = "dimaster-vt"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "dimaster-limits",
  "proptest",

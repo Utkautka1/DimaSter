@@ -156,6 +156,10 @@ impl State {
         (self.cell_pixels, self.colors) = (old.cell_pixels, old.colors);
         self.default_cursor = old.default_cursor;
         self.modes.cursor_shape = old.default_cursor;
+        self.tab_width = old.tab_width;
+        self.tabs = crate::terminal::default_tabs(self.screen.cols(), self.tab_width);
+        self.word_chars = old.word_chars;
+        self.notification_title = old.notification_title;
         self.policy = old.policy;
         self.screen.limit = old.screen.limit;
         self.screen.keep_images = old.screen.keep_images;

@@ -5,10 +5,42 @@
 
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
+use std::sync::{OnceLock, RwLock};
 use std::thread;
 use std::time::Instant;
 
 use crate::{Animation, decode_png};
+
+static FFMPEG_BIN: OnceLock<RwLock<String>> = OnceLock::new();
+
+fn ffmpeg_lock() -> &'static RwLock<String> {
+    FFMPEG_BIN.get_or_init(|| RwLock::new("ffmpeg".to_owned()))
+}
+
+/// Задаёт путь или имя исполняемого файла `ffmpeg` для внешних форматов.
+///
+/// Пустая строка возвращает значение по умолчанию (`"ffmpeg"`).
+pub fn set_ffmpeg_bin(path: &str) {
+    let trimmed = path.trim();
+    let value = if trimmed.is_empty() {
+        "ffmpeg"
+    } else {
+        trimmed
+    };
+    let mut guard = ffmpeg_lock().write().unwrap_or_else(|e| e.into_inner());
+    guard.clear();
+    guard.push_str(value);
+}
+
+/// Возвращает текущий путь или имя исполняемого файла `ffmpeg`.
+pub fn ffmpeg_bin() -> String {
+    let guard = ffmpeg_lock().read().unwrap_or_else(|e| e.into_inner());
+    if guard.is_empty() {
+        "ffmpeg".to_owned()
+    } else {
+        guard.clone()
+    }
+}
 
 pub(crate) fn decode(data: &[u8]) -> Option<Animation> {
     let mut child = spawn_ffmpeg()?;
@@ -32,7 +64,7 @@ pub(crate) fn decode(data: &[u8]) -> Option<Animation> {
 }
 
 fn spawn_ffmpeg() -> Option<Child> {
-    Command::new("ffmpeg")
+    Command::new(ffmpeg_bin())
         .args(["-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0"])
         .args([
             "-frames:v",
@@ -60,5 +92,19 @@ fn wait_or_kill(child: &mut Child) {
             return;
         }
         thread::sleep(dimaster_limits::DECODER_POLL_MS.millis());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ffmpeg_bin_defaults_updates_and_resets() {
+        assert_eq!(ffmpeg_bin(), "ffmpeg");
+        set_ffmpeg_bin("/custom/ffmpeg");
+        assert_eq!(ffmpeg_bin(), "/custom/ffmpeg");
+        set_ffmpeg_bin("   ");
+        assert_eq!(ffmpeg_bin(), "ffmpeg");
     }
 }

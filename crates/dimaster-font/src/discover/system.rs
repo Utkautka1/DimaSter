@@ -52,6 +52,10 @@ pub struct FontSystem {
     line_height: f32,
     pub(crate) ligatures: bool,
     pub(crate) features: Vec<rustybuzz::Feature>,
+    // коэффициент масштабирования векторных цветных глифов COLR
+    colr_scale: f32,
+    // подстрока в postScript-имени для поиска цветного эмодзи-шрифта
+    pub(crate) emoji_match: String,
     metrics: Metrics,
     // None — для символа нет шрифта; кэшируем, чтобы не сканировать повторно
     pub(crate) fallbacks: HashMap<(char, bool), Option<ID>>,
@@ -108,6 +112,8 @@ impl FontSystem {
             line_height: 1.0,
             ligatures: true,
             features: Vec::new(),
+            colr_scale: 0.92,
+            emoji_match: "Emoji".to_owned(),
             metrics,
             fallbacks,
             shaped,
@@ -159,6 +165,29 @@ impl FontSystem {
         self.clear_shaped();
     }
 
+    /// Коэффициент масштабирования векторных цветных глифов COLR (`0.5..=1.5`).
+    pub fn set_colr_scale(&mut self, scale: f32) {
+        let next = if scale.is_finite() {
+            scale.clamp(0.5, 1.5)
+        } else {
+            0.92
+        };
+        if (next - self.colr_scale).abs() > f32::EPSILON {
+            self.colr_scale = next;
+            self.clear_glyphs();
+        }
+    }
+
+    /// Подстрока в `postScript`-имени шрифта для выбора цветного эмодзи-шрифта.
+    pub fn set_emoji_match(&mut self, pattern: &str) {
+        let next = if pattern.is_empty() { "Emoji" } else { pattern };
+        if self.emoji_match != next {
+            self.emoji_match = next.to_owned();
+            self.fallbacks.clear();
+            self.clear_shaped();
+        }
+    }
+
     /// Освобождает кэш растров (вызывается при сбросе GPU/CPU-атласа).
     pub fn clear_glyphs(&mut self) {
         self.glyphs.clear();
@@ -202,7 +231,8 @@ impl FontSystem {
         self.db.with_face_data(id.face, |data, index| {
             let face = Face::parse(data, index).ok()?;
             let glyph = ttf_parser::GlyphId(id.glyph);
-            if let Some(bitmap) = color::render(&face, glyph, cells, self.metrics) {
+            if let Some(bitmap) = color::render(&face, glyph, cells, self.metrics, self.colr_scale)
+            {
                 return Some(bitmap);
             }
             let scale = self.size / f32::from(face.units_per_em().max(1));

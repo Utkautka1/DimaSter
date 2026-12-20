@@ -136,3 +136,19 @@ return {
   ```
 - Если пользовательский Lua-рендерер (`renderer = "lua:<имя>"`) завершился с ошибкой, DimaSter автоматически откатывается на встроенный CPU-рендерер.
 - Вручную сбросить рендерер на стандартный CPU можно через палитру команд (`Super+Shift+P` → **«Стандартный CPU-рендерер — сбросить Lua-настройки»**).
+
+## Низкоуровневые параметры крейтов (с 2.2.0)
+
+| Крейт | Параметр / API | По умолчанию | Назначение |
+|---|---|---|---|
+| `dimaster-render` | `Appearance.translucent_alpha` | `0.35` | Прозрачность полупрозрачных прямоугольников (`TRANSLUCENT`) в CPU-рендерере |
+| `dimaster-font` | `FontSystem::set_colr_scale(f32)` | `0.92` | Масштаб векторных COLR-эмодзи (`0.5..=1.5`) |
+| `dimaster-font` | `FontSystem::set_emoji_match(&str)` | `"Emoji"` | Шаблон поиска эмодзи-шрифта |
+| `dimaster-image` | `set_ffmpeg_bin(&str)` / `ffmpeg_bin()` | `"ffmpeg"` | Путь к бинарнику `ffmpeg` для внешних форматов |
+| `dimaster-grid` | `Terminal::set_tab_width(usize)` | `8` | Ширина позиции табуляции (`1..=32`) |
+| `dimaster-grid` | `Terminal::set_word_chars(&str)` | `"_-./~:@%+#?=&"` | Символы, входящие в слово при выделении |
+| `dimaster-grid` | `Terminal::set_notification_title(&str)` | `"DimaSter"` | Заголовок системных уведомлений OSC 9 |
+| `dimaster-data` | `Options.default_table_name` | `"data"` | Имя таблицы по умолчанию, если у файла нет расширения/имени |
+| `dimaster-data` | `Options.default_log_column` | `"line"` | Имя колонки для лог-файлов (`Format::Log`) |
+| `dimaster-data` | `Limits.size_multiplier` | `4` | Множитель лимита размера загружаемого файла (`>= 1`) |
+| `dimaster-i18n` | `set_fallback_language(&str)` | `"ru"` | Язык по умолчанию при пустой локали или `C`/`POSIX` |

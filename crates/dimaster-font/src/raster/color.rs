@@ -11,6 +11,7 @@ pub(crate) fn render(
     glyph: ttf_parser::GlyphId,
     cells: u32,
     metrics: Metrics,
+    colr_scale: f32,
 ) -> Option<Bitmap> {
     if let Some(raster) = face.glyph_raster_image(glyph, u16::MAX)
         && raster.format == RasterImageFormat::PNG
@@ -18,7 +19,7 @@ pub(crate) fn render(
     {
         return Some(fit(&image, cells * metrics.cell_width, metrics));
     }
-    crate::colr::render(face, glyph, cells, metrics)
+    crate::colr::render(face, glyph, cells, metrics, colr_scale)
 }
 
 // вписывает картинку в прямоугольник ячеек с сохранением пропорций и центрирует

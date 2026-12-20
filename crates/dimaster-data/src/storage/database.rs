@@ -91,19 +91,20 @@ impl Database {
 
     /// Читает файл и возвращает имена добавленных таблиц.
     pub fn load(&mut self, path: &Path, options: &Options) -> Result<Vec<String>, DataError> {
+        let fallback = options.default_table_name.as_str();
         // база LevelDB — это папка, расширение тут ни при чём
         if is_leveldb(path) {
             let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned());
             let table = leveldb::read(path)?;
-            return Ok(vec![self.add(stem.as_deref().unwrap_or("data"), &table)?]);
+            return Ok(vec![self.add(stem.as_deref().unwrap_or(fallback), &table)?]);
         }
         let format = options.format.or_else(|| Format::of(path));
         let stem = path
             .file_stem()
-            .map_or_else(|| "data".into(), |s| s.to_string_lossy());
+            .map_or_else(|| fallback.into(), |s| s.to_string_lossy());
         let cap = self.limits.bytes as u64;
-        if format != Some(Format::Sqlite) && std::fs::metadata(path)?.len() > cap.saturating_mul(4)
-        {
+        let max_bytes = cap.saturating_mul(self.limits.size_multiplier.max(1));
+        if format != Some(Format::Sqlite) && std::fs::metadata(path)?.len() > max_bytes {
             return Err(DataError::TooLarge);
         }
         match format.ok_or(DataError::UnknownFormat)? {

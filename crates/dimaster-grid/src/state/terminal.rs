@@ -35,6 +35,15 @@ impl Size {
 /// Строки истории по умолчанию.
 const HISTORY_LIMIT: usize = 10_000;
 
+/// Шаг стандартных позиций табуляции по умолчанию.
+const DEFAULT_TAB_WIDTH: usize = 8;
+
+/// Дополнительные символы, считающиеся частью слова при выделении по умолчанию.
+pub(crate) const DEFAULT_WORD_CHARS: &str = "_-./~:@%+#?=&";
+
+/// Заголовок уведомлений ConEmu (OSC 9) по умолчанию.
+const DEFAULT_NOTIFICATION_TITLE: &str = "DimaSter";
+
 /// Терминал: байты программы на входе, состояние экрана на выходе.
 #[derive(Debug)]
 pub struct Terminal {
@@ -54,6 +63,12 @@ pub(crate) struct State {
     pub(crate) saved: [Cursor; 2],
     pub(crate) modes: Modes,
     pub(crate) tabs: Vec<bool>,
+    // шаг стандартных позиций табуляции (1..=32)
+    pub(crate) tab_width: usize,
+    // дополнительные символы, входящие в слово при выделении
+    pub(crate) word_chars: String,
+    // заголовок по умолчанию для уведомлений ConEmu (OSC 9)
+    pub(crate) notification_title: String,
     pub(crate) title: String,
     pub(crate) cwd: Option<String>,
     pub(crate) reply: Vec<u8>,
@@ -213,6 +228,23 @@ impl Terminal {
         self.state.modes.cursor_shape = shape;
     }
 
+    /// Задаёт шаг стандартных позиций табуляции (`1..=32`) и перестраивает их.
+    pub fn set_tab_width(&mut self, width: usize) {
+        let width = width.clamp(1, 32);
+        self.state.tab_width = width;
+        self.state.tabs = default_tabs(self.state.screen.cols(), width);
+    }
+
+    /// Задаёт дополнительные символы, входящие в слово при выделении.
+    pub fn set_word_chars(&mut self, chars: &str) {
+        self.state.word_chars = chars.to_owned();
+    }
+
+    /// Задаёт заголовок по умолчанию для уведомлений ConEmu (OSC 9).
+    pub fn set_notification_title(&mut self, title: &str) {
+        self.state.notification_title = title.to_owned();
+    }
+
     /// Ограничивает историю основного экрана; лишние старые строки удаляются.
     pub fn set_history_limit(&mut self, lines: usize) {
         let state = &mut self.state;
@@ -362,8 +394,9 @@ fn place(cursor: &mut Cursor, position: Position, size: Size) {
     cursor.pending_wrap = position.col >= size.cols;
 }
 
-fn default_tabs(cols: usize) -> Vec<bool> {
-    (0..cols).map(|c| c % 8 == 0).collect()
+pub(crate) fn default_tabs(cols: usize, tab_width: usize) -> Vec<bool> {
+    let step = tab_width.clamp(1, 32);
+    (0..cols).map(|c| c % step == 0).collect()
 }
 
 impl State {
@@ -377,7 +410,10 @@ impl State {
             cursor: Cursor::default(),
             saved: [Cursor::default(); 2],
             modes: Modes::default(),
-            tabs: default_tabs(size.cols),
+            tabs: default_tabs(size.cols, DEFAULT_TAB_WIDTH),
+            tab_width: DEFAULT_TAB_WIDTH,
+            word_chars: DEFAULT_WORD_CHARS.to_owned(),
+            notification_title: DEFAULT_NOTIFICATION_TITLE.to_owned(),
             title: String::new(),
             cwd: None,
             reply: Vec::new(),
@@ -405,7 +441,7 @@ impl State {
 
     // переразбивается только основной экран, даже если он сейчас спрятан
     fn resize(&mut self, size: Size) {
-        self.tabs = default_tabs(size.cols);
+        self.tabs = default_tabs(size.cols, self.tab_width);
         if self.alternate {
             self.other_resize(size);
         } else {
@@ -561,5 +597,68 @@ impl State {
             col = col.saturating_sub(1);
         }
         row.push_extra(col, mark);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Point, Selection, SelectionKind};
+
+    #[test]
+    fn tab_width_defaults_clamps_and_survives_resize_and_reset() {
+        let mut term = Terminal::new(Size { rows: 2, cols: 40 });
+        term.advance(b"\tx");
+        assert_eq!(term.cursor().col, 9);
+        term.set_tab_width(4);
+        term.advance(b"\r\ty");
+        assert_eq!(term.cursor().col, 5);
+        term.set_tab_width(0);
+        term.advance(b"\r\t");
+        assert_eq!(term.cursor().col, 1);
+        term.set_tab_width(100);
+        term.advance(b"\r\t");
+        assert_eq!(term.cursor().col, 32);
+        term.resize(Size { rows: 2, cols: 40 });
+        term.advance(b"\x1bc\t");
+        assert_eq!(term.cursor().col, 32);
+    }
+
+    #[test]
+    fn word_chars_controls_word_selection_and_survives_reset() {
+        let mut term = Terminal::new(Size { rows: 2, cols: 20 });
+        term.advance(b"foo_bar a!b");
+        let sel = |col| Selection {
+            kind: SelectionKind::Word,
+            anchor: Point { line: 0, col },
+            head: Point { line: 0, col },
+        };
+        assert_eq!(term.selected_text(sel(1)), "foo_bar");
+        term.set_word_chars("!");
+        term.advance(b"\x1bcfoo_bar a!b");
+        assert_eq!(term.selected_text(sel(1)), "foo");
+        assert_eq!(term.selected_text(sel(9)), "a!b");
+    }
+
+    #[test]
+    fn notification_title_defaults_and_survives_reset() {
+        let mut term = Terminal::new(Size { rows: 2, cols: 20 });
+        term.advance(b"\x1b]9;hi\x07\x1b]9;2;msg\x07");
+        assert_eq!(
+            term.take_notifications(),
+            vec![
+                ("DimaSter".to_owned(), "hi".to_owned()),
+                ("DimaSter".to_owned(), "msg".to_owned()),
+            ]
+        );
+        term.set_notification_title("MyTerm");
+        term.advance(b"\x1bc\x1b]9;hi\x07\x1b]9;2;msg\x07");
+        assert_eq!(
+            term.take_notifications(),
+            vec![
+                ("MyTerm".to_owned(), "hi".to_owned()),
+                ("MyTerm".to_owned(), "msg".to_owned()),
+            ]
+        );
     }
 }

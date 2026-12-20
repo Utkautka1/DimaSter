@@ -11,7 +11,24 @@ use std::sync::RwLock;
 // строки вида «русский<TAB>english»
 const ENGLISH: &str = include_str!("en.tsv");
 
+const DEFAULT_FALLBACK: &str = "ru";
+
 static TABLE: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
+static FALLBACK: RwLock<Option<String>> = RwLock::new(None);
+
+/// Задаёт резервный язык, когда локаль не определена (по умолчанию `"ru"`).
+pub fn set_fallback_language(code: &str) {
+    let next = (!code.is_empty()).then(|| code.to_owned());
+    *FALLBACK.write().unwrap_or_else(|e| e.into_inner()) = next;
+}
+
+fn fallback_language() -> String {
+    FALLBACK
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_else(|| DEFAULT_FALLBACK.to_owned())
+}
 
 /// Пары «оригинал — перевод» встроенного английского.
 pub fn english() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -32,8 +49,8 @@ pub fn resolve(setting: &str, variable: impl Fn(&str) -> Option<String>) -> Stri
         .take_while(char::is_ascii_alphabetic)
         .collect();
     match code.as_str() {
-        // без локали остаётся язык оригинала
-        "" | "C" | "POSIX" => "ru".to_owned(),
+        // без локали остаётся резервный язык (по умолчанию язык оригинала)
+        "" | "C" | "POSIX" => fallback_language(),
         _ => code,
     }
 }
@@ -103,6 +120,11 @@ mod tests {
         assert_eq!(resolve("auto", locale("de_DE.UTF-8")), "de");
         assert_eq!(resolve("auto", locale("C")), "ru");
         assert_eq!(resolve("en", locale("ru_RU.UTF-8")), "en");
+        set_fallback_language("en");
+        assert_eq!(resolve("auto", |_| None), "en");
+        assert_eq!(resolve("auto", locale("C")), "en");
+        set_fallback_language("");
+        assert_eq!(resolve("auto", |_| None), "ru");
     }
 
     #[test]

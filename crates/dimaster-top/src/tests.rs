@@ -110,14 +110,16 @@ fn arrows_and_letters_move_both_ways() {
 
 #[test]
 fn monitor_lua_defaults_and_overrides_work() {
-    let mut config = Monitor::default();
-    config.reverse = true;
-    config.own_only = true;
+    let mut config = Monitor {
+        reverse: true,
+        own_only: true,
+        interval_steps: vec![400, 900],
+        interval_ms: 400,
+        ..Monitor::default()
+    };
     if let Some(entry) = config.sizes.iter_mut().find(|s| s.0 == "page_step") {
         entry.1 = 2;
     }
-    config.interval_steps = vec![400, 900];
-    config.interval_ms = 400;
     if let Some(entry) = config.labels.iter_mut().find(|l| l.0 == "hint") {
         entry.1 = "custom-hint".to_owned();
     }

@@ -50,8 +50,9 @@ pub(crate) fn is_emoji(ch: char) -> bool {
 }
 
 /// Цветной эмодзи-шрифт, в котором есть символ.
-pub(crate) fn emoji_face(db: &Database, ch: char) -> Option<ID> {
-    let emoji = db.faces().filter(|f| f.post_script_name.contains("Emoji"));
+pub(crate) fn emoji_face(db: &Database, ch: char, pattern: &str) -> Option<ID> {
+    let needle = if pattern.is_empty() { "Emoji" } else { pattern };
+    let emoji = db.faces().filter(|f| f.post_script_name.contains(needle));
     emoji.map(|f| f.id).find(|&id| has_char(db, id, ch))
 }
 

@@ -2,7 +2,26 @@
 
 ## Unreleased
 
-Пока нет изменений после выпуска 2.1.0.
+Пока нет изменений после выпуска 2.2.0.
+
+## 2.2.0 — 20 декабря 2026
+
+### Новые возможности
+
+- **Полный контроль над всеми 17 крейтами через Lua и отключение любой подсистемы:**
+  - Добавлены флаги `enabled` (по умолчанию `true`) для `monitor.enabled`, `tools.enabled`, `files.enabled`, `project.enabled`, `native.enabled`, `ui.enabled` и `accessibility_enabled`, а также их проверка в CLI (`dimaster/src/main.rs`).
+  - В `dimaster-prompt` (`ui/prompt.lua`) добавлен `separator`; в `dimaster-history` (`ui/history.lua`) вынесены `up_arrow`, `search_mode`, `max_inspect_rows`, `stats_top_limit`, `list_page_step`, `output_page_step`, `show_numbers`, все строки `texts` и символы рамок `box_chars`.
+  - В `dimaster-top` (`monitor.*`): `reverse`, `own_only`, `confirm_keys`, `interval_steps`, `sizes.first_interval_ms`, `sizes.page_step` и подключение `labels.hint`.
+  - В `dimaster-docker` (`docker.lua`): `log_buffer_lines`, `poll_ms`, `page_step`, `default_tab`, `confirm_keys`, `footer_hint`.
+  - В `dimaster-view` (`view.lua`): `page_step`, `preview_width`, `record_json`, `record_hint`, `plot_hint`, `live_search`, `search_case_sensitive`.
+  - В низкоуровневых крейтах вынесены дефолты: `Appearance.translucent_alpha` (`dimaster-render`), `FontSystem::set_colr_scale` / `set_emoji_match` (`dimaster-font`), `set_ffmpeg_bin` / `ffmpeg_bin` (`dimaster-image`), `Terminal::set_tab_width` / `set_word_chars` / `set_notification_title` (`dimaster-grid`), `Options.default_table_name` / `default_log_column` / `Limits.size_multiplier` (`dimaster-data`), `set_fallback_language` (`dimaster-i18n`).
+  - Создан сводный справочник [docs/lua/settings/control.md](docs/lua/settings/control.md) и обновлены `docs/lua/docker.md`, `docs/lua/view.md`, `docs/lua/settings/monitor.md`, `docs/lua/ui/prompt.md`, `docs/lua/ui/history.md`.
+
+### Документация и качество кода
+
+- Закрыты все **958** предупреждений `missing_docs` настоящими русскими `///`-комментариями во всех 17 крейтах (без `#[allow(missing_docs)]`).
+- Устранены 2 GPU clippy-предупреждения в `dimaster-render` (`pipeline.rs`, `renderer.rs`).
+- Добавлены недостающие английские переводы в `crates/dimaster-i18n/src/en.tsv`.
 
 ## 2.1.0 — 20 декабря 2026
 

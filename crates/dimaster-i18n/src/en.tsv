@@ -697,3 +697,5 @@ dimaster.spawn: нужна программа	dimaster.spawn: expected program n
 больше — плагины могут держать больше одновременных фоновых процессов	bigger: plugins can keep more concurrent background processes
 ещё раз — пара, пауза — одиночное	tap again for pair, wait for single
 
+команда выключена в Lua-конфиге	command is disabled in Lua config
+{question}  {keys} — да, любая другая — нет	{question}  {keys} — yes, any other key — no

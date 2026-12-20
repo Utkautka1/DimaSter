@@ -76,8 +76,8 @@ impl Span {
 }
 
 // символы, из которых состоят слова, пути и адреса
-fn is_word(ch: char) -> bool {
-    ch.is_alphanumeric() || "_-./~:@%+#?=&".contains(ch)
+fn is_word(ch: char, word_chars: &str) -> bool {
+    ch.is_alphanumeric() || word_chars.contains(ch)
 }
 
 impl Terminal {
@@ -151,15 +151,16 @@ impl Terminal {
         let Some(row) = self.line(from.line) else {
             return from.col;
         };
+        let word_chars = self.state.word_chars.as_str();
         let mut col = from.col;
-        if !is_word_cell(&row.cells, col) {
+        if !is_word_cell(&row.cells, col, word_chars) {
             return col;
         }
         while let Some(next) = if forward {
             col.checked_add(1)
         } else {
             col.checked_sub(1)
-        } && is_word_cell(&row.cells, next)
+        } && is_word_cell(&row.cells, next, word_chars)
         {
             col = next;
         }
@@ -190,7 +191,7 @@ impl Terminal {
     }
 }
 
-fn is_word_cell(cells: &[Cell], col: usize) -> bool {
+fn is_word_cell(cells: &[Cell], col: usize, word_chars: &str) -> bool {
     let Some(cell) = cells.get(col) else {
         return false;
     };
@@ -198,7 +199,7 @@ fn is_word_cell(cells: &[Cell], col: usize) -> bool {
         return col
             .checked_sub(1)
             .and_then(|c| cells.get(c))
-            .is_some_and(|c| is_word(c.ch));
+            .is_some_and(|c| is_word(c.ch, word_chars));
     }
-    is_word(cell.ch)
+    is_word(cell.ch, word_chars)
 }

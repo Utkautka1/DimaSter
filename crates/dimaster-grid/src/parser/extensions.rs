@@ -69,10 +69,16 @@ impl State {
         match code.parse::<u8>() {
             Ok(4) if self.policy.progress => self.progress = progress(rest),
             Ok(9) => self.cwd = Some(clean(rest.trim_matches('"'))),
-            Ok(2) => self.notify("DimaSter", rest),
+            Ok(2) => {
+                let title = self.notification_title.clone();
+                self.notify(&title, rest);
+            }
             // паузы, заголовки вкладок и прочее из Windows не исполняются
             Ok(1..=12) if !rest.is_empty() => {}
-            _ => self.notify("DimaSter", body),
+            _ => {
+                let title = self.notification_title.clone();
+                self.notify(&title, body);
+            }
         }
     }
 }

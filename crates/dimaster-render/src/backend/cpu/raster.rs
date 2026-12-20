@@ -167,16 +167,28 @@ impl Canvas<'_> {
         antialiasing: bool,
         color_glyphs: bool,
     ) {
+        self.quad_styled_alpha(quad, atlas, antialiasing, color_glyphs, 0.35);
+    }
+
+    /// Заливка, отрезок или глиф из атласа с заданной альфой для `TRANSLUCENT`.
+    pub fn quad_styled_alpha(
+        &mut self,
+        quad: &Quad,
+        atlas: Texture<'_>,
+        antialiasing: bool,
+        color_glyphs: bool,
+        translucent_alpha: f32,
+    ) {
         if quad.uv[0] < 0.0 {
-            self.solid(quad);
+            self.solid(quad, translucent_alpha.clamp(0.0, 1.0));
         } else {
             self.glyph_styled(quad, atlas, antialiasing, color_glyphs);
         }
     }
 
-    fn solid(&mut self, quad: &Quad) {
+    fn solid(&mut self, quad: &Quad, translucent_alpha: f32) {
         let base = if quad.color & TRANSLUCENT != 0 {
-            0.35
+            translucent_alpha
         } else {
             1.0
         };
@@ -308,5 +320,20 @@ mod tests {
         assert_eq!(background, 0x8080_4000);
         assert_eq!(blend(background, 0x00ff_ffff, 1.0), 0xffff_ffff);
         assert_eq!(blend(background, 0, 0.0), background);
+    }
+
+    #[test]
+    fn translucent_quad_uses_custom_alpha() {
+        let mut pixels = vec![0xff00_0000; 1];
+        let mut canvas = Canvas {
+            pixels: &mut pixels,
+            width: 1,
+            height: 1,
+            clip: 0..1,
+        };
+        let mut quad = Quad::solid([0.0, 0.0], [1.0, 1.0], 0x00ff_ffff | TRANSLUCENT);
+        quad.uv = [-1.0, 0.0];
+        canvas.quad_styled_alpha(&quad, EMPTY, true, true, 0.5);
+        assert_eq!(pixels[0], 0xff80_8080);
     }
 }

@@ -107,8 +107,11 @@ impl FontSystem {
             self.fallbacks.clear();
         }
         let db = &self.db;
+        let emoji_match = &self.emoji_match;
         let found = self.fallbacks.entry((ch, emoji)).or_insert_with(|| {
-            let color = emoji.then(|| discover::emoji_face(db, ch)).flatten();
+            let color = emoji
+                .then(|| discover::emoji_face(db, ch, emoji_match))
+                .flatten();
             color.or_else(|| discover::fallback_face(db, ch))
         });
         found.unwrap_or(primary)
