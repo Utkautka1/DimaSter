@@ -126,6 +126,8 @@ pub struct Config {
     pub session_history: usize,
     /// Разрешить `dimaster ctl` управлять окнами.
     pub remote_control: bool,
+    /// Включена ли поддержка доступности (accessibility / screen reader).
+    pub accessibility_enabled: bool,
     /// Множитель высоты строки (1.0 — как задано шрифтом).
     pub line_height: f32,
     /// Включить отображение лигатур.
@@ -218,6 +220,7 @@ impl Default for Config {
             restore_session: false,
             session_history: 2000,
             remote_control: true,
+            accessibility_enabled: true,
             line_height: 1.0,
             ligatures: true,
             font_features: Vec::new(),

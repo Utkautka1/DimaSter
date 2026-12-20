@@ -10,6 +10,8 @@ pub type Named<T> = Vec<(String, T)>;
 /// Настройки монитора процессов `dimaster top`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Monitor {
+    /// Включён ли монитор процессов `dimaster top`.
+    pub enabled: bool,
     /// Имя команды shell; пустое — не заводить.
     pub command: String,
     /// Интервал обновления данных в миллисекундах.
@@ -116,6 +118,7 @@ fn colors() -> Named<String> {
 impl Default for Monitor {
     fn default() -> Self {
         Self {
+            enabled: true,
             command: "mon".to_owned(),
             interval_ms: 1500,
             panels: words("cpu memory system network disks"),
@@ -293,6 +296,7 @@ impl Monitor {
 }
 
 pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
+    flag(found, "enabled", &mut monitor.enabled)?;
     command(found, &mut monitor.command)?;
     flag(found, "interval_ms", &mut monitor.interval_ms)?;
     // слишком частый опрос сам занял бы процессор

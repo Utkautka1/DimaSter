@@ -8,6 +8,8 @@ use crate::{Chord, ConfigError};
 /// Поиск по истории, сокращения, алиасы и меню дополнения.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Native {
+    /// Включены ли встроенные удобства shell (`native`).
+    pub enabled: bool,
     /// Стрелки листают команды, начинающиеся с набранного.
     pub history_search: bool,
     /// Искать и в истории самого shell, не только DimaSter.
@@ -43,6 +45,7 @@ impl Default for Native {
         let commands = "cd ls ll cat bat less more head tail vim nvim nano micro code cp mv rm \
                         mkdir rmdir touch source open du stat file chmod chown";
         Self {
+            enabled: true,
             history_search: true,
             shell_history: true,
             history_back: chords(&["up"]),
@@ -116,6 +119,7 @@ fn lists(table: &Table, target: &mut Vec<(String, Vec<String>)>) -> mlua::Result
 }
 
 fn switches(table: &Table, native: &mut Native) -> mlua::Result<()> {
+    set(table, "enabled", &mut native.enabled)?;
     set(table, "history_search", &mut native.history_search)?;
     set(table, "shell_history", &mut native.shell_history)?;
     set(table, "complete", &mut native.complete)?;

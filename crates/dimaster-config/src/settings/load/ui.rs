@@ -300,6 +300,7 @@ fn texts(table: &Table, ui: &mut Ui) -> Done {
 }
 
 pub(crate) fn apply(table: &Table, ui: &mut Ui) -> Done {
+    set(table, "enabled", &mut ui.enabled)?;
     section(table, "panel", |t| look(t, &mut ui.panel))?;
     section(table, "title", |t| title(t, ui))?;
     section(table, "palette", |t| palette(t, ui))?;

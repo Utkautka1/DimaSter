@@ -10,6 +10,8 @@ pub type Pairs = Vec<(String, String)>;
 /// Настройки файловых CLI-утилит из таблицы `files`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Files {
+    /// Включены ли файловые CLI-утилиты (`files`).
+    pub enabled: bool,
     /// Имя команды списка файлов; пустое — не заводить.
     pub list: String,
     /// Имя команды просмотра файла; пустое — не заводить.
@@ -133,6 +135,7 @@ fn owned(words: &[&str]) -> Vec<String> {
 impl Default for Files {
     fn default() -> Self {
         Self {
+            enabled: true,
             list: "l".to_owned(),
             show: "show".to_owned(),
             changes: "changes".to_owned(),
@@ -235,6 +238,9 @@ fn appearance(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
 }
 
 pub(crate) fn apply(found: &Table, files: &mut Files) -> Result<(), ConfigError> {
+    if let Some(enabled) = found.get::<Option<bool>>("enabled")? {
+        files.enabled = enabled;
+    }
     command(found, "list", &mut files.list)?;
     command(found, "show", &mut files.show)?;
     command(found, "changes", &mut files.changes)?;

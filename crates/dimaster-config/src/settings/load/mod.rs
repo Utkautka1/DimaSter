@@ -477,6 +477,7 @@ fn apply_sections(
     apply_env(table, config)?;
     apply_interface(table, config)?;
     flag(table, "remote_control", &mut config.remote_control)?;
+    apply_accessibility(table, config)?;
     if let Some(session) = table.get::<Option<Table>>("session")? {
         flag(&session, "restore", &mut config.restore_session)?;
         if let Some(lines) = session.get::<Option<usize>>("history_lines")? {
@@ -484,6 +485,15 @@ fn apply_sections(
         }
     }
     Ok(())
+}
+
+fn apply_accessibility(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
+    flag(table, "accessibility", &mut config.accessibility_enabled)?;
+    flag(
+        table,
+        "accessibility_enabled",
+        &mut config.accessibility_enabled,
+    )
 }
 
 fn ranged(

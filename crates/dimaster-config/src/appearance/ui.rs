@@ -382,6 +382,8 @@ impl Default for NoticeStyle {
 /// Вся таблица `ui`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ui {
+    /// Включены ли элементы интерфейса поверх терминала (`ui`).
+    pub enabled: bool,
     /// Общий стиль всплывающих панелей.
     pub panel: PanelStyle,
     /// Стиль собственной полосы заголовка.
@@ -409,6 +411,7 @@ pub struct Ui {
 impl Default for Ui {
     fn default() -> Self {
         Self {
+            enabled: true,
             panel: PanelStyle::default(),
             title: TitleStyle::default(),
             palette: PaletteStyle::default(),

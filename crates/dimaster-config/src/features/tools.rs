@@ -10,6 +10,8 @@ pub type Archivers = Vec<(String, Vec<String>)>;
 /// Настройки встроенных CLI-утилит из таблицы `tools`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tools {
+    /// Включены ли встроенные CLI-утилиты (`tools`).
+    pub enabled: bool,
     /// Имя команды корзины; пустое — не заводить.
     pub trash: String,
     /// Имя команды распаковки архивов; пустое — не заводить.
@@ -81,6 +83,7 @@ fn packers() -> Archivers {
 impl Default for Tools {
     fn default() -> Self {
         Self {
+            enabled: true,
             trash: "del".to_owned(),
             unpack: "unpack".to_owned(),
             pack: "pack".to_owned(),
@@ -154,6 +157,9 @@ fn text(found: &Table, key: &str, target: &mut String) -> Result<(), ConfigError
 }
 
 pub(crate) fn apply(found: &Table, tools: &mut Tools) -> Result<(), ConfigError> {
+    if let Some(enabled) = found.get::<Option<bool>>("enabled")? {
+        tools.enabled = enabled;
+    }
     listings(found, tools)?;
     text(found, "bar_full", &mut tools.bar_full)?;
     text(found, "bar_empty", &mut tools.bar_empty)?;

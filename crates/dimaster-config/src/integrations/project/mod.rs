@@ -9,6 +9,8 @@ use crate::ConfigError;
 /// Настройки обнаружения команд проекта для таблицы `project`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project {
+    /// Включено ли обнаружение команд проекта.
+    pub enabled: bool,
     /// Рецепты `justfile`.
     pub just: bool,
     /// Цели `Makefile`.
@@ -50,6 +52,7 @@ fn names(list: &[&str]) -> Vec<String> {
 impl Default for Project {
     fn default() -> Self {
         Self {
+            enabled: true,
             just: true,
             make: true,
             npm: "auto".to_owned(),
@@ -130,6 +133,7 @@ fn sources(table: &Table, project: &mut Project) -> mlua::Result<()> {
 }
 
 pub(crate) fn apply(table: &Table, project: &mut Project) -> Result<(), ConfigError> {
+    set(table, "enabled", &mut project.enabled)?;
     project.just = table.get::<Option<bool>>("just")?.unwrap_or(project.just);
     project.make = table.get::<Option<bool>>("make")?.unwrap_or(project.make);
     if let Some(npm) = table.get::<Option<String>>("npm")? {

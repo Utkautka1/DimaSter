@@ -83,8 +83,24 @@ fn is_tool(word: &str) -> bool {
     known.contains(&word)
 }
 
+fn check_tool_enabled(word: &str, config: &dimaster_config::Config) -> std::io::Result<()> {
+    let disabled = match word {
+        "unpack" | "pack" | "trash" | "disks" | "usage" | "processes" => !config.tools.enabled,
+        "list" | "changes" | "examples" | "find" | "search" | "tree" | "show" => {
+            !config.files.enabled
+        }
+        "top" | "mon" => !config.monitor.enabled,
+        _ => false,
+    };
+    if disabled {
+        return Err(std::io::Error::other(tr("команда выключена в Lua-конфиге")));
+    }
+    Ok(())
+}
+
 // помощники shell: переход по папкам, корзина и архивы
 fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::io::Result<()> {
+    check_tool_enabled(word, config)?;
     match word {
         "jump" if !rest.is_empty() => commands::jump::run(rest),
         "unpack" if !rest.is_empty() => commands::archive::unpack(&config.tools, rest),
