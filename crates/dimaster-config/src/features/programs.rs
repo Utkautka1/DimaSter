@@ -7,11 +7,17 @@ use crate::{Config, ConfigError, parse_color};
 /// Что программы могут менять управляющими последовательностями.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Programs {
+    /// Разрешить менять заголовок окна.
     pub title: bool,
+    /// Разрешить менять цвета палитры и фона.
     pub colors: bool,
+    /// Разрешить менять форму курсора.
     pub cursor_shape: bool,
+    /// Разрешить менять форму указателя мыши.
     pub pointer_shape: bool,
+    /// Разрешить индикатор прогресса (OSC 9;4).
     pub progress: bool,
+    /// Разрешить системные уведомления.
     pub notifications: bool,
     /// Разрешить программе просить Shift с мышью (XTSHIFTESCAPE).
     pub shift_mouse: bool,
@@ -36,9 +42,11 @@ impl Default for Programs {
 pub struct Bell {
     /// Рамка окна вспыхивает.
     pub flash: bool,
+    /// Цвет вспышки рамки при звонке.
     pub color: u32,
     /// Попросить внимания, если окно не в фокусе.
     pub attention: bool,
+    /// Показывать системное уведомление при звонке.
     pub notify: bool,
     /// Своя программа, например проигрыватель звука; пусто — не запускать.
     pub command: Vec<String>,

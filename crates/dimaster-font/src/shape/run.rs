@@ -20,6 +20,7 @@ pub struct GlyphId {
 /// Глиф после шейпинга.
 #[derive(Debug, Clone, Copy)]
 pub struct ShapedGlyph {
+    /// Идентификатор выбранного шрифта и глифа.
     pub id: GlyphId,
     /// Байтовое смещение символа в исходном тексте, которому принадлежит глиф.
     pub cluster: usize,

@@ -7,7 +7,9 @@ use crate::{Config, ConfigError};
 /// Команда из списка сниппетов.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Snippet {
+    /// Отображаемое имя сниппета.
     pub name: String,
+    /// Шаблон команды с полями `{{имя}}`.
     pub command: String,
 }
 

@@ -28,16 +28,19 @@ enum Source {
 /// Колонки и строки результата.
 #[derive(Debug)]
 pub struct Rows {
+    /// Имена колонок результата в порядке выборки.
     pub columns: Vec<String>,
     len: usize,
     source: Source,
 }
 
 impl Rows {
+    /// Число строк в результате.
     pub fn len(&self) -> usize {
         self.len
     }
 
+    /// `true`, если результат не содержит ни одной строки.
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }

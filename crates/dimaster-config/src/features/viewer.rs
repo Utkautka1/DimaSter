@@ -16,7 +16,9 @@ use crate::{ConfigError, config_dir, parse_color};
 /// Цвет: номер палитры терминала или точный 0xRRGGBB.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewColor {
+    /// Номер цвета из палитры терминала (0..=255).
     Index(u8),
+    /// Точный цвет в формате `0xRRGGBB`.
     Rgb(u32),
 }
 
@@ -25,35 +27,53 @@ pub enum ViewColor {
 pub struct ViewColumn {
     /// Номер колонки в результате запроса.
     pub source: usize,
+    /// Заголовок колонки.
     pub title: String,
     /// Точная ширина в знакоместах; `None` — по содержимому.
     pub width: Option<usize>,
+    /// Выравнивать содержимое по правому краю.
     pub right: bool,
+    /// Цвет текста колонки; `None` — по умолчанию.
     pub color: Option<ViewColor>,
 }
 
 /// Цвета частей экрана; `None` — начертание по умолчанию.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewColors {
+    /// Цвет строки заголовков колонок.
     pub header: Option<ViewColor>,
+    /// Основной цвет текста ячеек.
     pub text: Option<ViewColor>,
+    /// Цвет фона выделенной строки.
     pub selected: Option<ViewColor>,
+    /// Цвет текста выделенной строки.
     pub selected_text: Option<ViewColor>,
+    /// Цвет строки состояния внизу.
     pub status: Option<ViewColor>,
+    /// Цвет фона чётных строк («зебра»).
     pub zebra: Option<ViewColor>,
+    /// Цвет номеров строк.
     pub numbers: Option<ViewColor>,
 }
 
+/// Общие настройки табличного просмотрщика `dimaster view`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewSettings {
+    /// Включить ли просмотрщик.
     pub enabled: bool,
+    /// Максимальная ширина одной колонки в символах.
     pub max_width: usize,
+    /// Промежуток между колонками в пробелах.
     pub gap: usize,
+    /// Подгонять ли ширину колонок под экран.
     pub fit: bool,
+    /// Показывать ли строку заголовков колонок.
     pub header: bool,
+    /// Показывать ли номера строк.
     pub row_numbers: bool,
     /// Принимать команды `dimaster view --send`.
     pub remote: bool,
+    /// Палитра цветов просмотрщика.
     pub colors: ViewColors,
     /// Клавиша и действие; `None` снимает назначение.
     pub keys: Vec<(String, Option<String>)>,
@@ -97,6 +117,7 @@ const CLICK: [&str; 18] = [
 /// Загруженный `view.lua` вместе с его функциями.
 #[derive(Default)]
 pub struct Viewer {
+    /// Прочитанные настройки отображения.
     pub settings: ViewSettings,
     script: Option<(Lua, Table, Rc<Cell<Instant>>)>,
 }

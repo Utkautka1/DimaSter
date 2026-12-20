@@ -47,9 +47,13 @@ impl RendererConfig {
 /// Параметры пикселей, альфа-смешивания и цветового формата (`settings/render_pixels.lua`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderPixelsConfig {
+    /// Режим смешивания альфа-канала.
     pub alpha_mode: String,
+    /// Формат хранения цвета пикселя.
     pub color_format: String,
+    /// Использовать предумноженную альфу.
     pub premultiplied_alpha: bool,
+    /// Общая непрозрачность рендера (0.0..=1.0).
     pub opacity: f32,
 }
 
@@ -67,9 +71,13 @@ impl Default for RenderPixelsConfig {
 /// Параметры шрифта, сглаживания и атласа глифов (`settings/render_glyphs.lua`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderGlyphsConfig {
+    /// Включить сглаживание глифов.
     pub antialiasing: bool,
+    /// Включить отображение лигатур.
     pub ligatures: bool,
+    /// Разрешить цветные глифы (эмодзи).
     pub color_glyphs: bool,
+    /// Размер стороны текстурного атласа глифов в пикселях.
     pub atlas_size: u32,
 }
 
@@ -87,7 +95,9 @@ impl Default for RenderGlyphsConfig {
 /// Параметры фильтрации и порядка слоёв изображений (`settings/render_images.lua`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderImagesConfig {
+    /// Режим фильтрации при масштабировании изображений.
     pub filtering: String,
+    /// Порядок отрисовки изображений относительно текста.
     pub layer_order: String,
 }
 
@@ -103,8 +113,11 @@ impl Default for RenderImagesConfig {
 /// Параметры повреждённых областей, прокрутки и кэша (`settings/render_damage.lua`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderDamageConfig {
+    /// Перерисовывать только изменённые области.
     pub enabled: bool,
+    /// Копировать уже отрисованные строки при прокрутке.
     pub scroll_copy: bool,
+    /// Кэшировать последний кадр между обновлениями.
     pub frame_cache: bool,
 }
 

@@ -9,15 +9,20 @@ use crate::{
 };
 use crate::{Help, Native, Tuning};
 
+/// Форма текстового курсора.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum CursorStyle {
+    /// Прямоугольный блок на всю ячейку.
     #[default]
     Block,
+    /// Нижнее подчёркивание.
     Underline,
+    /// Вертикальная черта.
     Bar,
 }
 
 impl CursorStyle {
+    /// Разбирает форму курсора из строки конфигурации.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "block" | "beam_block" => Some(Self::Block),
@@ -39,13 +44,17 @@ impl CursorStyle {
 /// Куда попадает выделенное мышью.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum CopyOnSelect {
+    /// Копировать только в буфер primary (X11/Wayland).
     #[default]
     Primary,
+    /// Копировать в основной буфер обмена.
     Clipboard,
+    /// Не копировать выделение автоматически.
     Off,
 }
 
 impl CopyOnSelect {
+    /// Разбирает режим копирования при выделении из строки.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "primary" => Some(Self::Primary),
@@ -73,7 +82,7 @@ pub struct Config {
     pub font_family: Option<String>,
     /// Семейства для жирного, курсива и жирного курсива.
     pub font_styles: [Option<String>; 3],
-    // кегль в пунктах (1 pt = 4/3 пикселя при масштабе 1)
+    /// Кегль шрифта в пунктах (1 pt = 4/3 пикселя при масштабе 1).
     pub font_size: f32,
     /// Сколько колонок держать в узком окне, уменьшая шрифт; 0 — не менять.
     pub fit_columns: u32,
@@ -81,16 +90,19 @@ pub struct Config {
     pub fit_min_size: f32,
     /// Дополнительные каталоги со шрифтами.
     pub font_dirs: Vec<PathBuf>,
+    /// Активная цветовая тема терминала.
     pub theme: Theme,
-    // отступы от краёв окна в пикселях
+    /// Горизонтальный и вертикальный отступы от краёв окна в пикселях.
     pub padding: (u32, u32),
+    /// Форма курсора.
     pub cursor: CursorStyle,
+    /// Дополнительный вид и анимация курсора.
     pub cursor_look: CursorLook,
     /// Рисовать процессором вместо видеокарты; действует после перезапуска.
     pub cpu_render: bool,
     /// Настройки рендерера из Lua (`settings/renderer.lua`, `settings/render_*.lua`).
     pub renderer: crate::RendererConfig,
-    // строк истории
+    /// Максимальное число строк в истории прокрутки.
     pub scrollback: usize,
     /// Команда вместо `$SHELL`.
     pub shell: Vec<String>,
@@ -102,24 +114,29 @@ pub struct Config {
     pub rtl: bool,
     /// Значение `TERM`.
     pub term: String,
+    /// Список привязок сочетаний клавиш.
     pub keys: Vec<Binding>,
+    /// Настройки окна, фона и шейдеров.
     pub window: WindowConfig,
+    /// Флаги визуальных эффектов.
     pub effects: Effects,
     /// Восстанавливать окна, папки и историю после перезапуска.
     pub restore_session: bool,
-    // сколько строк истории сохранять в сессии
+    /// Сколько строк истории сохранять в сессии.
     pub session_history: usize,
     /// Разрешить `dimaster ctl` управлять окнами.
     pub remote_control: bool,
-    // множитель высоты строки, 1.0 — как задано шрифтом
+    /// Множитель высоты строки (1.0 — как задано шрифтом).
     pub line_height: f32,
+    /// Включить отображение лигатур.
     pub ligatures: bool,
     /// OpenType-фичи (например `{"-calt", "ss01"}`).
     pub font_features: Vec<String>,
     /// Минимальный контраст текста и фона (1.0 — выкл., до 21.0).
     pub minimum_contrast: f32,
+    /// Куда автоматически копировать выделенный мышью текст.
     pub copy_on_select: CopyOnSelect,
-    // строк на один щелчок колеса
+    /// Количество строк прокрутки на один щелчок колеса мыши.
     pub scroll_multiplier: f32,
     /// Разрешить программам писать в буфер обмена (OSC 52).
     pub clipboard_write: bool,
@@ -129,6 +146,7 @@ pub struct Config {
     pub mouse_hide_while_typing: bool,
     /// Спрашивать подтверждение перед закрытием окна.
     pub confirm_close: bool,
+    /// Настройки умных подсказок и автоопределений.
     pub smart: Smart,
     /// Приветствие и советы при ошибке.
     pub help: Help,
@@ -136,13 +154,21 @@ pub struct Config {
     pub tuning: Tuning,
     /// Удобства shell силами терминала.
     pub native: Native,
+    /// Раскладка клавиш Vi-режима.
     pub vim: crate::Vim,
+    /// Настройки поиска команд проекта.
     pub project: crate::Project,
+    /// Настройки встроенных CLI-утилит.
     pub tools: crate::Tools,
+    /// Настройки системного монитора.
     pub monitor: crate::Monitor,
+    /// Настройки правки конфигов из палитры команд.
     pub editing: crate::Editing,
+    /// Правила защиты от опасных вставок и команд.
     pub paste_guard: crate::Guard,
+    /// Настройки открытия вывода в `dimaster view`.
     pub view_output: crate::ViewOutput,
+    /// Настройки файловых утилит (`list`, `show`, `changes`).
     pub files: crate::Files,
     /// Изменённые защитные пределы: имя и значение.
     pub limits: Vec<(String, u64)>,
@@ -150,8 +176,11 @@ pub struct Config {
     pub snippets: Vec<Snippet>,
     /// Полоса прокрутки с метками команд.
     pub scrollbar: bool,
+    /// Видимость и интервал обновления виджетов.
     pub widgets: Widgets,
+    /// Разрешения на управляющие последовательности программ.
     pub programs: Programs,
+    /// Реакция терминала на звонок (BEL).
     pub bell: Bell,
     /// Вид интерфейса поверх терминала.
     pub ui: Ui,

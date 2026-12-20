@@ -16,10 +16,13 @@ use crate::{GlyphId, ShapedGlyph, color, discover, sprite};
 /// Размеры ячейки в физических пикселях.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Metrics {
+    /// Ширина ячейки в пикселях.
     pub cell_width: u32,
+    /// Высота ячейки в пикселях.
     pub cell_height: u32,
     /// Базовая линия от верха ячейки.
     pub baseline: i32,
+    /// Толщина линий подчёркивания и зачёркивания в пикселях.
     pub line_thickness: u32,
 }
 
@@ -61,6 +64,7 @@ pub struct FontSystem {
 }
 
 impl FontSystem {
+    /// Загружает системный моноширинный шрифт по умолчанию с указанным кеглем.
     pub fn new(size: f32) -> Result<Self, FontError> {
         Self::with_settings(None, size, &[])
     }
@@ -113,6 +117,7 @@ impl FontSystem {
         }
     }
 
+    /// Возвращает текущие метрики ячейки.
     pub fn metrics(&self) -> Metrics {
         self.metrics
     }

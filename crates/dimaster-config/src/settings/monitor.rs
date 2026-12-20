@@ -7,16 +7,20 @@ use crate::ConfigError;
 /// Имя действия или оформления и его значения.
 pub type Named<T> = Vec<(String, T)>;
 
+/// Настройки монитора процессов `dimaster top`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Monitor {
     /// Имя команды shell; пустое — не заводить.
     pub command: String,
+    /// Интервал обновления данных в миллисекундах.
     pub interval_ms: u64,
     /// Панели сверху вниз.
     pub panels: Vec<String>,
+    /// Отображаемые колонки таблицы процессов.
     pub columns: Vec<String>,
     /// Колонка сортировки.
     pub sort: String,
+    /// Показывать процессы деревом по умолчанию.
     pub tree: bool,
     /// Показывать потоки.
     pub threads: bool,
@@ -26,10 +30,13 @@ pub struct Monitor {
     pub confirm: bool,
     /// Сколько ядер в одной строке; 0 — по ширине окна.
     pub cpu_columns: usize,
+    /// Символ заполненной части полосы загрузки.
     pub bar_full: String,
+    /// Символ пустой части полосы загрузки.
     pub bar_empty: String,
     /// Знак ветки дерева.
     pub branch: String,
+    /// Назначения клавиш по именам действий.
     pub keys: Named<Vec<String>>,
     /// Параметры SGR для частей экрана.
     pub colors: Named<String>,
@@ -278,6 +285,7 @@ impl Monitor {
         found.map_or(name, |l| l.1.as_str())
     }
 
+    /// Возвращает заданную ширину или порог по имени.
     pub fn size(&self, name: &str) -> usize {
         let found = self.sizes.iter().find(|s| s.0 == name);
         found.map_or(0, |s| s.1 as usize)

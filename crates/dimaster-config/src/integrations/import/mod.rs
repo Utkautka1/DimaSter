@@ -14,12 +14,16 @@ use crate::Config;
 /// Терминал, из которого можно взять настройки.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
+    /// Конфигурация терминала Ghostty.
     Ghostty,
+    /// Конфигурация терминала kitty.
     Kitty,
+    /// Конфигурация терминала Alacritty.
     Alacritty,
 }
 
 impl Source {
+    /// Возвращает человекочитаемое имя терминала-источника.
     pub fn name(self) -> &'static str {
         match self {
             Self::Ghostty => "Ghostty",

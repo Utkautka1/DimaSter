@@ -6,6 +6,7 @@ use mlua::Table;
 
 use crate::ConfigError;
 
+/// Настройки обнаружения команд проекта для таблицы `project`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project {
     /// Рецепты `justfile`.
@@ -30,10 +31,13 @@ pub struct Project {
     pub hide_missing: bool,
     /// Пока на переднем плане одна из этих программ, локальные команды не предлагаются.
     pub remote_programs: Vec<String>,
-    /// Имена файлов рецептов и целей и чем их запускать.
+    /// Имена файлов рецептов `just`.
     pub just_files: Vec<String>,
+    /// Команда запуска рецептов `just`.
     pub just_run: String,
+    /// Имена файлов целей `make`.
     pub make_files: Vec<String>,
+    /// Команда запуска целей `make`.
     pub make_run: String,
     /// Файлы крупнее не читаются.
     pub max_kb: u64,

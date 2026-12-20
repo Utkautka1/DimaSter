@@ -14,6 +14,7 @@ use crate::format::parse;
 use crate::limit::{Limits, Watchdog, row_bytes};
 use crate::{DataError, Format, Options, Table, Value, is_leveldb, leveldb};
 
+/// Изолированная база SQLite в памяти для загруженных таблиц и запросов.
 pub struct Database {
     pub(crate) connection: Connection,
     pub(crate) limits: Limits,
@@ -57,6 +58,7 @@ fn kind(table: &Table, column: usize) -> &'static str {
 }
 
 impl Database {
+    /// Создаёт новую базу в памяти с отключённым `ATTACH` и лимитами по умолчанию.
     pub fn new() -> Result<Self, DataError> {
         let connection = Connection::open_in_memory()?;
         connection.set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0)?;
@@ -69,6 +71,7 @@ impl Database {
         Ok(database)
     }
 
+    /// Обновляет ограничения времени и памяти для запросов и временных таблиц.
     pub fn set_limits(&mut self, limits: Limits) -> Result<(), DataError> {
         self.limits = limits;
         self.bound_temporary()

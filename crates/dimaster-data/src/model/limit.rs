@@ -12,6 +12,7 @@ use crate::Value;
 /// Сколько запросу можно работать и занимать.
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
+    /// Максимальное время выполнения запроса.
     pub time: Duration,
     /// Примерный объём результата в байтах.
     pub bytes: usize,

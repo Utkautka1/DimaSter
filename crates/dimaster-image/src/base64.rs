@@ -31,6 +31,7 @@ pub fn decode_base64(data: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Кодирует байты в стандартную строку Base64 с выравниванием `=`.
 pub fn encode_base64(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {

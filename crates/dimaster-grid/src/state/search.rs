@@ -13,7 +13,9 @@ use crate::{Flags, Point, Terminal};
 /// Совпадение: обе границы включительно.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Match {
+    /// Начальная позиция совпадения (включительно).
     pub start: Point,
+    /// Конечная позиция совпадения (включительно).
     pub end: Point,
 }
 

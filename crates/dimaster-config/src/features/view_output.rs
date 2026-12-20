@@ -5,8 +5,10 @@ use mlua::Table;
 
 use crate::ConfigError;
 
+/// Настройки открытия вывода команды или выделения в `dimaster view`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewOutput {
+    /// Включить ли быстрое открытие вывода в просмотрщике.
     pub enabled: bool,
     /// Больше килобайт не открывается.
     pub max_kb: u64,

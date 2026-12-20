@@ -22,6 +22,7 @@ pub(crate) enum Mode {
     Plot,
 }
 
+/// Состояние просмотрщика табличных данных.
 pub struct App {
     pub(crate) db: Database,
     pub(crate) sheets: Vec<Sheet>,

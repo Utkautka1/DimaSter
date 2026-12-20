@@ -4,17 +4,28 @@ use std::path::Path;
 
 use crate::{DataError, Table, Value, columnar, delimited, excel, fwf, json, logfmt, markup};
 
+/// Поддерживаемые форматы входных файлов.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
+    /// Значения, разделённые запятой (или пользовательским разделителем).
     Csv,
+    /// Значения, разделённые табуляцией.
     Tsv,
+    /// Массив или объект JSON.
     Json,
+    /// JSON Lines (по объекту на строку).
     Jsonl,
+    /// Колонки фиксированной ширины.
     Fwf,
+    /// Пары `ключ=значение` в формате logfmt.
     Logfmt,
+    /// HTML-таблицы.
     Html,
+    /// Таблицы Markdown.
     Markdown,
+    /// База данных SQLite.
     Sqlite,
+    /// Колоночный формат Apache Parquet.
     Parquet,
     /// Arrow IPC: файл или поток.
     Arrow,
@@ -48,6 +59,7 @@ impl Format {
         })
     }
 
+    /// Определяет формат по расширению файла.
     pub fn of(path: &Path) -> Option<Self> {
         Self::named(path.extension()?.to_str()?)
     }
@@ -56,9 +68,11 @@ impl Format {
 /// Уточнения из командной строки.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
+    /// Явно заданный формат вместо автоопределения по расширению.
     pub format: Option<Format>,
     /// Разделитель CSV; без него `,` или табуляция по формату.
     pub separator: Option<u8>,
+    /// `true`, если первая строка содержит данные, а не заголовки колонок.
     pub no_header: bool,
 }
 

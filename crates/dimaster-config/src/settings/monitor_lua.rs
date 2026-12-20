@@ -15,15 +15,25 @@ use crate::context;
 /// Сведения о процессе, передаваемые в хуки `top.lua`.
 #[derive(Debug, Clone)]
 pub struct TopProcessInfo<'a> {
+    /// Идентификатор процесса (PID).
     pub pid: i32,
+    /// Идентификатор родительского процесса (PPID).
     pub parent: i32,
+    /// Имя владельца процесса.
     pub user: &'a str,
+    /// Значение приоритета `nice`.
     pub nice: i64,
+    /// Число потоков процесса.
     pub threads: u64,
+    /// Потребление оперативной памяти (RSS) в байтах.
     pub memory: u64,
+    /// Загрузка CPU в процентах.
     pub cpu: f64,
+    /// Доля используемой памяти в процентах.
     pub mem: f64,
+    /// Однобуквенный код состояния процесса.
     pub state: char,
+    /// Командная строка запуска процесса.
     pub command: &'a str,
 }
 
@@ -48,6 +58,7 @@ impl TopLua {
         }
     }
 
+    /// Разбирает и исполняет исходный код `top.lua`.
     pub fn from_source(source: &str, directory: Option<&Path>) -> mlua::Result<Self> {
         let lua = Lua::new();
         let deadline = Rc::new(Cell::new(

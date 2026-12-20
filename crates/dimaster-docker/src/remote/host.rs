@@ -4,9 +4,12 @@ use std::process::Command;
 
 use crate::{mux, tunnel};
 
+/// Хост, на котором выполняются команды Docker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Host {
+    /// Локальный демон Docker.
     Local,
+    /// Удалённый сервер по имени из SSH-конфига.
     Ssh(String),
 }
 

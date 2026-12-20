@@ -37,6 +37,7 @@ fn question(action: &str, name: String) -> String {
     }
 }
 
+/// Состояние экрана управления Docker.
 pub struct App {
     pub(crate) config: Docker,
     hosts: Vec<Host>,

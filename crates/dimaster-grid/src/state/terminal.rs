@@ -16,7 +16,9 @@ use crate::{Finished, SmartOptions};
 /// Размер сетки в ячейках.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Size {
+    /// Количество видимых строк.
     pub rows: usize,
+    /// Количество колонок.
     pub cols: usize,
 }
 
@@ -98,6 +100,7 @@ fn copy_row_into(out: &mut crate::Row, row: &crate::Row) {
 }
 
 impl Terminal {
+    /// Создаёт терминал с сеткой указанного размера (не менее 1×2).
     pub fn new(size: Size) -> Self {
         Self {
             parser: Parser::default(),
@@ -145,31 +148,38 @@ impl Terminal {
         true
     }
 
+    /// Разбирает входные байты до первой отложенной картинки и возвращает число обработанных байт.
     pub fn advance_part(&mut self, bytes: &[u8]) -> (usize, Option<SlowImage>) {
         let used = self.parser.advance(&mut self.state, bytes);
         (used, self.state.deferred.take())
     }
 
+    /// Завершает размещение отложенной картинки после её декодирования.
     pub fn finish_image(&mut self, image: DecodedImage) {
         self.state.finish_image(image);
     }
 
+    /// Изменяет размер сетки терминала с переразбиением основного экрана.
     pub fn resize(&mut self, size: Size) {
         self.state.resize(size.clamped());
     }
 
+    /// Возвращает активный экран (основной или альтернативный).
     pub fn screen(&self) -> &Screen {
         &self.state.screen
     }
 
+    /// Возвращает текущее состояние курсора.
     pub fn cursor(&self) -> Cursor {
         self.state.cursor
     }
 
+    /// Возвращает активные переключаемые режимы терминала.
     pub fn modes(&self) -> Modes {
         self.state.modes
     }
 
+    /// Сообщает, включён ли альтернативный буфер экрана.
     pub fn is_alternate(&self) -> bool {
         self.state.alternate
     }
@@ -187,6 +197,7 @@ impl Terminal {
         self.state.keyboard.current(self.state.alternate)
     }
 
+    /// Задаёт физический размер ячейки в пикселях для графических протоколов.
     pub fn set_cell_pixels(&mut self, width: usize, height: usize) {
         self.state.cell_pixels = (width, height);
     }
@@ -196,6 +207,7 @@ impl Terminal {
         self.state.colors = colors;
     }
 
+    /// Задаёт форму курсора по умолчанию (применяется при DECSCUSR 0).
     pub fn set_default_cursor(&mut self, shape: CursorShape) {
         self.state.default_cursor = shape;
         self.state.modes.cursor_shape = shape;
@@ -249,10 +261,12 @@ impl Terminal {
         self.state.pointer.as_deref()
     }
 
+    /// Возвращает текущий прогресс долгой операции (OSC 9;4), если задан.
     pub fn progress(&self) -> Option<Progress> {
         self.state.progress
     }
 
+    /// Задаёт политику разрешений для escape-последовательностей от программ.
     pub fn set_policy(&mut self, policy: Policy) {
         self.state.policy = policy;
         if !policy.colors {
@@ -260,6 +274,7 @@ impl Terminal {
         }
     }
 
+    /// Возвращает текущие переопределения цветов, заданные программами через OSC.
     pub fn color_overrides(&self) -> &ColorOverrides {
         &self.state.overrides
     }
@@ -289,6 +304,7 @@ impl Terminal {
         self.state.commands.limits = Some((commands, lines));
     }
 
+    /// Настраивает подсказки под строкой команды.
     pub fn set_smart_options(&mut self, options: SmartOptions) {
         self.state.commands.options = options;
     }
@@ -298,6 +314,7 @@ impl Terminal {
         self.state.commands.history.iter()
     }
 
+    /// Возвращает общее число завершившихся команд за время жизни терминала.
     pub fn completed_commands(&self) -> u64 {
         self.state.commands.completed
     }
@@ -310,6 +327,7 @@ impl Terminal {
         self.state.commands.input_start
     }
 
+    /// Возвращает текущий заголовок окна, заданный программой.
     pub fn title(&self) -> &str {
         &self.state.title
     }

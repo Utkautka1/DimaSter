@@ -3,9 +3,13 @@
 /// Цвета терминала как 0xRRGGBB.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
+    /// Основной цвет текста.
     pub foreground: u32,
+    /// Основной цвет фона.
     pub background: u32,
+    /// Цвет курсора.
     pub cursor: u32,
+    /// Цвет фона выделения.
     pub selection: u32,
     /// Цвет выделенного текста; `None` — не менять.
     pub selection_text: Option<u32>,
@@ -49,6 +53,7 @@ pub(crate) fn builtin_source(name: &str) -> Option<&'static str> {
         .map(|(_, source)| *source)
 }
 
+/// Возвращает имена встроенных цветовых тем.
 pub fn builtin_names() -> impl Iterator<Item = &'static str> {
     BUILTIN.iter().map(|(name, _)| *name)
 }

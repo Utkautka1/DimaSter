@@ -17,8 +17,11 @@ const SNAPSHOT_LINES: usize = 200;
 /// Подсказки под командой; пустая строка отключает. По умолчанию выключено всё.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct SmartOptions {
+    /// Подсказка для успешно завершившейся команды без вывода.
     pub ok: String,
+    /// Подсказка для команды поиска, не нашедшей совпадений.
     pub empty: String,
+    /// Показывать подсказку с расшифровкой при ненулевом коде возврата.
     pub errors: bool,
     /// Программы поиска: «пусто» для них значит «ничего не найдено».
     pub search_tools: Vec<String>,
@@ -29,8 +32,11 @@ pub struct SmartOptions {
 /// Завершившаяся команда.
 #[derive(Debug, Clone)]
 pub struct Finished {
+    /// Текст выполненной команды.
     pub command: String,
+    /// Код возврата процесса.
     pub exit: i32,
+    /// Длительность выполнения команды.
     pub duration: Duration,
     /// Последние строки вывода.
     pub output: Vec<String>,

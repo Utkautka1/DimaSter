@@ -5,6 +5,7 @@ use crate::Params;
 /// Разобранная управляющая последовательность CSI, ESC или DCS.
 #[derive(Debug)]
 pub struct Sequence<'a> {
+    /// Числовые параметры последовательности.
     pub params: &'a Params,
     /// Приватные префиксы (`?`, `>`, `=`) и промежуточные байты по порядку.
     pub intermediates: &'a [u8],
@@ -18,6 +19,7 @@ pub trait Perform {
     fn paused(&self) -> bool {
         false
     }
+    /// Обычный печатный символ.
     fn print(&mut self, _ch: char) {}
     /// Серия печатных ASCII-символов подряд — основной поток вывода,
     /// получатель может записать её целиком.
@@ -26,10 +28,14 @@ pub trait Perform {
     }
     /// Управляющий байт C0 (`\n`, `\r`, BEL и т.п.).
     fn execute(&mut self, _byte: u8) {}
+    /// Escape-последовательность (ESC).
     fn esc(&mut self, _seq: Sequence<'_>) {}
+    /// Управляющая последовательность CSI.
     fn csi(&mut self, _seq: Sequence<'_>) {}
     /// Содержимое OSC без обрамления; разбиение по `;` — дело получателя.
     fn osc(&mut self, _data: &[u8]) {}
+    /// Строка управления устройством (DCS) вместе с её телом.
     fn dcs(&mut self, _seq: Sequence<'_>, _data: &[u8]) {}
+    /// Команда прикладного уровня (APC).
     fn apc(&mut self, _data: &[u8]) {}
 }

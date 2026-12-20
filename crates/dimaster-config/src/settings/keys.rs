@@ -3,9 +3,13 @@
 /// Модификаторы сочетания.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Mods {
+    /// Зажата ли клавиша `Ctrl`.
     pub ctrl: bool,
+    /// Зажата ли клавиша `Shift`.
     pub shift: bool,
+    /// Зажата ли клавиша `Alt`.
     pub alt: bool,
+    /// Зажата ли клавиша `Super` / `Logo`.
     pub logo: bool,
 }
 
@@ -29,26 +33,47 @@ impl Mods {
 /// Действие, которое выполняет сам терминал.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
+    /// Скопировать выделение в буфер обмена.
     Copy,
+    /// Вставить из буфера обмена.
     Paste,
+    /// Вставить из буфера primary.
     PastePrimary,
+    /// Прокрутить историю на страницу вверх.
     ScrollPageUp,
+    /// Прокрутить историю на страницу вниз.
     ScrollPageDown,
+    /// Прокрутить к самому началу истории.
     ScrollTop,
+    /// Прокрутить к текущей нижней строке.
     ScrollBottom,
+    /// Увеличить размер шрифта.
     FontIncrease,
+    /// Уменьшить размер шрифта.
     FontDecrease,
+    /// Сбросить размер шрифта к значению из конфига.
     FontReset,
+    /// Перечитать конфигурацию.
     ReloadConfig,
+    /// Открыть поиск по экрану и истории.
     Search,
+    /// Переключить режим выделения Vi.
     ViMode,
+    /// Открыть палитру команд.
     CommandPalette,
+    /// Сбросить рендерер на стандартный CPU-режим.
     ResetDefaultCpuRenderer,
+    /// Переключиться на GPU-рендерер.
     SelectGpuRenderer,
+    /// Переключить полноэкранный режим.
     ToggleFullscreen,
+    /// Открыть режим меток для ссылок.
     HintMode,
+    /// Открыть панель истории команд.
     CommandHistory,
+    /// Открыть выбор файла.
     PickFile,
+    /// Открыть переход к частой папке.
     JumpDir,
     /// Команды проекта в текущей папке.
     ProjectCommands,
@@ -74,14 +99,21 @@ pub enum Action {
     RebindKeys,
     /// Витрина цветовых скинов.
     Skins,
+    /// Повторить последнюю команду с `sudo`.
     SudoFix,
+    /// Переключить режим презентации.
     Presentation,
+    /// Открыть миникарту экрана и истории.
     Minimap,
+    /// Показать или скрыть монитор ресурсов.
     ToggleMonitor,
+    /// Показать или скрыть строку статуса.
     ToggleStatusBar,
+    /// Открыть новое окно терминала.
     NewWindow,
     /// Прокрутить к предыдущему приглашению shell (нужны метки OSC 133).
     PromptPrevious,
+    /// Прокрутить к следующему приглашению shell (нужны метки OSC 133).
     PromptNext,
     /// Скопировать вывод последней завершившейся команды.
     CopyLastOutput,
@@ -93,10 +125,14 @@ pub enum Action {
     Ignore,
     /// Включить таблицу привязок; `once` — до первой сработавшей.
     ActivateTable {
+        /// Имя таблицы привязок.
         name: String,
+        /// Отключить таблицу после первого срабатывания.
         once: bool,
     },
+    /// Выйти из текущей таблицы привязок.
     DeactivateTable,
+    /// Сбросить стек всех активных таблиц привязок.
     DeactivateAllTables,
     /// Отправить программе уже нажатое начало цепочки.
     EndSequence,
@@ -191,6 +227,7 @@ impl Action {
         })
     }
 
+    /// Разбирает действие из строкового имени или формата `имя:параметр`.
     pub fn parse(name: &str) -> Option<Self> {
         if let Some((action, value)) = name.split_once(':') {
             return Self::with_parameter(action, value);
@@ -233,7 +270,9 @@ fn hex_byte(high: char, low: char) -> Option<char> {
 /// `catch_all`) с модификаторами.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chord {
+    /// Нормализованное имя клавиши или символ.
     pub key: String,
+    /// Набор нажатых модификаторов.
     pub mods: Mods,
 }
 
@@ -251,6 +290,7 @@ fn normalized(key: &str) -> String {
 }
 
 impl Chord {
+    /// Создаёт аккорд, нормализуя имя клавиши.
     pub fn new(key: &str, mods: Mods) -> Self {
         Self {
             key: normalized(key),
@@ -286,7 +326,9 @@ impl Chord {
 /// Привязка: цепочка нажатий и действия по порядку.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Binding {
+    /// Цепочка последовательных нажатий.
     pub chords: Vec<Chord>,
+    /// Список действий, выполняемых по порядку.
     pub actions: Vec<Action>,
     /// Нажатие после действий уходит и программе.
     pub unconsumed: bool,
@@ -297,6 +339,7 @@ pub struct Binding {
 }
 
 impl Binding {
+    /// Создаёт привязку для основной таблицы без дополнительных флагов.
     pub fn new(chords: Vec<Chord>, actions: Vec<Action>) -> Self {
         Self {
             chords,

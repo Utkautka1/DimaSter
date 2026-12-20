@@ -7,19 +7,25 @@ use crate::{decode_gif, decode_png, external};
 /// Кадр в RGBA и время его показа.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Frame {
+    /// Пиксели кадра в формате RGBA (по 4 байта на пиксель).
     pub pixels: Vec<u8>,
-    // миллисекунды; для неподвижной картинки 0
+    /// Длительность показа кадра в миллисекундах; для неподвижной картинки 0.
     pub delay: u32,
 }
 
+/// Декодированное изображение или последовательность кадров анимации.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Animation {
+    /// Ширина кадра в пикселях.
     pub width: usize,
+    /// Высота кадра в пикселях.
     pub height: usize,
+    /// Кадры анимации в порядке показа.
     pub frames: Vec<Frame>,
 }
 
 impl Animation {
+    /// Создаёт анимацию из одного неподвижного кадра.
     pub fn still(width: usize, height: usize, pixels: Vec<u8>) -> Self {
         Self {
             width,
@@ -64,6 +70,7 @@ impl Animation {
 /// Итог декодирования своими силами.
 #[derive(Debug)]
 pub enum Decoding {
+    /// Декодирование завершено; `None`, если формат не поддерживается или данные битые.
     Ready(Option<Animation>),
     /// Нужен внешний `ffmpeg`: это долго.
     External,

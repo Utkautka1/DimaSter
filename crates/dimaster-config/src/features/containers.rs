@@ -10,35 +10,49 @@ use crate::{ConfigError, Viewer, config_dir};
 /// Своя команда `docker` по клавише; `{id}` и `{name}` подставляются.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockerCommand {
+    /// Клавиша запуска команды.
     pub key: String,
     /// Вкладки, где работает; пусто — на всех.
     pub tabs: Vec<String>,
+    /// Аргументы команды `docker`.
     pub args: Vec<String>,
 }
 
+/// Основные настройки панели `dimaster docker`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockerSettings {
+    /// Включить ли инструмент Docker.
     pub enabled: bool,
     /// Период обновления в секундах.
     pub refresh: u64,
     /// Спрашивать перед удалением.
     pub confirm: bool,
+    /// Собирать ли статистику CPU/RAM контейнеров.
     pub stats: bool,
+    /// Число последних строк лога при открытии.
     pub log_tail: usize,
+    /// Команда оболочки для входа в контейнер.
     pub shell: Vec<String>,
     /// Серверы; `None` — все из `~/.ssh/config`.
     pub hosts: Option<Vec<String>>,
+    /// Пользовательские команды по клавишам.
     pub commands: Vec<DockerCommand>,
+    /// Таймауты запросов и SSH-соединений.
     pub timing: DockerTiming,
 }
 
 /// Ожидания и повторы, все в секундах.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DockerTiming {
+    /// Таймаут запросов чтения (список, логи, инспекция).
     pub query_timeout: u64,
+    /// Таймаут изменяющих действий (старт, стоп, удаление).
     pub action_timeout: u64,
+    /// Время удержания постоянного SSH-соединения.
     pub ssh_persist: u64,
+    /// Таймаут установки SSH-туннеля.
     pub tunnel_timeout: u64,
+    /// Пауза перед повтором упавшего SSH-туннеля.
     pub tunnel_retry: u64,
 }
 
@@ -74,7 +88,9 @@ impl Default for DockerSettings {
 /// Загруженный `docker.lua`.
 #[derive(Default)]
 pub struct Docker {
+    /// Собственные параметры Docker.
     pub settings: DockerSettings,
+    /// Общие настройки отображения таблиц.
     pub view: Viewer,
 }
 

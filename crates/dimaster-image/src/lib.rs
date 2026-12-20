@@ -20,8 +20,11 @@ pub use sixel::decode_sixel;
 /// Картинка в RGBA без предумножения альфы.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Image {
+    /// Ширина картинки в пикселях.
     pub width: usize,
+    /// Высота картинки в пикселях.
     pub height: usize,
+    /// Пиксели в формате RGBA (по 4 байта на пиксель).
     pub pixels: Vec<u8>,
 }
 

@@ -5,7 +5,9 @@ use crate::{Cell, Flags, Placement};
 /// Метки OSC 133: по ним будет работать переход между командами.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PromptMark {
+    /// Начало приглашения командной оболочки.
     Prompt,
+    /// Начало вывода команды.
     Output,
     /// Приглашение команды, завершившейся с ошибкой.
     Failed,
@@ -14,11 +16,13 @@ pub enum PromptMark {
 /// Строка экрана или истории.
 #[derive(Debug, Clone)]
 pub struct Row {
+    /// Ячейки строки.
     pub cells: Vec<Cell>,
     /// Редкие комбинируемые знаки (колонка, строка UTF-8); пусто в 99.9% строк.
     pub extras: Vec<(u16, String)>,
     /// Строка продолжается на следующей (мягкий перенос).
     pub wrapped: bool,
+    /// Метка интеграции с shell (OSC 133), если присутствует.
     pub mark: Option<PromptMark>,
     /// Картинки, начинающиеся на этой строке.
     pub images: Vec<Placement>,
@@ -30,6 +34,7 @@ pub struct Row {
 }
 
 impl Row {
+    /// Создаёт строку указанной ширины, заполненную копиями `fill`.
     pub fn new(cols: usize, fill: &Cell) -> Self {
         Self {
             cells: vec![*fill; cols],

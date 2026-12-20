@@ -6,20 +6,28 @@ use crate::untrusted::clean;
 /// Ход долгой операции (OSC 9;4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Progress {
-    // проценты, 0–100
+    /// Прогресс операции в процентах (`0..=100`).
     pub value: u8,
+    /// Признак ошибки выполнения.
     pub failed: bool,
+    /// Признак приостановленной операции.
     pub paused: bool,
 }
 
 /// Что программам разрешено менять; задаёт пользователь.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Policy {
+    /// Разрешить изменение заголовка окна.
     pub title: bool,
+    /// Разрешить изменение цветов и палитры.
     pub colors: bool,
+    /// Разрешить изменение формы курсора.
     pub cursor_shape: bool,
+    /// Разрешить изменение формы указателя мыши (OSC 22).
     pub pointer_shape: bool,
+    /// Разрешить отображение индикатора прогресса (OSC 9;4).
     pub progress: bool,
+    /// Разрешить отправку системных уведомлений.
     pub notifications: bool,
 }
 

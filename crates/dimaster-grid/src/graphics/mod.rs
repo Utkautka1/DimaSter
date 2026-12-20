@@ -54,6 +54,7 @@ impl Default for Playback {
 pub struct Picture {
     /// Уникальный номер — по нему рендер кэширует текстуры.
     pub serial: u64,
+    /// Кадры анимации и её размеры под `RwLock`.
     pub animation: RwLock<Animation>,
     /// Начало отсчёта анимации.
     pub started: RwLock<Instant>,
@@ -62,6 +63,7 @@ pub struct Picture {
 }
 
 impl Picture {
+    /// Создаёт новую картинку с заданным серийным номером и анимацией.
     pub fn new(serial: u64, animation: Animation) -> Self {
         Self {
             serial,
@@ -72,19 +74,23 @@ impl Picture {
         }
     }
 
+    /// Возвращает размеры картинки `(ширина, высота)` в пикселях.
     pub fn dimensions(&self) -> (usize, usize) {
         let anim = self.animation.read();
         (anim.width, anim.height)
     }
 
+    /// Возвращает объём памяти, занимаемый кадрами анимации, в байтах.
     pub fn bytes(&self) -> usize {
         self.animation.read().bytes()
     }
 
+    /// Возвращает номер поколения данных картинки для инвалидации кэша.
     pub fn generation(&self) -> u64 {
         self.generation.load(Ordering::Relaxed)
     }
 
+    /// Возвращает индекс текущего кадра и задержку до следующего (если анимация идёт).
     pub fn current_frame(&self) -> (usize, Option<Duration>) {
         let playback = *self.playback.read();
         let anim = self.animation.read();
@@ -99,6 +105,7 @@ impl Picture {
         anim.frame_at_limit(self.started.read().elapsed(), playback.loops)
     }
 
+    /// Передаёт RGBA-пиксели указанного кадра в замыкание `f`.
     pub fn with_frame<R>(&self, frame: usize, f: impl FnOnce(&[u8]) -> R) -> Option<R> {
         let anim = self.animation.read();
         anim.frames.get(frame).map(|fr| f(&fr.pixels))
@@ -108,10 +115,13 @@ impl Picture {
 /// Картинка, показанная начиная с колонки строки-якоря.
 #[derive(Debug, Clone)]
 pub struct Placement {
+    /// Начальная колонка размещения в строке-якоре.
     pub col: usize,
-    // размер в ячейках
+    /// Ширина размещения в ячейках терминала.
     pub cols: usize,
+    /// Высота размещения в ячейках терминала.
     pub rows: usize,
+    /// Общая декодированная картинка.
     pub picture: Arc<Picture>,
     // номера картинки и размещения из протокола; (0, 0) — безымянное
     pub(crate) id: (u32, u32),
@@ -124,8 +134,11 @@ pub struct Placement {
 /// Виртуальное размещение (`U=1`) для Unicode-плейсхолдеров (`U+10EEEE`).
 #[derive(Debug, Clone)]
 pub struct VirtualPlacement {
+    /// Общая декодированная картинка.
     pub picture: Arc<Picture>,
+    /// Ширина виртуального размещения в ячейках.
     pub cols: usize,
+    /// Высота виртуального размещения в ячейках.
     pub rows: usize,
 }
 

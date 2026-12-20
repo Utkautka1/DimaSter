@@ -7,8 +7,9 @@ use crate::ConfigError;
 /// Таблица `widgets` из конфига.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Widgets {
+    /// Показывать ли строку статуса.
     pub statusbar: bool,
-    // секунды между обновлениями данных
+    /// Интервал обновления данных виджетов в секундах.
     pub interval: f32,
     /// Считать ли контейнеры Docker.
     pub docker: bool,

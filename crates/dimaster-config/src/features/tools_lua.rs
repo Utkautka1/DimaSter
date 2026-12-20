@@ -15,8 +15,11 @@ use crate::{config_dir, context};
 /// Результат хука `list_entry` в `dimaster list`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ListEntryHook {
+    /// Необязательная переопределённая подпись записи.
     pub label: Option<String>,
+    /// Необязательный стиль оформления записи.
     pub style: Option<String>,
+    /// Скрыть ли запись из вывода.
     pub skip: bool,
 }
 
@@ -34,6 +37,7 @@ impl ToolsLua {
         Self::load(&dir)
     }
 
+    /// Загружает `tools.lua` из указанного каталога настроек.
     pub fn load(directory: &Path) -> Option<Self> {
         let path = crate::resolve_config_file(directory, "tools/tools.lua", "tools.lua")?;
         let source = std::fs::read_to_string(path).ok()?;
@@ -46,6 +50,7 @@ impl ToolsLua {
         }
     }
 
+    /// Разбирает и исполняет исходный код `tools.lua`.
     pub fn from_source(source: &str, directory: Option<&Path>) -> mlua::Result<Self> {
         let lua = Lua::new();
         let deadline = Rc::new(Cell::new(

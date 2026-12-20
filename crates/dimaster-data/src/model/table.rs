@@ -1,10 +1,15 @@
 //! Таблица в памяти и угадывание типов по тексту ячеек.
 
+/// Значение ячейки таблицы.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
+    /// Пустое значение (`NULL`).
     Null,
+    /// Целое число.
     Int(i64),
+    /// Число с плавающей точкой.
     Real(f64),
+    /// Текстовая строка.
     Text(String),
 }
 
@@ -42,8 +47,11 @@ impl Value {
 /// Строки всегда той же длины, что и список колонок.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Table {
+    /// Имя таблицы (или листа/файла).
     pub name: String,
+    /// Названия колонок в порядке следования.
     pub columns: Vec<String>,
+    /// Строки данных.
     pub rows: Vec<Vec<Value>>,
 }
 

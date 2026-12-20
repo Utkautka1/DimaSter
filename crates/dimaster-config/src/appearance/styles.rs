@@ -8,26 +8,38 @@ use crate::Theme;
 /// Какую картинку рисовать за текстом.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scene {
+    /// Без фоновой картинки.
     None,
+    /// Мягкие цветовые пятна.
     Blobs,
+    /// Перспективная сетка.
     Grid,
+    /// Горизонтальные строки развёртки.
     Scanlines,
+    /// Плавные волны.
     Waves,
+    /// Закатный горизонт.
     Sunset,
+    /// Силуэт ночного города.
     City,
+    /// Падающие лепестки.
     Petals,
 }
 
+/// Встроенный стиль витрины терминала.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Style {
+    /// Машинный идентификатор стиля.
     pub id: &'static str,
+    /// Отображаемое название стиля.
     pub title: &'static str,
     /// Таблица настроек литералом Lua.
     pub literal: &'static str,
     /// Приглашение starship этого стиля.
     pub prompt: &'static str,
+    /// Фоновая сцена за текстом.
     pub scene: Scene,
-    // заметность фона в процентах: текст должен читаться
+    /// Заметность фона в процентах для читаемости текста.
     pub shade: u8,
 }
 
@@ -55,10 +67,12 @@ static STYLES: [Style; 8] = [
     style!("petals", "Лепестки", Petals, 55),
 ];
 
+/// Возвращает список всех встроенных стилей витрины.
 pub fn styles() -> &'static [Style] {
     &STYLES
 }
 
+/// Ищет встроенный стиль по идентификатору.
 pub fn style(id: &str) -> Option<&'static Style> {
     STYLES.iter().find(|s| s.id == id)
 }

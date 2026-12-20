@@ -10,11 +10,14 @@ pub enum Decorations {
     Auto,
     /// Своя полоса заголовка DimaSter.
     Own,
+    /// Системные декорации композитора.
     System,
+    /// Без рамки и заголовка.
     None,
 }
 
 impl Decorations {
+    /// Разбирает режим декораций из строки конфигурации.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "auto" => Some(Self::Auto),
@@ -76,22 +79,26 @@ impl WindowConfig {
     }
 }
 
+/// Настройки окна, фона и шейдеров.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowConfig {
+    /// Режим заголовка и рамки окна.
     pub decorations: Decorations,
     /// Композиторы, в которых `auto` обходится без полосы.
     pub tiling: Vec<String>,
-    // непрозрачность фона: 0.0 — стекло, 1.0 — сплошной
+    /// Непрозрачность фона: 0.0 — полностью прозрачный, 1.0 — сплошной.
     pub opacity: f32,
     /// Просить композитор размыть то, что под окном.
     pub blur: bool,
+    /// Путь к фоновому изображению.
     pub background_image: Option<PathBuf>,
-    // насколько заметна фоновая картинка, 0.0..=1.0
+    /// Насколько заметна фоновая картинка (0.0..=1.0).
     pub background_opacity: f32,
-    // начальный размер в ячейках; тайловые композиторы его игнорируют
     /// Каталог картинок: фон выбирается случайно.
     pub background_dir: Option<PathBuf>,
+    /// Начальная ширина окна в ячейках (тайловые композиторы игнорируют).
     pub columns: Option<u32>,
+    /// Начальная высота окна в ячейках (тайловые композиторы игнорируют).
     pub rows: Option<u32>,
     /// Пост-обработка всего кадра пользовательским WGSL-шейдером (путь или код).
     pub shader: Option<String>,
@@ -120,13 +127,16 @@ impl Default for WindowConfig {
     }
 }
 
+/// Флаги визуальных эффектов терминала.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Effects {
+    /// Включить мигание курсора.
     pub cursor_blink: bool,
     /// Плавное перемещение курсора.
     pub cursor_animation: bool,
     /// «Хвост» за курсором при больших прыжках.
     pub cursor_trail: bool,
+    /// Включить плавную прокрутку.
     pub smooth_scroll: bool,
 }
 

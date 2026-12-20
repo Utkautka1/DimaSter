@@ -13,7 +13,9 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 /// Размер окна PTY в ячейках.
 #[derive(Debug, Clone, Copy)]
 pub struct WindowSize {
+    /// Число строк.
     pub rows: u16,
+    /// Число столбцов.
     pub cols: u16,
 }
 
@@ -73,6 +75,7 @@ impl Pty {
         self.child.id()
     }
 
+    /// Ожидает завершения дочернего процесса и возвращает его код выхода.
     pub fn wait(&mut self) -> io::Result<ExitStatus> {
         self.child.wait()
     }

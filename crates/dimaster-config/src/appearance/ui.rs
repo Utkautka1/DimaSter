@@ -8,13 +8,19 @@ use crate::Action;
 /// Подложка всплывающих панелей: палитры, истории, поиска, монитора.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PanelStyle {
+    /// Цвет фона панели; `None` — из темы.
     pub background: Option<u32>,
+    /// Цвет текста панели; `None` — из темы.
     pub color: Option<u32>,
+    /// Цвет фона выбранной строки; `None` — из темы.
     pub selected_background: Option<u32>,
+    /// Цвет текста выбранной строки; `None` — из темы.
     pub selected_color: Option<u32>,
-    // радиус углов и поля вокруг текста в пикселях
+    /// Радиус скругления углов в пикселях.
     pub radius: u32,
+    /// Внутренний отступ вокруг текста в пикселях.
     pub padding: u32,
+    /// Непрозрачность подложки (0.0..=1.0).
     pub opacity: f32,
 }
 
@@ -35,51 +41,65 @@ impl Default for PanelStyle {
 /// Горизонтальное положение.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
+    /// По левому краю.
     Left,
+    /// По центру.
     Center,
+    /// По правому краю.
     Right,
 }
 
 /// Вертикальное положение.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
+    /// У верхнего края.
     Top,
+    /// По вертикальному центру.
     Center,
+    /// У нижнего края.
     Bottom,
 }
 
+/// Тип кнопки управления окном.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowButton {
+    /// Свернуть окно.
     Minimize,
+    /// Развернуть или восстановить окно.
     Maximize,
+    /// Закрыть окно.
     Close,
 }
 
 /// Кнопка своей полосы заголовка.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TitleButton {
+    /// Назначение кнопки.
     pub kind: WindowButton,
     /// Ширина кнопки в ячейках; сам текст виден, когда значка нет.
     pub text: String,
     /// SVG-путь (атрибут `d`) в квадрате 24×24.
     pub icon: Option<String>,
+    /// Цвет значка или текста; `None` — из темы.
     pub color: Option<u32>,
 }
 
 /// Вид значков и подложек под ними.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct IconStyle {
-    // сторона значка в пикселях; 0 — по высоте строки
+    /// Сторона значка в пикселях (0 — по высоте строки).
     pub size: u32,
-    // толщина линии в единицах квадрата 24×24; 0 — значок заливается
+    /// Толщина линии в единицах квадрата 24×24 (0 — заливка).
     pub line: f32,
     /// Скруглённые концы и стыки линий.
     pub round: bool,
-    // сторона подложки в пикселях; 0 — по значку
+    /// Сторона подложки в пикселях (0 — по размеру значка).
     pub backdrop_size: u32,
+    /// Радиус скругления углов подложки в пикселях.
     pub backdrop_radius: u32,
-    // 0.0 — подложки нет
+    /// Непрозрачность подложки (0.0 — подложки нет).
     pub backdrop_opacity: f32,
+    /// Цвет подложки; `None` — из темы.
     pub backdrop_color: Option<u32>,
 }
 
@@ -100,15 +120,21 @@ impl Default for IconStyle {
 /// Своя полоса заголовка.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TitleStyle {
-    // пиксели сверх высоты строки
+    /// Вертикальные поля сверх высоты строки в пикселях.
     pub padding: u32,
-    // `{title}` заменяется на заголовок от программы
+    /// Шаблон заголовка (`{title}` заменяется на заголовок от программы).
     pub format: String,
+    /// Горизонтальное выравнивание заголовка.
     pub align: Align,
+    /// Цвет фона полосы заголовка; `None` — из темы.
     pub background: Option<u32>,
+    /// Цвет текста заголовка; `None` — из темы.
     pub color: Option<u32>,
+    /// Кнопки управления окном.
     pub buttons: Vec<TitleButton>,
+    /// Размещать кнопки слева вместо правого края.
     pub buttons_left: bool,
+    /// Стиль значков на кнопках заголовка.
     pub icons: IconStyle,
 }
 
@@ -146,10 +172,13 @@ impl Default for TitleStyle {
 /// Палитра команд.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PaletteStyle {
-    // ширина в ячейках
+    /// Ширина палитры в ячейках.
     pub width: usize,
+    /// Число видимых строк списка.
     pub rows: usize,
+    /// Вертикальная привязка панели в окне.
     pub position: Anchor,
+    /// Приглашение перед строкой ввода.
     pub prompt: String,
     /// Свой список команд вместо встроенного; пустой — встроенный.
     pub items: Vec<(String, Action)>,
@@ -173,9 +202,11 @@ impl Default for PaletteStyle {
 /// Панель истории команд.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HistoryStyle {
-    // доля ширины окна
+    /// Доля ширины окна, занимаемая панелью истории.
     pub width: f32,
+    /// Число видимых строк в списке истории.
     pub rows: usize,
+    /// Размещать панель у левого края вместо правого.
     pub left: bool,
 }
 
@@ -192,10 +223,15 @@ impl Default for HistoryStyle {
 /// Цвета меток на ссылках и подсветок в тексте.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Marks {
+    /// Цвет текста на метках подсказок.
     pub hint_color: u32,
+    /// Цвет фона меток подсказок.
     pub hint_background: u32,
+    /// Цвет подсветки всех совпадений поиска.
     pub found: u32,
+    /// Цвет подсветки текущего совпадения поиска.
     pub current: u32,
+    /// Цвет подсветки обнаруженных ссылок.
     pub link: u32,
 }
 
@@ -214,13 +250,17 @@ impl Default for Marks {
 /// Полоса прокрутки и миникарта.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Strip {
-    // ширина в пикселях
+    /// Ширина полосы в пикселях.
     pub width: u32,
-    // ползунок полосы или текст миникарты
+    /// Цвет ползунка полосы прокрутки или текста миникарты.
     pub color: u32,
+    /// Цвет отметок начала команд.
     pub command: u32,
+    /// Цвет отметок команд с ненулевым кодом выхода.
     pub error: u32,
+    /// Цвет отметок совпадений поиска.
     pub found: u32,
+    /// Размещать полосу слева вместо правого края.
     pub left: bool,
 }
 
@@ -240,12 +280,15 @@ impl Strip {
 /// Монитор ресурсов в углу.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonitorStyle {
+    /// Показывать монитор у левого края.
     pub left: bool,
+    /// Показывать монитор у нижнего края.
     pub bottom: bool,
-    // `{process}`, `{cpu}`, `{memory}`
+    /// Формат строки для процесса: `{process}`, `{cpu}`, `{memory}`.
     pub format: String,
     /// Вся система, пока программа не запущена: `{cpu}`, `{memory}`.
     pub system: String,
+    /// Текст до получения первых замеров.
     pub waiting: String,
 }
 
@@ -264,16 +307,23 @@ impl Default for MonitorStyle {
 /// Тексты режимов и панелей.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Texts {
+    /// Подсказка в режиме VI.
     pub vi: String,
+    /// Подсказка в режиме меток ссылок.
     pub hint: String,
+    /// Подсказка в режиме миникарты.
     pub minimap: String,
-    // `{query}`, `{position}`, `{count}`, `{kind}`
+    /// Формат строки поиска: `{query}`, `{position}`, `{count}`, `{kind}`.
     pub search: String,
+    /// Подпись обычного текстового поиска.
     pub search_plain: String,
+    /// Подпись поиска по регулярному выражению.
     pub search_regex: String,
+    /// Подсказка клавиш в панели истории команд.
     pub history: String,
+    /// Подпись кнопки/режима вывода команды в истории.
     pub history_output: String,
-    // `{code}`, `{reason}`
+    /// Шаблон описания ошибки команды: `{code}`, `{reason}`.
     pub history_failed: String,
 }
 
@@ -296,16 +346,19 @@ impl Default for Texts {
 /// Плашка «скопировано».
 #[derive(Debug, Clone, PartialEq)]
 pub struct NoticeStyle {
+    /// Показывать уведомление при копировании в буфер обмена.
     pub copy: bool,
     /// Показывать и при выделении мышью, когда текст идёт только в primary.
     pub primary: bool,
-    // `{count}`, `{lines}`, `{preview}`, `{target}`; `\n` — новая строка
+    /// Шаблон текста уведомления: `{count}`, `{lines}`, `{preview}`, `{target}`; `\n` — новая строка.
     pub text: String,
-    // миллисекунды на экране
+    /// Время показа уведомления в миллисекундах.
     pub duration: u32,
+    /// Горизонтальное выравнивание плашки.
     pub side: Align,
+    /// Вертикальная привязка плашки.
     pub position: Anchor,
-    // отступ от краёв окна в пикселях
+    /// Отступы от краёв окна по горизонтали и вертикали в пикселях.
     pub margin: (u32, u32),
     /// Свои цвета и форма; `None` — как у остальных панелей.
     pub look: Option<PanelStyle>,
@@ -329,17 +382,27 @@ impl Default for NoticeStyle {
 /// Вся таблица `ui`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ui {
+    /// Общий стиль всплывающих панелей.
     pub panel: PanelStyle,
+    /// Стиль собственной полосы заголовка.
     pub title: TitleStyle,
+    /// Настройки палитры команд.
     pub palette: PaletteStyle,
+    /// Настройки панели истории команд.
     pub history: HistoryStyle,
+    /// Цвета меток и подсветок в тексте.
     pub marks: Marks,
+    /// Параметры полосы прокрутки.
     pub scrollbar: Strip,
+    /// Параметры миникарты.
     pub minimap: Strip,
+    /// Параметры монитора ресурсов.
     pub monitor: MonitorStyle,
+    /// Параметры уведомления о копировании.
     pub notice: NoticeStyle,
     /// Где строка поиска и подсказки режимов: `true` — сверху.
     pub prompt_top: bool,
+    /// Тексты подсказок режимов и панелей.
     pub texts: Texts,
 }
 

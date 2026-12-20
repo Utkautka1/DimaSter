@@ -11,7 +11,9 @@ const DATA: &str = include_str!("skins.tsv");
 /// Готовая цветовая схема.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Skin {
+    /// Название цветовой схемы в витрине.
     pub name: &'static str,
+    /// Палитра цветов схемы.
     pub theme: Theme,
 }
 

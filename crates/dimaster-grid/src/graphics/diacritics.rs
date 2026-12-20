@@ -47,9 +47,13 @@ pub(crate) fn diacritic_index(ch: char) -> Option<usize> {
 /// Разобранная ячейка Unicode-плейсхолдера.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlaceholderCell {
+    /// Идентификатор изображения в протоколе Kitty.
     pub image_id: u32,
+    /// Идентификатор размещения (`0`, если не задан).
     pub placement_id: u32,
+    /// Индекс строки фрагмента внутри размещения.
     pub row: usize,
+    /// Индекс колонки фрагмента внутри размещения.
     pub col: usize,
 }
 

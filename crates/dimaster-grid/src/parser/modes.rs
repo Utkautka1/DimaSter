@@ -5,28 +5,41 @@ use dimaster_i18n::t;
 /// Форма курсора (DECSCUSR).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum CursorShape {
+    /// Прямоугольный блок на всю ячейку.
     #[default]
     Block,
+    /// Горизонтальное подчёркивание внизу ячейки.
     Underline,
+    /// Вертикальная черта у левого края ячейки.
     Bar,
 }
 
 /// Состояние режимов, влияющих на печать и на будущий ввод.
 #[derive(Debug, Clone, Copy)]
 pub struct Modes {
+    /// Автоматический перенос строки на правом крае (DECAWM).
     pub autowrap: bool,
+    /// Режим начала координат внутри области прокрутки (DECOM).
     pub origin: bool,
+    /// Режим вставки символов со сдвигом строки вправо (IRM).
     pub insert: bool,
+    /// Видимость курсора (DECTCEM).
     pub cursor_visible: bool,
+    /// Режим клавиш управления курсором приложения (DECCKM).
     pub app_cursor: bool,
+    /// Режим цифровой клавиатуры приложения (DECKPAM).
     pub app_keypad: bool,
+    /// Скобочная вставка текста (режим 2004).
     pub bracketed_paste: bool,
+    /// Отправка событий получения и потери фокуса (режим 1004).
     pub focus_events: bool,
     /// 0 — мышь выключена, иначе номер режима (1000, 1002, 1003).
     pub mouse: u16,
+    /// Расширенный формат координат мыши SGR (режим 1006).
     pub sgr_mouse: bool,
     /// Программа просит не показывать кадр, пока не дорисует (режим 2026).
     pub synchronized: bool,
+    /// Текущая форма курсора.
     pub cursor_shape: CursorShape,
     /// DECLRMM (режим 69): `CSI s` задаёт боковые поля.
     pub margins: bool,

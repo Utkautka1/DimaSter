@@ -44,6 +44,7 @@ pub(crate) struct Flags {
     pub(crate) threads: bool,
 }
 
+/// Состояние системного монитора процессов.
 pub struct App {
     pub(crate) config: Monitor,
     pub(crate) system: System,
@@ -133,6 +134,7 @@ fn empty_app(config: Monitor, lua: Option<TopLua>) -> App {
 }
 
 impl App {
+    /// Создаёт монитор с указанной конфигурацией и сразу снимает первый замер.
     pub fn new(mut config: Monitor) -> Self {
         let lua = load_top_lua(&mut config);
         let mut app = empty_app(config, lua);

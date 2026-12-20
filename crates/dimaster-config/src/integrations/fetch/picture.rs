@@ -7,9 +7,12 @@ use crate::ConfigError;
 /// Где картинка относительно текста.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum PicturePosition {
+    /// Слева от текста.
     #[default]
     Left,
+    /// Справа от текста.
     Right,
+    /// Над текстом.
     Top,
 }
 
@@ -22,10 +25,13 @@ pub struct PictureStyle {
     pub height: Option<usize>,
     /// `cover` обрезает под рамку, `contain` вписывает, `stretch` тянет.
     pub fit: &'static str,
+    /// Положение картинки относительно текста.
     pub position: PicturePosition,
-    // пустые колонки между картинкой и текстом
+    /// Пустые колонки между картинкой и текстом.
     pub gap: usize,
+    /// Отступ сверху в ячейках.
     pub top: usize,
+    /// Отступ слева в ячейках.
     pub left: usize,
     /// Символы рамки: углы ╭╮╰╯ по порядку, горизонталь и вертикаль.
     pub border: Option<[char; 6]>,

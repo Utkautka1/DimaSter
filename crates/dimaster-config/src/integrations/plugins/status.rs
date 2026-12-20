@@ -8,39 +8,51 @@ use crate::parse_color;
 /// Кусок строки.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Segment {
+    /// Текст сегмента.
     pub text: String,
     /// `None` — цвет текста темы.
     pub color: Option<u32>,
+    /// Цвет фона подложки сегмента (`0xRRGGBB`).
     pub background: Option<u32>,
-    // любые символы по краям подложки; пустая строка — край ровный
+    /// Символы левого края подложки; пустая строка — ровный край.
     pub left_cap: String,
+    /// Символы правого края подложки; пустая строка — ровный край.
     pub right_cap: String,
-    // скругление подложки в пикселях
+    /// Радиус скругления углов подложки в пикселях.
     pub radius: u32,
+    /// Непрозрачность подложки (0.0..=1.0).
     pub opacity: f32,
     /// Действие или Lua-callback (`__cb:<id>`, `action:...`, `plugin:...`) по клику.
     pub click: Option<String>,
 }
 
+/// Одна строка статус-бара, разделённая на три зоны.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct StatusLine {
+    /// Сегменты у левого края.
     pub left: Vec<Segment>,
+    /// Сегменты по центру.
     pub center: Vec<Segment>,
+    /// Сегменты у правого края.
     pub right: Vec<Segment>,
 }
 
 /// Форма и положение всего бара; расстояния в пикселях.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BarStyle {
+    /// Размещать бар у верхнего края окна вместо нижнего.
     pub top: bool,
     /// Отступ бара от краёв окна: по горизонтали и вертикали.
     pub margin: (u32, u32),
     /// Поля внутри подложки.
     pub padding: (u32, u32),
-    // зазор между строками бара
+    /// Вертикальный зазор между строками бара в пикселях.
     pub gap: u32,
+    /// Общий цвет фона подложки бара (`0xRRGGBB`).
     pub background: Option<u32>,
+    /// Радиус скругления углов всего бара в пикселях.
     pub radius: u32,
+    /// Непрозрачность фона бара (0.0..=1.0).
     pub opacity: f32,
 }
 
@@ -58,9 +70,12 @@ impl Default for BarStyle {
     }
 }
 
+/// Полное описание статус-бара: стиль и список строк.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StatusBar {
+    /// Оформление и положение бара.
     pub style: BarStyle,
+    /// Строки сегментов.
     pub rows: Vec<StatusLine>,
 }
 

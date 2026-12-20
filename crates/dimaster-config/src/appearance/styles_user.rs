@@ -13,23 +13,33 @@ use crate::{Theme, context};
 /// Пользовательский стиль витрины из каталога настроек.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserStyle {
+    /// Машинный идентификатор (имя файла без `.lua`).
     pub id: String,
+    /// Отображаемое название стиля.
     pub title: String,
+    /// Таблица настроек в виде литерала Lua.
     pub literal: String,
+    /// Приглашение starship для стиля.
     pub prompt: String,
+    /// Фоновая сцена за текстом.
     pub scene: Scene,
+    /// Заметность фона в процентах (0..=90).
     pub shade: u8,
+    /// Необязательный Lua-код строки статуса.
     pub statusbar: Option<String>,
 }
 
 /// Встроенный или пользовательский стиль витрины.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StyleSpec {
+    /// Встроенный стиль.
     BuiltIn(&'static Style),
+    /// Пользовательский стиль из каталога настроек.
     Custom(UserStyle),
 }
 
 impl StyleSpec {
+    /// Возвращает идентификатор стиля.
     pub fn id(&self) -> &str {
         match self {
             Self::BuiltIn(s) => s.id,
@@ -37,6 +47,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает отображаемое название стиля.
     pub fn title(&self) -> &str {
         match self {
             Self::BuiltIn(s) => s.title,
@@ -44,6 +55,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает литерал Lua с настройками стиля.
     pub fn literal(&self) -> &str {
         match self {
             Self::BuiltIn(s) => s.literal,
@@ -51,6 +63,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает фоновую сцену стиля.
     pub fn scene(&self) -> Scene {
         match self {
             Self::BuiltIn(s) => s.scene,
@@ -58,6 +71,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает заметность фона в процентах.
     pub fn shade(&self) -> u8 {
         match self {
             Self::BuiltIn(s) => s.shade,
@@ -65,6 +79,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает шаблон приглашения starship.
     pub fn prompt(&self) -> &str {
         match self {
             Self::BuiltIn(s) => s.prompt,
@@ -72,6 +87,7 @@ impl StyleSpec {
         }
     }
 
+    /// Возвращает Lua-исходник строки статуса для заданной палитры.
     pub fn statusbar_source(&self, theme: &Theme) -> String {
         match self {
             Self::BuiltIn(s) => crate::styles::style_bar(s, theme),

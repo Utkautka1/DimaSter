@@ -7,9 +7,13 @@ use crate::terminal::State;
 /// Цвета темы как 0xRRGGBB — их сообщают в ответ на запросы.
 #[derive(Debug, Clone, Copy)]
 pub struct DefaultColors {
+    /// Основной цвет текста (`0xRRGGBB`).
     pub foreground: u32,
+    /// Основной цвет фона (`0xRRGGBB`).
     pub background: u32,
+    /// Цвет курсора (`0xRRGGBB`).
     pub cursor: u32,
+    /// Базовая 16-цветная ANSI-палитра (`0xRRGGBB`).
     pub ansi: [u32; 16],
 }
 
@@ -27,9 +31,13 @@ impl Default for DefaultColors {
 /// Изменения поверх темы; пусто, пока программа ничего не просила.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ColorOverrides {
+    /// Переопределения записей 256-цветной палитры (OSC 4).
     pub palette: BTreeMap<u8, u32>,
+    /// Переопределённый цвет текста (OSC 10).
     pub foreground: Option<u32>,
+    /// Переопределённый цвет фона (OSC 11).
     pub background: Option<u32>,
+    /// Переопределённый цвет курсора (OSC 12).
     pub cursor: Option<u32>,
     /// OSC 5: цвета жирного, подчёркнутого и прочего по номеру.
     pub special: BTreeMap<u8, u32>,

@@ -10,102 +10,156 @@ use crate::parse_color;
 /// Пункт интерактивного меню `dimaster.pick`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PickItem {
+    /// Отображаемая подпись пункта.
     pub label: String,
+    /// Значение, передаваемое в callback при выборе.
     pub value: String,
 }
 
 /// Быстрое декларативное правило подсветки и триггера на вывод PTY.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputRule {
+    /// Подстрока или шаблон для поиска в выводе.
     pub pattern: String,
+    /// Цвет текста совпадения (`0xRRGGBB`).
     pub fg: Option<u32>,
+    /// Цвет фона совпадения (`0xRRGGBB`).
     pub bg: Option<u32>,
+    /// Выделить совпадение жирным шрифтом.
     pub bold: bool,
+    /// Подчеркнуть совпадение.
     pub underline: bool,
+    /// Текст уведомления при срабатывании правила.
     pub notify: Option<String>,
+    /// Действие терминала при срабатывании правила.
     pub action: Option<String>,
+    /// Имя события плагина при срабатывании правила.
     pub event: Option<String>,
 }
 
 /// Кастомное переопределение ячейки или диапазона ячеек при сборке кадра.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellPatch {
+    /// Номер строки (0-based).
     pub row: usize,
+    /// Начальный столбец (0-based).
     pub col: usize,
+    /// Количество ячеек диапазона.
     pub len: usize,
+    /// Переопределённый цвет текста (`0xRRGGBB`).
     pub fg: Option<u32>,
+    /// Переопределённый цвет фона (`0xRRGGBB`).
     pub bg: Option<u32>,
+    /// Заменяющий символ.
     pub ch: Option<char>,
+    /// Переопределение жирного начертания.
     pub bold: Option<bool>,
+    /// Переопределение курсива.
     pub italic: Option<bool>,
+    /// Переопределение подчёркивания.
     pub underline: Option<bool>,
+    /// Переопределение тусклого начертания.
     pub dim: Option<bool>,
+    /// Переопределение инверсии цветов.
     pub reverse: Option<bool>,
 }
 
 /// Событие клавиши, передаваемое в горячий хук `dimaster.on_key`.
 #[derive(Debug, Clone, Default)]
 pub struct KeyHookEvent {
+    /// Имя нажатой клавиши.
     pub key: String,
+    /// Введённый текст, если клавиша печатная.
     pub text: Option<String>,
+    /// Строковое представление сочетания клавиш.
     pub chord: String,
+    /// Зажата ли клавиша `Shift`.
     pub shift: bool,
+    /// Зажата ли клавиша `Ctrl`.
     pub ctrl: bool,
+    /// Зажата ли клавиша `Alt`.
     pub alt: bool,
+    /// Зажата ли клавиша `Super`.
     pub super_key: bool,
+    /// Является ли событие автоповтором клавиши.
     pub repeat: bool,
 }
 
 /// Решение горячего хука клавиатуры `dimaster.on_key`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum KeyDecision {
+    /// Пропустить событие дальше в стандартную обработку.
     #[default]
     Pass,
+    /// Поглотить нажатие без дальнейшей передачи.
     Consume,
+    /// Отправить указанную строку в PTY вместо нажатия.
     Send(String),
+    /// Выполнить указанное действие терминала.
     Action(String),
 }
 
 /// Решение горячего хука текстового ввода `dimaster.on_input`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum InputDecision {
+    /// Пропустить текст без изменений.
     #[default]
     Pass,
+    /// Отменить отправку текста в PTY.
     Cancel,
+    /// Заменить вводимый текст указанной строкой.
     Replace(String),
 }
 
 /// Параметры асинхронного запуска процесса из Lua (`dimaster.spawn`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnRequest {
+    /// Идентификатор запроса для сопоставления callback.
     pub id: u64,
+    /// Имя или путь исполняемой программы.
     pub program: String,
+    /// Аргументы командной строки.
     pub args: Vec<String>,
+    /// Рабочий каталог процесса.
     pub cwd: Option<String>,
+    /// Дополнительные переменные окружения.
     pub env: Vec<(String, String)>,
+    /// Данные для передачи в стандартный ввод.
     pub stdin: Option<String>,
+    /// Таймаут выполнения в миллисекундах.
     pub timeout_ms: u64,
+    /// Максимальный объём читаемого вывода в байтах.
     pub max_bytes: usize,
 }
 
 /// Результат фонового процесса, возвращаемый в Lua-callback.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnResult {
+    /// `true`, если процесс завершился с кодом 0 без таймаута.
     pub ok: bool,
+    /// Код возврата процесса.
     pub code: i32,
+    /// Собранный стандартный вывод.
     pub stdout: String,
+    /// Собранный вывод ошибок.
     pub stderr: String,
+    /// `true`, если процесс был прерван по таймауту.
     pub timed_out: bool,
 }
 
 /// Действие, запрошенное плагином.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
+    /// Отправить строку в PTY.
     Send(String),
+    /// Показать системное уведомление.
     Notify {
+        /// Заголовок уведомления.
         title: String,
+        /// Текст уведомления.
         body: String,
     },
+    /// Выполнить встроенное действие терминала.
     Action(String),
     /// Таблица настроек литералом Lua: накладывается поверх файлов.
     Set(String),
@@ -123,26 +177,36 @@ pub enum Effect {
     Style(Option<String>),
     /// Открыть новое окно терминала.
     NewWindow {
+        /// Начальный рабочий каталог нового окна.
         directory: Option<String>,
+        /// Команда запуска вместо shell по умолчанию.
         command: Option<String>,
     },
     /// Закрыть текущее окно.
     CloseWindow,
     /// Показать интерактивный список выбора; ответ вернётся в callback `id`.
     Pick {
+        /// Идентификатор callback.
         id: u64,
+        /// Заголовок списка.
         title: String,
+        /// Варианты выбора.
         items: Vec<PickItem>,
     },
     /// Запросить строку текста у пользователя; ответ вернётся в callback `id`.
     Prompt {
+        /// Идентификатор callback.
         id: u64,
+        /// Заголовок запроса.
         title: String,
+        /// Начальное значение поля ввода.
         initial: String,
     },
     /// Показать подтверждение `да/нет`; ответ вернётся в callback `id`.
     Confirm {
+        /// Идентификатор callback.
         id: u64,
+        /// Текст вопроса подтверждения.
         title: String,
     },
     /// Задать быстрые правила обработки вывода PTY.

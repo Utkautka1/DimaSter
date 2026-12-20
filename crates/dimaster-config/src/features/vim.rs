@@ -7,7 +7,9 @@ use crate::ConfigError;
 /// Клавиша Vi-режима: символ, при `ctrl` — вместе с `Ctrl`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VimPress {
+    /// Удерживается ли клавиша `Ctrl`.
     pub ctrl: bool,
+    /// Нажатый символ.
     pub ch: char,
 }
 
@@ -30,65 +32,66 @@ impl VimPress {
     }
 }
 
-// вариант, имя в Lua и клавиша по умолчанию
+// вариант, имя в Lua, клавиша по умолчанию и описание
 macro_rules! vim_keys {
-    ($($variant:ident $name:literal $default:literal,)*) => {
+    ($($variant:ident $name:literal $default:literal $doc:literal,)*) => {
         /// Что умеет Vi-режим.
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum VimKey { $($variant,)* }
+        pub enum VimKey { $(#[doc = $doc] $variant,)* }
 
         const KEYS: &[(VimKey, &str, &str)] = &[$((VimKey::$variant, $name, $default),)*];
     };
 }
 
 vim_keys! {
-    Left "left" "h",
-    Down "down" "j",
-    Up "up" "k",
-    Right "right" "l",
-    Word "word" "w",
-    Back "back" "b",
-    WordEnd "word_end" "e",
-    BigWord "big_word" "W",
-    BigBack "big_back" "B",
-    BigEnd "big_end" "E",
-    LineStart "line_start" "0",
-    FirstChar "first_char" "^",
-    LineEnd "line_end" "$",
-    Top "top" "g",
-    Bottom "bottom" "G",
-    ScreenTop "screen_top" "H",
-    ScreenMiddle "screen_middle" "M",
-    ScreenBottom "screen_bottom" "L",
-    ParagraphBack "paragraph_back" "{",
-    Paragraph "paragraph" "}",
-    HalfUp "half_up" "ctrl+u",
-    HalfDown "half_down" "ctrl+d",
-    PageUp "page_up" "ctrl+b",
-    PageDown "page_down" "ctrl+f",
-    Find "find" "f",
-    FindBack "find_back" "F",
-    Till "till" "t",
-    TillBack "till_back" "T",
-    Repeat "find_again" ";",
-    RepeatBack "find_again_back" ",",
-    Select "select" "v",
-    SelectLine "select_line" "V",
-    SelectBlock "select_block" "ctrl+v",
-    Yank "yank" "y",
-    Search "search" "/",
-    NextMatch "next_match" "n",
-    PreviousMatch "previous_match" "N",
-    Quit "quit" "q",
-    Insert "insert" "i",
+    Left "left" "h" "Сдвинуть курсор влево.",
+    Down "down" "j" "Сдвинуть курсор вниз.",
+    Up "up" "k" "Сдвинуть курсор вверх.",
+    Right "right" "l" "Сдвинуть курсор вправо.",
+    Word "word" "w" "К началу следующего слова.",
+    Back "back" "b" "К началу предыдущего слова.",
+    WordEnd "word_end" "e" "К концу текущего или следующего слова.",
+    BigWord "big_word" "W" "К началу следующего WORD.",
+    BigBack "big_back" "B" "К началу предыдущего WORD.",
+    BigEnd "big_end" "E" "К концу текущего или следующего WORD.",
+    LineStart "line_start" "0" "К началу строки.",
+    FirstChar "first_char" "^" "К первому непробельному символу строки.",
+    LineEnd "line_end" "$" "К концу строки.",
+    Top "top" "g" "К началу буфера.",
+    Bottom "bottom" "G" "К концу буфера.",
+    ScreenTop "screen_top" "H" "К верхней строке экрана.",
+    ScreenMiddle "screen_middle" "M" "К средней строке экрана.",
+    ScreenBottom "screen_bottom" "L" "К нижней строке экрана.",
+    ParagraphBack "paragraph_back" "{" "К предыдущему пустому абзацу.",
+    Paragraph "paragraph" "}" "К следующему пустому абзацу.",
+    HalfUp "half_up" "ctrl+u" "На пол-экрана вверх.",
+    HalfDown "half_down" "ctrl+d" "На пол-экрана вниз.",
+    PageUp "page_up" "ctrl+b" "На экран вверх.",
+    PageDown "page_down" "ctrl+f" "На экран вниз.",
+    Find "find" "f" "К следующему указанному символу в строке.",
+    FindBack "find_back" "F" "К предыдущему указанному символу в строке.",
+    Till "till" "t" "До следующего указанного символа в строке.",
+    TillBack "till_back" "T" "После предыдущего указанного символа в строке.",
+    Repeat "find_again" ";" "Повторить последний поиск символа в строке.",
+    RepeatBack "find_again_back" "," "Повторить поиск символа в обратном направлении.",
+    Select "select" "v" "Начать посимвольное выделение.",
+    SelectLine "select_line" "V" "Начать построчное выделение.",
+    SelectBlock "select_block" "ctrl+v" "Начать прямоугольное выделение.",
+    Yank "yank" "y" "Скопировать выделение.",
+    Search "search" "/" "Начать поиск по тексту.",
+    NextMatch "next_match" "n" "Перейти к следующему совпадению.",
+    PreviousMatch "previous_match" "N" "Перейти к предыдущему совпадению.",
+    Quit "quit" "q" "Выйти из Vi-режима.",
+    Insert "insert" "i" "Выйти из Vi-режима и перейти к вводу.",
 }
 
 /// Раскладка Vi-режима и клавиши списков.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Vim {
     keys: Vec<(VimPress, VimKey)>,
-    /// Вниз и вверх по меню, палитре, истории и найденному.
+    /// Клавиша перехода вниз по меню, палитре, истории и найденному.
     pub list_down: VimPress,
+    /// Клавиша перехода вверх по меню, палитре, истории и найденному.
     pub list_up: VimPress,
 }
 
@@ -112,6 +115,7 @@ impl Default for Vim {
 }
 
 impl Vim {
+    /// Возвращает действие Vi-режима для указанного нажатия.
     pub fn action(&self, press: VimPress) -> Option<VimKey> {
         self.keys.iter().find(|k| k.0 == press).map(|k| k.1)
     }

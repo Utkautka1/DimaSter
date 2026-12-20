@@ -88,6 +88,7 @@ impl Plugins {
             .unwrap_or_default()
     }
 
+    /// Вызывает обработчик таймера `dimaster.every` с указанным индексом.
     pub fn tick(&self, index: usize, snapshot: Snapshot) -> Vec<Effect> {
         self.call("tick", index + 1, snapshot);
         self.shared.effects.take()

@@ -45,6 +45,7 @@ impl Screen {
         }
     }
 
+    /// Возвращает срез видимых строк экрана.
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }

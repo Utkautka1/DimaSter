@@ -7,18 +7,24 @@ use crate::ConfigError;
 /// Окончание имени архива и команда; `{file}`, `{dir}` подставляются.
 pub type Archivers = Vec<(String, Vec<String>)>;
 
+/// Настройки встроенных CLI-утилит из таблицы `tools`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tools {
     /// Имя команды корзины; пустое — не заводить.
     pub trash: String,
+    /// Имя команды распаковки архивов; пустое — не заводить.
     pub unpack: String,
+    /// Имя команды упаковки архивов; пустое — не заводить.
     pub pack: String,
+    /// Сопоставление расширений и команд распаковки.
     pub unpackers: Archivers,
     /// Здесь вместо `{files}` идут упаковываемые пути.
     pub packers: Archivers,
-    /// Имена команд: диски, размеры папок, процессы; пустое — не заводить.
+    /// Имя команды списка дисков; пустое — не заводить.
     pub disks: String,
+    /// Имя команды размеров папок; пустое — не заводить.
     pub usage: String,
+    /// Имя команды списка процессов; пустое — не заводить.
     pub processes: String,
     /// Сколько строк показывать в размерах и процессах.
     pub rows: usize,
@@ -26,8 +32,9 @@ pub struct Tools {
     pub bar_width: usize,
     /// Типы файловых систем, которые не считаются дисками.
     pub skipped_filesystems: Vec<String>,
-    /// Знаки заполненной и пустой части полосы.
+    /// Символ заполненной части полосы прогресса.
     pub bar_full: String,
+    /// Символ пустой части полосы прогресса.
     pub bar_empty: String,
     /// Своя корзина; пустое — общая `~/.local/share/Trash`.
     pub trash_dir: String,

@@ -40,14 +40,17 @@ const COLORS: [(&str, &str); 20] = [
 /// Что напечатать: строки сведений и логотип слева от них.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Layout {
+    /// Строки сведений справа от логотипа.
     pub lines: Vec<String>,
+    /// Строки текстового/ASCII логотипа.
     pub logo: Vec<String>,
     /// Картинка вместо текстового логотипа.
     pub image: Option<PathBuf>,
     /// Папка: картинка берётся случайно при каждом запуске.
     pub random: Option<PathBuf>,
+    /// Параметры отображения картинки.
     pub picture: PictureStyle,
-    // ширина колонки логотипа в ячейках
+    /// Ширина колонки логотипа в ячейках.
     pub logo_width: usize,
 }
 

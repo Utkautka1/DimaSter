@@ -12,10 +12,13 @@ pub struct Native {
     pub history_search: bool,
     /// Искать и в истории самого shell, не только DimaSter.
     pub shell_history: bool,
+    /// Клавиши шага назад по истории.
     pub history_back: Vec<Chord>,
+    /// Клавиши шага вперёд по истории.
     pub history_forward: Vec<Chord>,
     /// Меню дополнения; чего оно не знает, достаётся shell.
     pub complete: bool,
+    /// Клавиши вызова меню автодополнения.
     pub complete_keys: Vec<Chord>,
     /// Команды, аргументы которых дополняются файлами.
     pub path_commands: Vec<String>,

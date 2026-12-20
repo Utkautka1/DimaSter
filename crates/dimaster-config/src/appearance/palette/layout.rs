@@ -13,32 +13,47 @@ pub type ByAction = Vec<(String, String)>;
 pub struct PaletteItem {
     /// Имя действия из `keys`: `copy`, `plugin:имя`, `send:текст`.
     pub action: String,
+    /// Пользовательское название пункта.
     pub title: Option<String>,
+    /// Короткое пояснение к действию.
     pub description: Option<String>,
+    /// Значок пункта (символ или Nerd Font).
     pub icon: Option<String>,
 }
 
+/// Раздел палитры команд с заголовком и списком пунктов.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteSection {
+    /// Заголовок раздела.
     pub title: String,
+    /// Значок раздела.
     pub icon: Option<String>,
+    /// Пункты раздела.
     pub items: Vec<PaletteItem>,
 }
 
+/// Полная раскладка палитры команд, заданная в `ui.palette`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteLayout {
+    /// Упорядоченные разделы палитры.
     pub sections: Vec<PaletteSection>,
     /// Действия, которых в палитре нет.
     pub hide: Vec<String>,
-    /// Свои названия, пояснения и значки по имени действия.
+    /// Свои названия по имени действия.
     pub titles: ByAction,
+    /// Свои пояснения по имени действия.
     pub descriptions: ByAction,
+    /// Свои значки по имени действия.
     pub icons: ByAction,
     /// Заголовок раздела для всего, что не попало в разделы; `None` — не показывать.
     pub rest: Option<String>,
+    /// Показывать заголовки разделов.
     pub show_headers: bool,
+    /// Показывать сочетания клавиш рядом с пунктами.
     pub show_keys: bool,
+    /// Показывать пояснения к пунктам.
     pub show_descriptions: bool,
+    /// Показывать значки пунктов и разделов.
     pub show_icons: bool,
 }
 

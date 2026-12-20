@@ -310,6 +310,7 @@ impl Renderer {
         }
     }
 
+    /// Изменяет размер поверхности вывода и переконфигурирует бэкенд.
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
@@ -325,6 +326,7 @@ impl Renderer {
         }
     }
 
+    /// Применяет параметры внешнего вида и при необходимости пересоздаёт атлас глифов.
     pub fn set_appearance(&mut self, look: Appearance) {
         let next_side = look.atlas_size.clamp(256, 8192);
         #[cfg(feature = "gpu")]

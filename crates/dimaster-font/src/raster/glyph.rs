@@ -9,13 +9,17 @@ use rustybuzz::ttf_parser::OutlineBuilder;
 /// Растр глифа и положение относительно базовой линии.
 #[derive(Debug, Clone, Default)]
 pub struct Bitmap {
+    /// Смещение левого края растра от начала ячейки в пикселях.
     pub left: i32,
     /// Расстояние от базовой линии до верхнего края (вверх — положительное).
     pub top: i32,
+    /// Ширина растра в пикселях.
     pub width: usize,
+    /// Высота растра в пикселях.
     pub height: usize,
     /// Покрытие по байту на пиксель, а у цветного глифа — RGBA.
     pub data: Vec<u8>,
+    /// `true`, если `data` хранит цветной глиф в формате RGBA.
     pub color: bool,
 }
 

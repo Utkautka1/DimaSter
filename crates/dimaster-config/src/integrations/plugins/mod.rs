@@ -235,6 +235,7 @@ impl Plugins {
         self.shared.effects.take()
     }
 
+    /// Запускает зарегистрированную команду плагина по имени.
     pub fn run(&self, command: &str, snapshot: Snapshot) -> Vec<Effect> {
         self.call("run", command, snapshot);
         self.shared.effects.take()

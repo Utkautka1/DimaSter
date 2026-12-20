@@ -10,7 +10,9 @@ use crate::ConfigError;
 /// Правило: по имени его можно заменить или отключить.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuardRule {
+    /// Уникальное имя правила.
     pub name: String,
+    /// Регулярное выражение для распознавания опасной команды.
     pub pattern: String,
     /// Что показывается человеку: «зачем это опасно».
     pub reason: String,
@@ -18,23 +20,28 @@ pub struct GuardRule {
     pub warn: bool,
 }
 
+/// Настройки защиты от вставки и запуска опасных команд.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Guard {
+    /// Включить ли проверку команд.
     pub enabled: bool,
     /// Строгое подтверждение для обычных правил; `false` — все как мягкие.
     pub strict: bool,
     /// Проверять и команду, набранную руками, при `Enter`.
     pub check_typed: bool,
+    /// Действующий и пользовательский набор правил.
     pub rules: Vec<GuardRule>,
     /// Имена встроенных правил, которые не действуют.
     pub disabled: Vec<String>,
     /// Текст, подходящий под такое выражение, правилами не проверяется.
     pub allow: Vec<String>,
-    /// Подсказки внизу окна; `{reason}` — причина.
+    /// Подсказка для мягкого предупреждения при вставке (`{reason}`).
     pub prompt: String,
+    /// Подсказка для строгого предупреждения при вставке (`{reason}`).
     pub prompt_strict: String,
     /// То же при `Enter` (выполнить), а не при вставке.
     pub prompt_run: String,
+    /// Подсказка для строгого предупреждения при `Enter` (`{reason}`).
     pub prompt_run_strict: String,
 }
 

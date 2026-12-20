@@ -72,6 +72,7 @@ pub fn load(path: &Path) -> Result<Config, ConfigError> {
     load_with(path, &[])
 }
 
+/// Загружает конфиг с наложенными таблицами переопределений плагинов.
 pub fn load_with(path: &Path, overrides: &[String]) -> Result<Config, ConfigError> {
     match std::fs::read_to_string(path) {
         Ok(source) => parse_with(&source, path.parent(), overrides),

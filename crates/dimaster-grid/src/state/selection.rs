@@ -10,15 +10,20 @@ use crate::{Cell, Flags, Placement, PromptMark, Row, Terminal};
 /// Клетка в постоянных координатах.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Point {
+    /// Постоянный номер строки с учётом вытесненной истории.
     pub line: u64,
+    /// Индекс колонки в строке (с 0).
     pub col: usize,
 }
 
+/// Режим выделения текста.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectionKind {
     /// По символам.
     Simple,
+    /// По границам слов.
     Word,
+    /// Целыми строками.
     Line,
     /// Прямоугольный блок.
     Block,
@@ -27,8 +32,11 @@ pub enum SelectionKind {
 /// Выделение от точки нажатия до текущей.
 #[derive(Debug, Clone, Copy)]
 pub struct Selection {
+    /// Способ расширения выделения.
     pub kind: SelectionKind,
+    /// Начальная точка выделения (где нажата кнопка).
     pub anchor: Point,
+    /// Текущая точка выделения (куда перемещён указатель).
     pub head: Point,
 }
 
@@ -41,6 +49,7 @@ pub struct Span {
 }
 
 impl Span {
+    /// Проверяет, попадает ли клетка `(line, col)` внутрь выделения.
     pub fn contains(&self, line: u64, col: usize) -> bool {
         if self.block {
             let (left, right) = (self.start.col, self.end.col);
@@ -78,6 +87,7 @@ impl Terminal {
         screen.evicted + screen.history.len().saturating_sub(scroll) as u64
     }
 
+    /// Возвращает строку по её постоянному номеру (из истории или видимого экрана).
     pub fn line(&self, line: u64) -> Option<Cow<'_, Row>> {
         let screen = self.screen();
         let index = usize::try_from(line.checked_sub(screen.evicted)?).ok()?;

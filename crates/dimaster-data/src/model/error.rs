@@ -3,8 +3,10 @@
 
 use std::fmt;
 
+/// Ошибка загрузки данных или выполнения SQL-запроса.
 #[derive(Debug)]
 pub enum DataError {
+    /// Ошибка ввода-вывода при чтении файла.
     Io(std::io::Error),
     /// Формат не определился по расширению.
     UnknownFormat,
@@ -12,7 +14,9 @@ pub enum DataError {
     Empty,
     /// Результат запроса не помещается в отведённую память.
     TooLarge,
+    /// Ошибка разбора содержимого файла.
     Parse(String),
+    /// Ошибка, возвращённая SQLite.
     Sql(rusqlite::Error),
 }
 

@@ -323,6 +323,7 @@ impl<'a> Decoder<'a> {
     }
 }
 
+/// Декодирует GIF-данные в последовательность RGBA-кадров.
 pub fn decode_gif(data: &[u8]) -> Option<Animation> {
     Decoder::open(data)?.run()
 }

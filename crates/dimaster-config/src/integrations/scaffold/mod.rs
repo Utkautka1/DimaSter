@@ -14,6 +14,7 @@ use crate::Config;
 pub struct File {
     /// Путь относительно каталога настроек.
     pub path: &'static str,
+    /// Содержимое файла в UTF-8.
     pub content: String,
     /// Пользовательский файл: создаётся один раз и больше не перезаписывается.
     pub owned_by_user: bool,
