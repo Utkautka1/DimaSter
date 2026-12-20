@@ -125,6 +125,25 @@ fn render_prompt_respects_add_newline() {
 }
 
 #[test]
+fn lua_can_disable_prompt_or_replace_render() {
+    let mut cfg = defaults::default_config(&Theme::default());
+    let ctx = test_context("/home/u");
+    lua::apply_lua(&mut cfg, "return { enabled = false }", &Theme::default()).unwrap();
+    assert!(!cfg.enabled);
+    assert_eq!(render_prompt(&cfg, &ctx), "");
+
+    let custom = r#"
+        return {
+            render = function(ctx, theme)
+                return ctx.user .. "@" .. ctx.time .. ":" .. theme.ansi[2]
+            end
+        }
+    "#;
+    let out = lua::eval_custom_render(custom, &ctx, &Theme::default()).unwrap();
+    assert!(out.starts_with("u@13:20:#"));
+}
+
+#[test]
 fn shell_init_scripts_contain_hooks() {
     assert!(init_script(ShellKind::Zsh, "/usr/bin/dimaster").contains("add-zsh-hook"));
     assert!(init_script(ShellKind::Bash, "/usr/bin/dimaster").contains("PROMPT_COMMAND"));

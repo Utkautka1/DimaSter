@@ -16,20 +16,29 @@ pub(crate) fn run(config: &Config, args: &[String]) -> io::Result<()> {
         Some((head, tail)) => (head.as_str(), tail),
         None => ("search", args),
     };
+    let cfg = load_config(&config.theme);
+    if !cfg.enabled {
+        return Ok(());
+    }
     match sub {
         "init" => run_init(rest),
-        "record" => run_record(rest),
-        "import" => run_import(rest),
-        "stats" => run_stats(),
-        "search" => run_search(config, rest),
+        "record" => run_record(&cfg, rest),
+        "import" => run_import(&cfg, rest),
+        "stats" => run_stats(&cfg),
+        "search" => run_search(cfg, rest),
         other => Err(io::Error::other(format!(
             "неизвестная подкоманда history: {other}"
         ))),
     }
 }
 
-fn open_store() -> io::Result<Store> {
-    let path = default_db_path().ok_or_else(|| io::Error::other("не задан HOME"))?;
+fn open_store(cfg: &dimaster_history::HistoryConfig) -> io::Result<Store> {
+    let path = cfg
+        .db_path
+        .as_ref()
+        .map(PathBuf::from)
+        .or_else(default_db_path)
+        .ok_or_else(|| io::Error::other("не задан HOME"))?;
     Store::open(&path).map_err(|e| io::Error::other(e.to_string()))
 }
 
@@ -56,8 +65,7 @@ fn run_init(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
-fn run_search(config: &Config, args: &[String]) -> io::Result<()> {
-    let mut cfg = load_config(&config.theme);
+fn run_search(mut cfg: dimaster_history::HistoryConfig, args: &[String]) -> io::Result<()> {
     let query = flag_value(args, "--query").unwrap_or_default();
     let session = flag_value(args, "--session").unwrap_or_default();
     if let Some(raw) = flag_value(args, "--filter")
@@ -68,7 +76,7 @@ fn run_search(config: &Config, args: &[String]) -> io::Result<()> {
     let cwd = std::env::current_dir()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let store = open_store()?;
+    let store = open_store(&cfg)?;
     match run_tui(&cfg, &store, current_host(), session, cwd, query)? {
         Selection::Run(cmd) => println!("__DIMASTER_RUN__:{cmd}"),
         Selection::Edit(cmd) => println!("__DIMASTER_EDIT__:{cmd}"),
@@ -77,10 +85,16 @@ fn run_search(config: &Config, args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
-fn run_record(args: &[String]) -> io::Result<()> {
+fn run_record(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Result<()> {
     let command = flag_value(args, "--cmd").unwrap_or_default();
-    if command.trim().is_empty() {
+    if command.trim().is_empty() || !cfg.allows_record(&command) {
         return Ok(());
+    }
+    let mut output = flag_value(args, "--output");
+    if let Some(text) = &mut output
+        && text.len() > cfg.max_output_bytes
+    {
+        text.truncate(cfg.max_output_bytes);
     }
     let entry = NewEntry {
         timestamp: format::now_secs(),
@@ -95,17 +109,17 @@ fn run_record(args: &[String]) -> io::Result<()> {
         session: flag_value(args, "--session").unwrap_or_default(),
         hostname: current_host(),
         shell: flag_value(args, "--shell").unwrap_or_else(|| "zsh".to_owned()),
-        output: flag_value(args, "--output"),
+        output,
     };
-    let store = open_store()?;
+    let store = open_store(cfg)?;
     store
         .record(&entry)
         .map(|_| ())
         .map_err(|e| io::Error::other(e.to_string()))
 }
 
-fn run_import(args: &[String]) -> io::Result<()> {
-    let store = open_store()?;
+fn run_import(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Result<()> {
+    let store = open_store(cfg)?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let atuin = flag_value(args, "--atuin").map(PathBuf::from).or_else(|| {
         home.as_ref()
@@ -125,8 +139,8 @@ fn run_import(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
-fn run_stats() -> io::Result<()> {
-    let store = open_store()?;
+fn run_stats(cfg: &dimaster_history::HistoryConfig) -> io::Result<()> {
+    let store = open_store(cfg)?;
     let s = store
         .stats(15)
         .map_err(|e| io::Error::other(e.to_string()))?;

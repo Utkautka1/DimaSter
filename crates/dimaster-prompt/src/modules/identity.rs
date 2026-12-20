@@ -39,6 +39,10 @@ pub fn format_path(cwd: &Path, home: Option<&Path>, dir: &DirectoryConfig) -> St
         Some(rel) => format!("~/{}", rel.to_string_lossy()),
         None => cwd.to_string_lossy().into_owned(),
     };
+    truncate_parts(raw, dir)
+}
+
+fn truncate_parts(raw: String, dir: &DirectoryConfig) -> String {
     let mut parts: Vec<String> = raw
         .split('/')
         .filter(|s| !s.is_empty())
@@ -52,9 +56,8 @@ pub fn format_path(cwd: &Path, home: Option<&Path>, dir: &DirectoryConfig) -> St
     if parts.is_empty() {
         return "/".to_owned();
     }
-    let limit = dir.truncation_length;
-    if limit > 0 && parts.len() > limit {
-        let tail = parts.split_off(parts.len() - limit);
+    if dir.truncation_length > 0 && parts.len() > dir.truncation_length {
+        let tail = parts.split_off(parts.len() - dir.truncation_length);
         return format!("{}{}", dir.truncation_symbol, tail.join("/"));
     }
     if raw.starts_with('/') {

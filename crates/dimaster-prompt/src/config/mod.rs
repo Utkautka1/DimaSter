@@ -89,6 +89,8 @@ pub struct LanguageConfig {
 /// Полная конфигурация нативного приглашения.
 #[derive(Debug, Clone)]
 pub struct PromptConfig {
+    /// Включено ли приглашение целиком (`false` — полное отключение).
+    pub enabled: bool,
     /// Порядок модулей через шаблон (`$username$directory$git_branch...`).
     pub format: String,
     /// Пустая строка перед приглашением (как `add_newline` в Starship).

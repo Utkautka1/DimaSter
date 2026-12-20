@@ -10,20 +10,34 @@ pub(crate) fn run(config: &Config, args: &[String]) -> io::Result<()> {
     if let Some((first, rest)) = args.split_first()
         && first == "init"
     {
-        return run_init(rest);
+        return run_init(config, rest);
+    }
+    let prompt_cfg = load_config(&config.theme);
+    if !prompt_cfg.enabled {
+        return Ok(());
     }
     let (shell, exit_code, duration_ms) = parse_flags(args)?;
     let mut ctx = Context::from_env(config.theme.clone(), shell);
     ctx.exit_code = exit_code;
     ctx.duration_ms = duration_ms;
-    let prompt_cfg = load_config(&config.theme);
-    let output = render_prompt(&prompt_cfg, &ctx);
+    let output =
+        custom_lua_render(&ctx, &config.theme).unwrap_or_else(|| render_prompt(&prompt_cfg, &ctx));
     let mut stdout = io::stdout().lock();
     stdout.write_all(output.as_bytes())?;
     stdout.flush()
 }
 
-fn run_init(args: &[String]) -> io::Result<()> {
+fn custom_lua_render(ctx: &Context, theme: &dimaster_config::Theme) -> Option<String> {
+    let dir = dimaster_config::config_dir()?;
+    let path = dimaster_config::resolve_config_file(&dir, "ui/prompt.lua", "prompt.lua")?;
+    let source = std::fs::read_to_string(path).ok()?;
+    dimaster_prompt::config::lua::eval_custom_render(&source, ctx, theme)
+}
+
+fn run_init(config: &Config, args: &[String]) -> io::Result<()> {
+    if !load_config(&config.theme).enabled {
+        return Ok(());
+    }
     let name = args.first().map_or("zsh", String::as_str);
     let shell = ShellKind::parse(name)
         .ok_or_else(|| io::Error::other(format!("неизвестная оболочка: {name}")))?;

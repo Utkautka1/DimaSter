@@ -33,6 +33,28 @@ fn build_theme_table(lua: &Lua, theme: &Theme) -> mlua::Result<Table> {
 }
 
 fn apply_fields(cfg: &mut HistoryConfig, t: &Table) {
+    apply_toggles(cfg, t);
+    apply_limits_and_filters(cfg, t);
+    apply_colors(cfg, t);
+}
+
+fn apply_toggles(cfg: &mut HistoryConfig, t: &Table) {
+    set_bool(t, "enabled", &mut cfg.enabled);
+    set_bool(t, "record_enabled", &mut cfg.record_enabled);
+    set_bool(t, "inspect_enabled", &mut cfg.inspect_enabled);
+    set_bool(t, "output_enabled", &mut cfg.output_enabled);
+    set_bool(t, "show_duration", &mut cfg.show_duration);
+    set_bool(t, "show_time", &mut cfg.show_time);
+    set_str(t, "title", &mut cfg.title);
+    if let Ok(path) = t.get::<String>("db_path") {
+        cfg.db_path = Some(path);
+    }
+    if let Ok(list) = t.get::<Table>("ignore_commands") {
+        cfg.ignore_commands = list.sequence_values::<String>().flatten().collect();
+    }
+}
+
+fn apply_limits_and_filters(cfg: &mut HistoryConfig, t: &Table) {
     if let Ok(mode) = t.get::<String>("filter_mode")
         && let Some(parsed) = FilterMode::parse(&mode)
     {
@@ -44,8 +66,9 @@ fn apply_fields(cfg: &mut HistoryConfig, t: &Table) {
     if let Ok(n) = t.get::<usize>("max_output_bytes") {
         cfg.max_output_bytes = n;
     }
-    set_bool(t, "show_duration", &mut cfg.show_duration);
-    set_bool(t, "show_time", &mut cfg.show_time);
+}
+
+fn apply_colors(cfg: &mut HistoryConfig, t: &Table) {
     set_str(t, "accent_fg", &mut cfg.accent_fg);
     set_str(t, "muted_fg", &mut cfg.muted_fg);
     set_str(t, "ok_fg", &mut cfg.ok_fg);

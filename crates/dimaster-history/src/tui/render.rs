@@ -26,7 +26,7 @@ pub fn draw(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Re
 fn draw_search(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
     let accent = parse_color(&app.cfg.accent_fg);
     let muted = parse_color(&app.cfg.muted_fg);
-    let title = format!("DimaSter History  |  history count: {}", app.total_count);
+    let title = format!("{}  |  history count: {}", app.cfg.title, app.total_count);
     let hints = "<esc>: exit, <tab>: edit, <enter>: run, <ctrl-o>: inspect, <ctrl-r>: filter";
     write_colored(out, &title, accent)?;
     queue!(out, MoveTo(0, 1))?;

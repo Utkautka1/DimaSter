@@ -3,8 +3,9 @@
 //! Скрипт получает глобальную таблицу `theme` (`bg`, `fg`, `ansi`) и может
 //! вернуть либо таблицу настроек, либо функцию `function(theme) return {...} end`.
 
+use crate::context::Context;
 use dimaster_config::Theme;
-use mlua::{Lua, Table, Value};
+use mlua::{Function, Lua, Table, Value};
 
 use super::defaults::hex;
 use super::{GitStatusSymbols, ModuleStyle, PromptConfig};
@@ -24,6 +25,34 @@ pub fn apply_lua(cfg: &mut PromptConfig, source: &str, theme: &Theme) -> mlua::R
     Ok(())
 }
 
+/// Вызывает пользовательский Lua-хук `render(ctx, theme)`, если он задан в `ui/prompt.lua`.
+///
+/// Возвращает `Some(строка)`, когда скрипт полностью берёт отрисовку на себя.
+pub fn eval_custom_render(source: &str, ctx: &Context, theme: &Theme) -> Option<String> {
+    let lua = Lua::new();
+    let theme_tbl = build_theme_table(&lua, theme).ok()?;
+    let ctx_tbl = build_context_table(&lua, ctx).ok()?;
+    lua.globals().set("theme", theme_tbl.clone()).ok()?;
+    let val: Value = lua.load(source).eval().ok()?;
+    let table = match val {
+        Value::Table(t) => t,
+        Value::Function(f) => f.call::<Table>(theme_tbl.clone()).ok()?,
+        _ => return None,
+    };
+    let func: Function = table.get("render").ok()?;
+    func.call::<String>((ctx_tbl, theme_tbl)).ok()
+}
+
+fn build_context_table(lua: &Lua, ctx: &Context) -> mlua::Result<Table> {
+    let t = lua.create_table()?;
+    t.set("cwd", ctx.cwd.to_string_lossy().into_owned())?;
+    t.set("user", ctx.user.as_str())?;
+    t.set("exit_code", ctx.exit_code)?;
+    t.set("duration_ms", ctx.duration_ms.unwrap_or(0))?;
+    t.set("time", ctx.display_time())?;
+    Ok(t)
+}
+
 fn build_theme_table(lua: &Lua, theme: &Theme) -> mlua::Result<Table> {
     let t = lua.create_table()?;
     t.set("bg", hex(theme.background))?;
@@ -37,12 +66,29 @@ fn build_theme_table(lua: &Lua, theme: &Theme) -> mlua::Result<Table> {
 }
 
 fn apply_root(cfg: &mut PromptConfig, t: &Table) {
+    apply_flags(cfg, t);
+    apply_styles(cfg, t);
+    apply_directory(cfg, t);
+    apply_git_symbols(cfg, t);
+    apply_character(cfg, t);
+    apply_languages(cfg, t);
+    apply_extra(cfg, t);
+}
+
+fn apply_flags(cfg: &mut PromptConfig, t: &Table) {
+    set_bool(t, "enabled", &mut cfg.enabled);
     set_str(t, "format", &mut cfg.format);
     set_bool(t, "add_newline", &mut cfg.add_newline);
     set_bool(t, "line_break", &mut cfg.line_break);
     set_str(t, "left_cap", &mut cfg.left_cap);
     set_str(t, "right_cap", &mut cfg.right_cap);
     set_bool(t, "username_show_always", &mut cfg.username_show_always);
+    if let Ok(n) = t.get::<u64>("cmd_duration_min_ms") {
+        cfg.cmd_duration_min_ms = n;
+    }
+}
+
+fn apply_styles(cfg: &mut PromptConfig, t: &Table) {
     apply_sub_style(t, "username", &mut cfg.username);
     apply_sub_style(t, "username_root", &mut cfg.username_root);
     apply_sub_style(t, "git_branch", &mut cfg.git_branch);
@@ -50,11 +96,6 @@ fn apply_root(cfg: &mut PromptConfig, t: &Table) {
     apply_sub_style(t, "cmd_duration", &mut cfg.cmd_duration);
     apply_sub_style(t, "status", &mut cfg.status);
     apply_sub_style(t, "time", &mut cfg.time);
-    apply_directory(cfg, t);
-    apply_git_symbols(cfg, t);
-    apply_character(cfg, t);
-    apply_languages(cfg, t);
-    apply_extra(cfg, t);
 }
 
 fn apply_directory(cfg: &mut PromptConfig, root: &Table) {

@@ -56,6 +56,20 @@ impl FilterMode {
 /// Полная конфигурация TUI-истории и её цветовой схемы.
 #[derive(Debug, Clone)]
 pub struct HistoryConfig {
+    /// Включена ли подсистема истории целиком (`false` — полное отключение).
+    pub enabled: bool,
+    /// Разрешена ли запись новых команд в базу (`false` — режим только чтения).
+    pub record_enabled: bool,
+    /// Включён ли экран `Inspect` (`Ctrl+O`).
+    pub inspect_enabled: bool,
+    /// Включён ли экран `Output` (`Enter` в `Inspect`).
+    pub output_enabled: bool,
+    /// Подстроки команд, которые не записываются в историю (приватность).
+    pub ignore_commands: Vec<String>,
+    /// Необязательный пользовательский путь к SQLite-базе.
+    pub db_path: Option<String>,
+    /// Заголовок главного экрана `Search`.
+    pub title: String,
     /// Стартовый режим фильтрации.
     pub filter_mode: FilterMode,
     /// Максимум записей, загружаемых в один экран поиска.
@@ -84,6 +98,13 @@ impl HistoryConfig {
     /// Создаёт конфигурацию по умолчанию в цветах активной темы терминала.
     pub fn from_theme(theme: &Theme) -> Self {
         Self {
+            enabled: true,
+            record_enabled: true,
+            inspect_enabled: true,
+            output_enabled: true,
+            ignore_commands: Vec::new(),
+            db_path: None,
+            title: "DimaSter History".to_owned(),
             filter_mode: FilterMode::Global,
             max_results: 500,
             max_output_bytes: 256 * 1024,
@@ -96,6 +117,17 @@ impl HistoryConfig {
             time_fg: hex(theme.ansi[4]),
             select_bg: hex(theme.ansi[0]),
         }
+    }
+
+    /// Проверяет, должна ли команда записываться с учётом `enabled`, `record_enabled` и `ignore_commands`.
+    pub fn allows_record(&self, command: &str) -> bool {
+        if !self.enabled || !self.record_enabled {
+            return false;
+        }
+        !self
+            .ignore_commands
+            .iter()
+            .any(|pat| !pat.is_empty() && command.contains(pat.as_str()))
     }
 }
 

@@ -8,7 +8,12 @@ use crate::context::Context;
 use crate::modules;
 
 /// Собирает готовую ANSI-строку приглашения для заданного контекста и конфига.
+///
+/// При `cfg.enabled == false` возвращает пустую строку.
 pub fn render_prompt(cfg: &PromptConfig, ctx: &Context) -> String {
+    if !cfg.enabled {
+        return String::new();
+    }
     let mut out = String::new();
     push_break(&mut out, cfg.add_newline);
     let mut chars = cfg.format.chars().peekable();

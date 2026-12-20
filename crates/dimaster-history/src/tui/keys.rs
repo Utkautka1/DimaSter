@@ -35,6 +35,9 @@ fn handle_search(app: &mut App<'_>, key: KeyEvent) {
 }
 
 fn open_inspect(app: &mut App<'_>) {
+    if !app.cfg.inspect_enabled {
+        return;
+    }
     app.screen = Screen::Inspect;
     app.refresh_inspect();
 }
@@ -61,7 +64,7 @@ fn handle_inspect(app: &mut App<'_>, key: KeyEvent) {
         KeyCode::Esc => app.screen = Screen::Search,
         KeyCode::Char('o') if ctrl => app.screen = Screen::Search,
         KeyCode::Tab => select_inspect_edit(app),
-        KeyCode::Enter => app.open_output(),
+        KeyCode::Enter if app.cfg.output_enabled => app.open_output(),
         KeyCode::Char('r') => switch_tab(app, InspectTab::Runs),
         KeyCode::Char('s') => switch_tab(app, InspectTab::Session),
         KeyCode::Char('t') => switch_tab(app, InspectTab::Stats),

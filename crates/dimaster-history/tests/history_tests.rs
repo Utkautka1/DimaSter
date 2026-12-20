@@ -76,6 +76,34 @@ fn lua_config_overrides_filter_and_colors() {
 }
 
 #[test]
+fn lua_can_disable_and_filter_recording() {
+    let mut cfg = HistoryConfig::from_theme(&Theme::default());
+    let script = r#"
+        return {
+            enabled = true,
+            record_enabled = true,
+            inspect_enabled = false,
+            output_enabled = false,
+            ignore_commands = { "SECRET", "export TOKEN" },
+            title = "My History",
+        }
+    "#;
+    lua::apply_lua(&mut cfg, script, &Theme::default()).unwrap();
+    assert!(!cfg.inspect_enabled);
+    assert!(!cfg.output_enabled);
+    assert_eq!(cfg.title, "My History");
+    assert!(cfg.allows_record("cargo test"));
+    assert!(!cfg.allows_record("echo SECRET=123"));
+    assert!(!cfg.allows_record("export TOKEN=abc"));
+
+    cfg.record_enabled = false;
+    assert!(!cfg.allows_record("cargo test"));
+    cfg.record_enabled = true;
+    cfg.enabled = false;
+    assert!(!cfg.allows_record("cargo test"));
+}
+
+#[test]
 fn format_and_shell_init_work() {
     assert_eq!(format::duration(16), "16ms");
     assert_eq!(format::duration(6_000), "6s");

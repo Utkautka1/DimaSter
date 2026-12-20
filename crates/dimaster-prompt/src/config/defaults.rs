@@ -25,6 +25,7 @@ pub fn default_config(theme: &Theme) -> PromptConfig {
     let (red, yellow) = (hex(theme.ansi[1]), hex(theme.ansi[3]));
     let (dark, fg) = (hex(theme.background), hex(theme.foreground));
     PromptConfig {
+        enabled: true,
         format: DEFAULT_FORMAT.to_owned(),
         add_newline: true,
         line_break: true,
