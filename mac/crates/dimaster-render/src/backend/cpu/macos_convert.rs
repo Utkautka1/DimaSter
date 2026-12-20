@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
 use std::ops::Range;
 
 /// Формат упаковки 32-битных пикселей для CoreGraphics.
@@ -14,10 +15,12 @@ pub enum PixelLayout {
     /// Порядок байт `[B, G, R, A]` — нативный для macOS (`32Little | PremultipliedFirst`).
     Bgra32,
     /// Порядок байт `[R, G, B, A]` (`32Big | PremultipliedLast`).
+    #[cfg(test)]
     Rgba32,
 }
 
 /// Прямоугольник в координатах CoreGraphics (начало в левом нижнем углу).
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CoreRect {
     /// Координата левого края в пикселях.
@@ -67,6 +70,7 @@ fn pack_pixel(argb: u32, layout: PixelLayout, already_premultiplied: bool) -> [u
     };
     match layout {
         PixelLayout::Bgra32 => [b, g, r, a],
+        #[cfg(test)]
         PixelLayout::Rgba32 => [r, g, b, a],
     }
 }
@@ -92,6 +96,7 @@ pub fn convert_argb_to_bytes(
 ///
 /// Использует насыщающую арифметику, чтобы выход прямоугольника за нижний край
 /// экрана не приводил к целочисленному переполнению.
+#[cfg(test)]
 pub fn flip_y(y_top: u32, height: u32, total_height: u32) -> u32 {
     total_height.saturating_sub(y_top.saturating_add(height))
 }
@@ -99,6 +104,7 @@ pub fn flip_y(y_top: u32, height: u32, total_height: u32) -> u32 {
 /// Обрезает прямоугольник по размерам буфера и переводит его в координаты `CGRect`.
 ///
 /// Возвращает `None`, если после обрезки ширина или высота стали нулевыми.
+#[cfg(test)]
 pub fn clamp_dirty_rect(
     x: u32,
     y_top: u32,
@@ -123,6 +129,7 @@ pub fn clamp_dirty_rect(
 }
 
 /// Преобразует диапазоны изменённых строк в список `CoreRect` на всю ширину кадра.
+#[cfg(test)]
 pub fn bands_to_dirty_rects(bands: &[Range<usize>], bounds: (u32, u32)) -> Vec<CoreRect> {
     bands
         .iter()
