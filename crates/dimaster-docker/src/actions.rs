@@ -68,7 +68,11 @@ fn compose(action: &str, item: &Item, tail: &str, host: &Host) -> Option<Task> {
         "down" | "remove" => Some(Task::Run(with(&["down"]))),
         "logs" => Some(Task::Follow(with(&["logs", "--follow", "--tail", tail]))),
         // файлы проекта лежат на той же машине, что и демон: по SSH их не прочитать
-        "up" if local_files => Some(Task::Run(compose_files(&project, item, &["up", "--detach"]))),
+        "up" if local_files => Some(Task::Run(compose_files(
+            &project,
+            item,
+            &["up", "--detach"],
+        ))),
         "shell" | "open" => Some(Task::Show(with(&["ps", "-a"]))),
         "inspect" if local_files => Some(Task::Show(compose_files(&project, item, &["config"]))),
         "inspect" => Some(Task::Show(with(&["ps", "-a"]))),

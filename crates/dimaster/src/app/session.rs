@@ -280,12 +280,14 @@ fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
     let mut pending = Vec::with_capacity(PENDING_LIMIT_BYTES);
     let mut last_wake: Option<std::time::Instant> = None;
     let wake_gap = std::time::Duration::from_millis(4);
-    while let Ok(chunk) = rx.recv() {
-        pending.extend_from_slice(&chunk);
-        let closed = drain_queue(&rx, &mut pending);
-        let force = closed || pending.len() >= PENDING_LIMIT_BYTES;
+    loop {
+        let before = pending.len();
+        let closed = recv_next(&rx, &mut pending, wake_gap);
+        let timed_out = !closed && before > 0 && pending.len() == before;
+        let force = closed || timed_out || pending.len() >= PENDING_LIMIT_BYTES;
         let reply = try_flush(output, &mut pending, force);
-        let due = closed || force || last_wake.is_none_or(|t| t.elapsed() >= wake_gap);
+        let timed = last_wake.is_none_or(|t| t.elapsed() >= wake_gap);
+        let due = closed || force || pending.is_empty() || timed;
         if !emit_paced_wake(output, replies, reply, due, &mut last_wake) {
             return;
         }
@@ -297,6 +299,23 @@ fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
     output.signals.close();
     output.signals.raise();
     (output.wake)();
+}
+
+fn recv_next(rx: &Receiver<Vec<u8>>, pending: &mut Vec<u8>, wait: std::time::Duration) -> bool {
+    let got = if pending.is_empty() {
+        rx.recv().map_err(|_| true)
+    } else {
+        // не засыпаем навечно, если окно держало лок на интерактивном символе
+        rx.recv_timeout(wait)
+            .map_err(|e| matches!(e, std::sync::mpsc::RecvTimeoutError::Disconnected))
+    };
+    match got {
+        Ok(chunk) => {
+            pending.extend_from_slice(&chunk);
+            drain_queue(rx, pending)
+        }
+        Err(disconnected) => disconnected,
+    }
 }
 
 fn write_loop(mut writer: impl Write, input: &Receiver<Vec<u8>>, queued: &AtomicUsize) {
