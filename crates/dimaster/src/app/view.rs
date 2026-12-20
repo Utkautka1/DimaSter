@@ -454,6 +454,20 @@ impl View {
         self.renderer.resize(width, height);
         self.fit_font(width);
         let size = self.grid_size();
+        let grid_changed = {
+            let screen = self.term.screen();
+            let cur_rows = screen.rows().len();
+            let cur_cols = screen.rows().first().map_or(0, |r| r.cells.len());
+            size.rows != cur_rows || size.cols != cur_cols
+        };
+        if grid_changed {
+            self.apply_grid_resize(size);
+        }
+        self.window.request_redraw();
+    }
+
+    // полный reflow и SIGWINCH нужны только при реальной смене числа строк/колонок
+    fn apply_grid_resize(&mut self, size: Size) {
         self.term.resize(size);
         // после переразбиения номера строк другие
         self.mode_after_resize();
@@ -468,7 +482,6 @@ impl View {
         }
         self.redraw_canvas();
         self.emit("resize", &format!("{}x{}", size.cols, size.rows));
-        self.window.request_redraw();
     }
 
     /// Ввод пользователя всегда возвращает вид к последней строке.
