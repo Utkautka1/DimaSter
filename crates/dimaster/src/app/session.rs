@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
 use std::thread;
 
 use dimaster_pty::{Pty, WindowSize};
@@ -121,7 +121,9 @@ impl Session {
         let writer = pty.try_clone_master()?;
         let replies = input.clone();
         let queued = input.queued.clone();
-        thread::spawn(move || read_loop(reader, &output, &replies));
+        let (tx, rx) = sync_channel(READ_QUEUE_CHUNKS);
+        thread::spawn(move || read_loop(reader, tx));
+        thread::spawn(move || parse_loop(rx, &output, &replies));
         thread::spawn(move || write_loop(writer, &input_rx, &queued));
         Ok(Self { pty, input })
     }
@@ -146,39 +148,130 @@ impl Session {
     }
 }
 
+// буфер 256 КБ снижает число syscall'ов на потоке чтения PTY
+const READ_BUFFER_BYTES: usize = 256 * 1024;
+// ограничение очереди между читателем и парсером (защита памяти при бесконечном выводе)
+const READ_QUEUE_CHUNKS: usize = 64;
+// верхний предел пачки до принудительного захвата блокировки терминала
+const PENDING_LIMIT_BYTES: usize = 1024 * 1024;
+// сколько байт парсить за один захват лока, чтобы окно не голодало при бесконечном потоке
+const PARSE_SLICE_BYTES: usize = 256 * 1024;
+
 // блокировка берётся на одну порцию и отдаётся на время работы ffmpeg
-fn feed(terminal: &SharedTerminal, mut bytes: &[u8]) -> Vec<u8> {
+fn feed_guard(
+    terminal: &SharedTerminal,
+    mut guard: parking_lot::MutexGuard<'_, dimaster_grid::Terminal>,
+    mut bytes: &[u8],
+) -> Vec<u8> {
+    let mut reply = Vec::new();
+    let (used, slow) = guard.advance_part(bytes);
+    if slow.is_none() && used == bytes.len() {
+        reply.extend(guard.take_reply());
+        return reply;
+    }
+    drop(guard);
+    bytes = &bytes[used..];
+    if let Some(slow) = slow {
+        let image = slow.decode();
+        let mut g = terminal.lock();
+        g.finish_image(image);
+        reply.extend(g.take_reply());
+    }
+    reply.extend(feed_rest(terminal, bytes));
+    reply
+}
+
+fn feed_rest(terminal: &SharedTerminal, mut bytes: &[u8]) -> Vec<u8> {
+    let mut reply = Vec::new();
     while !bytes.is_empty() {
-        let (used, slow) = terminal.lock().advance_part(bytes);
+        let chunk = bytes.len().min(PARSE_SLICE_BYTES);
+        let (used, slow) = {
+            let mut guard = terminal.lock();
+            let step = guard.advance_part(&bytes[..chunk]);
+            if step.1.is_none() && step.0 == bytes.len() {
+                reply.extend(guard.take_reply());
+            }
+            step
+        };
         bytes = &bytes[used..];
         if let Some(slow) = slow {
             let image = slow.decode();
-            terminal.lock().finish_image(image);
+            let mut g = terminal.lock();
+            g.finish_image(image);
+            reply.extend(g.take_reply());
         }
     }
-    terminal.lock().take_reply()
+    reply
 }
 
-fn read_loop(mut reader: impl Read, output: &Output, replies: &Input) {
-    let mut buf = [0; 64 * 1024];
+fn try_flush(output: &Output, pending: &mut Vec<u8>, force: bool) -> Option<Vec<u8>> {
+    if pending.is_empty() {
+        return None;
+    }
+    let guard = if force {
+        output.terminal.lock()
+    } else {
+        output.terminal.try_lock()?
+    };
+    let reply = feed_guard(&output.terminal, guard, pending);
+    pending.clear();
+    Some(reply)
+}
+
+fn handle_reply(output: &Output, replies: &Input, reply: Option<Vec<u8>>) -> bool {
+    let Some(reply) = reply else { return true };
+    if !reply.is_empty() && !replies.reply(reply) {
+        output.signals.close();
+        output.signals.raise();
+        (output.wake)();
+        return false;
+    }
+    if output.signals.raise() {
+        (output.wake)();
+    }
+    true
+}
+
+// отдельный поток читает PTY без блокировки на Terminal, чтобы cat/сборки не ждали окно
+fn read_loop(mut reader: impl Read, tx: SyncSender<Vec<u8>>) {
+    let mut buf = vec![0; READ_BUFFER_BYTES];
     loop {
         // EIO после выхода shell — обычное завершение
         let read = reader.read(&mut buf).unwrap_or(0);
-        if read == 0 {
-            output.signals.close();
-            output.signals.raise();
-            return (output.wake)();
-        }
-        let reply = feed(&output.terminal, &buf[..read]);
-        if !reply.is_empty() && !replies.reply(reply) {
-            output.signals.close();
-            output.signals.raise();
-            return (output.wake)();
-        }
-        if output.signals.raise() {
-            (output.wake)();
+        if read == 0 || tx.send(buf[..read].to_vec()).is_err() {
+            return;
         }
     }
+}
+
+fn drain_queue(rx: &Receiver<Vec<u8>>, pending: &mut Vec<u8>) -> bool {
+    while pending.len() < PENDING_LIMIT_BYTES {
+        match rx.try_recv() {
+            Ok(chunk) => pending.extend_from_slice(&chunk),
+            Err(std::sync::mpsc::TryRecvError::Empty) => return false,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => return true,
+        }
+    }
+    false
+}
+
+fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
+    let mut pending = Vec::with_capacity(PENDING_LIMIT_BYTES);
+    while let Ok(chunk) = rx.recv() {
+        pending.extend_from_slice(&chunk);
+        let closed = drain_queue(&rx, &mut pending);
+        let force = closed || pending.len() >= PENDING_LIMIT_BYTES;
+        if !handle_reply(output, replies, try_flush(output, &mut pending, force)) {
+            return;
+        }
+        if closed {
+            break;
+        }
+    }
+    let _ = handle_reply(output, replies, try_flush(output, &mut pending, true));
+    output.signals.close();
+    output.signals.raise();
+    (output.wake)();
 }
 
 fn write_loop(mut writer: impl Write, input: &Receiver<Vec<u8>>, queued: &AtomicUsize) {

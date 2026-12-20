@@ -81,6 +81,9 @@ impl View {
 
     /// Отдаёт диктору текущий экран, если тот запущен.
     pub(crate) fn publish_access(&mut self) {
+        if self.access.is_none() {
+            return;
+        }
         let snapshot = self.access_snapshot();
         let scroll = self.scroll;
         let Some(access) = &mut self.access else {

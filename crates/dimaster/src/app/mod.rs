@@ -307,6 +307,7 @@ impl ApplicationHandler<Wake> for App {
             }
             Wake::Output => {}
         }
+        release(&mut self.view);
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
@@ -334,6 +335,7 @@ impl ApplicationHandler<Wake> for App {
             WindowEvent::MouseInput { state, button, .. } => self.mouse(event_loop, state, button),
             _ => {}
         }
+        release(&mut self.view);
     }
 }
 
@@ -346,6 +348,13 @@ fn locked(view: &mut Option<View>) -> Option<&mut View> {
     let view = view.as_mut()?;
     view.term.acquire();
     Some(view)
+}
+
+// отдаёт терминал потоку разбора сразу после события, не дожидаясь about_to_wait
+fn release(view: &mut Option<View>) {
+    if let Some(view) = view.as_mut() {
+        view.term.release();
+    }
 }
 
 // начальный размер из настроек; тайловый композитор вправе его не принять

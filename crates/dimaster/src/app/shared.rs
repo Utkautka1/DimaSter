@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use dimaster_grid::Terminal;
 use parking_lot::lock_api::ArcMutexGuard;
-use parking_lot::{FairMutex, RawFairMutex};
+use parking_lot::{Mutex, RawMutex};
 
-pub(crate) type SharedTerminal = Arc<FairMutex<Terminal>>;
+pub(crate) type SharedTerminal = Arc<Mutex<Terminal>>;
 
 /// Что поток разбора сообщает окну.
 #[derive(Debug, Default)]
@@ -44,13 +44,13 @@ impl Signals {
 /// и [`Held::release`].
 pub(crate) struct Held {
     shared: SharedTerminal,
-    guard: Option<ArcMutexGuard<RawFairMutex, Terminal>>,
+    guard: Option<ArcMutexGuard<RawMutex, Terminal>>,
 }
 
 impl Held {
     /// Новый терминал сразу захвачен окном.
     pub(crate) fn new(terminal: Terminal) -> Self {
-        let shared = Arc::new(FairMutex::new(terminal));
+        let shared = Arc::new(Mutex::new(terminal));
         let guard = Some(shared.lock_arc());
         Self { shared, guard }
     }

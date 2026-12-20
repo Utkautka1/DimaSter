@@ -207,6 +207,10 @@ impl View {
     /// Обрабатывает новые строки вывода правилами `output_rules` и событием `output`.
     pub(crate) fn eval_output_hooks(&mut self) {
         let end = self.term.line_range().end;
+        if self.hooks.output_rules.is_empty() && self.plugins.is_none() {
+            self.hooks.last_output_line = end;
+            return;
+        }
         let from = self
             .hooks
             .last_output_line
