@@ -25,6 +25,8 @@ graph TD
     app --> access[dimaster-access]
     access -.-> accesskit
     app --> view[dimaster-view]
+    app --> prompt[dimaster-prompt]
+    prompt --> config
     view --> data[dimaster-data]
     view --> config
     view --> i18n
@@ -51,6 +53,11 @@ flowchart LR
     backend --> gpu["gpu — pipeline, текстуры и шейдеры (feature gpu)"]
     render --> scene["scene — геометрия и сборка кадра"]
     render --> text["text — шейпинг, BiDi и атлас глифов"]
+
+    prompt["dimaster-prompt"] --> pcfg["config — defaults, Lua ui/prompt.lua, fallback starship.toml"]
+    prompt --> pmod["modules — identity, git, languages"]
+    prompt --> pren["render — ansi, pill, format"]
+    prompt --> psh["shell — init-скрипты zsh/bash/fish"]
 ```
 
 Внешний Rust API этих крейтов остаётся доступен через прежние корневые пути. Внутренние файлы сгруппированы по области ответственности; перенос не требует от вызывающих крейтов менять `dimaster_config::…`, `dimaster_grid::…` или `dimaster_render::…`.

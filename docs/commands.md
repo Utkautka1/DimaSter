@@ -33,6 +33,7 @@ DimaSter содержит встроенные консольные утилит
 | `tree [папка]` | `tree` | Дерево каталогов | [`files`](lua/settings/files.md) |
 | `examples [команда]` | `examples` | Встроенная шпаргалка с примерами команд | [`files.pages`](lua/settings/examples.md) |
 | `mon` | `top` | Интерактивный системный монитор | [`monitor`](lua/settings/monitor.md) |
+| — | `prompt [init zsh\|bash\|fish]` | Нативное приглашение командной строки (замена `starship`) с Lua-конфигом `ui/prompt.lua` и фоллбэком на `ui/starship.toml` | `ui/prompt.lua` |
 | `Ctrl+Shift+R` | — | Быстрое меню команд проекта (Cargo, Make, npm, Python, …) | [`project`](lua/settings/project.md) |
 
 ---

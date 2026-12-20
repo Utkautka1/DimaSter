@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Пока нет изменений после выпуска 2.0.1.
+### Новые возможности
+
+- **`dimaster prompt` (нативный аналог `starship` на чистом Rust):** новый крейт `crates/dimaster-prompt` (`#![forbid(unsafe_code)]`) с модулями `username`, `directory` (усечение и подмены), `git_branch` (прямое чтение `.git/HEAD`), `git_status` (настраиваемые символы, включая `!?`), `cmd_duration`, `status`, `time`, `character`, языками (`rust`, `python`, `nodejs`, `golang`, `c`, `java`, `php`), полной кастомизацией через `ui/prompt.lua` (с доступом к цветам темы), фоллбэком на `ui/starship.toml` и генератором `dimaster prompt init zsh|bash|fish`.
 
 ## 2.0.1 — 20 декабря 2026
 
