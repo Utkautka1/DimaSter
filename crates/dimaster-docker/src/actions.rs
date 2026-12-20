@@ -47,9 +47,18 @@ fn container(action: &str, item: &Item, tail: &str, shell: &[String]) -> Option<
     }
 }
 
+fn compose_files(project: &[String], item: &Item, tail_args: &[&str]) -> Vec<String> {
+    let files = item
+        .files
+        .iter()
+        .flat_map(|f| ["--file".to_owned(), f.clone()]);
+    [project.to_vec(), files.collect(), words(tail_args)].concat()
+}
+
 fn compose(action: &str, item: &Item, tail: &str, host: &Host) -> Option<Task> {
     let project = words(&["compose", "--project-name", &item.id]);
     let with = |rest: &[&str]| [project.clone(), words(rest)].concat();
+    let local_files = *host == Host::Local && !item.files.is_empty();
     match action {
         "toggle" if item.cells.get(1).is_some_and(|s| s.contains("running")) => {
             Some(Task::Run(with(&["stop"])))
@@ -59,22 +68,18 @@ fn compose(action: &str, item: &Item, tail: &str, host: &Host) -> Option<Task> {
         "down" | "remove" => Some(Task::Run(with(&["down"]))),
         "logs" => Some(Task::Follow(with(&["logs", "--follow", "--tail", tail]))),
         // файлы проекта лежат на той же машине, что и демон: по SSH их не прочитать
-        "up" if *host == Host::Local && !item.files.is_empty() => {
-            let files = item
-                .files
-                .iter()
-                .flat_map(|f| ["--file".to_owned(), f.clone()]);
-            Some(Task::Run(
-                [project.clone(), files.collect(), words(&["up", "--detach"])].concat(),
-            ))
-        }
+        "up" if local_files => Some(Task::Run(compose_files(&project, item, &["up", "--detach"]))),
+        "shell" | "open" => Some(Task::Show(with(&["ps", "-a"]))),
+        "inspect" if local_files => Some(Task::Show(compose_files(&project, item, &["config"]))),
+        "inspect" => Some(Task::Show(with(&["ps", "-a"]))),
         _ => None,
     }
 }
 
-// образы, тома и сети: удалить, очистить, посмотреть
+// образы, тома и сети: посмотреть подробности (Enter / i), удалить, очистить
 fn resource(kind: &str, action: &str, item: &Item) -> Option<Task> {
     match action {
+        "shell" | "open" | "inspect" => Some(Task::Show(words(&[kind, "inspect", &item.id]))),
         "remove" => Some(Task::Run(words(&[kind, "rm", &item.id]))),
         "prune" => Some(Task::Run(words(&[kind, "prune", "--force"]))),
         _ => None,
@@ -90,7 +95,7 @@ pub(crate) struct Context<'a> {
 
 /// `None` — на этой вкладке действие не имеет смысла.
 pub(crate) fn task(kind: Kind, action: &str, item: &Item, context: &Context<'_>) -> Option<Task> {
-    if action == "inspect" && kind != Kind::Compose {
+    if action == "inspect" && kind == Kind::Containers {
         return Some(Task::Show(words(&["inspect", &item.id])));
     }
     let tail = context.tail.to_string();
@@ -146,5 +151,26 @@ mod tests {
         );
         assert_eq!(found(Kind::Images, "toggle", ""), None);
         assert_eq!(found(Kind::Compose, "up", ""), None);
+    }
+
+    #[test]
+    fn enter_opens_details_on_all_tabs() {
+        let show = |a: &[&str]| Some(Task::Show(words(a)));
+        assert_eq!(
+            found(Kind::Compose, "shell", ""),
+            show(&["compose", "--project-name", "abc", "ps", "-a"])
+        );
+        assert_eq!(
+            found(Kind::Images, "shell", ""),
+            show(&["image", "inspect", "abc"])
+        );
+        assert_eq!(
+            found(Kind::Volumes, "shell", ""),
+            show(&["volume", "inspect", "abc"])
+        );
+        assert_eq!(
+            found(Kind::Networks, "shell", ""),
+            show(&["network", "inspect", "abc"])
+        );
     }
 }
