@@ -130,11 +130,12 @@ classDiagram
     class Picture { serial; animation; started; generation; playback }
     class Placement { col; cols; rows; picture; crop; under_text }
     class VirtualPlacement { picture; cols; rows }
-    class PackedRow { wrapped; mark; images; text; runs; extras }
+    class Row { cells; extras; wrapped; mark; images; has_wide }
+    class Cell { ch; style }
     class Textures { +prepare(images) +get(image) }
     State *-- Store
     Store *-- VirtualPlacement
-    Screen *-- PackedRow
+    Screen *-- Row
     Row *-- Placement
     Placement --> Picture
     VirtualPlacement --> Picture
@@ -454,7 +455,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant R as поток разбора
-    participant T as Terminal (FairMutex)
+    participant T as Terminal (Mutex)
     participant W as поток окна
     R->>T: lock, advance(порция), unlock
     R-->>W: Wake (один на пачку)
