@@ -2,6 +2,7 @@
 //! терминала программе внутри контейнера.
 
 use std::io::{self, Write};
+use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyEventKind};
 use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
@@ -52,12 +53,18 @@ fn attach(app: &mut App, args: &[String], out: &mut impl Write) -> io::Result<()
 
 fn work(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let mut stale = true;
+    let poll = app
+        .config
+        .settings
+        .poll_ms
+        .map(Duration::from_millis)
+        .unwrap_or_else(|| dimaster_limits::TUI_POLL_MS.millis());
     while !app.done {
         if stale {
             draw(app, out)?;
         }
         // просыпаемся и без нажатий: списки и логи приходят из потоков
-        stale = event::poll(dimaster_limits::TUI_POLL_MS.millis())?;
+        stale = event::poll(poll)?;
         if stale {
             match event::read()? {
                 Event::Key(key) if key.kind != KeyEventKind::Release => app.press(key),

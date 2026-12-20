@@ -22,6 +22,10 @@ pub struct Monitor {
     pub columns: Vec<String>,
     /// Колонка сортировки.
     pub sort: String,
+    /// Включать обратный порядок сортировки по умолчанию.
+    pub reverse: bool,
+    /// Показывать только процессы текущего пользователя по умолчанию.
+    pub own_only: bool,
     /// Показывать процессы деревом по умолчанию.
     pub tree: bool,
     /// Показывать потоки.
@@ -30,6 +34,10 @@ pub struct Monitor {
     pub signals: Vec<String>,
     /// Спрашивать перед отправкой сигнала.
     pub confirm: bool,
+    /// Клавиши подтверждения отправки сигнала.
+    pub confirm_keys: Vec<String>,
+    /// Варианты интервала обновления в меню настроек (мс).
+    pub interval_steps: Vec<u64>,
     /// Сколько ядер в одной строке; 0 — по ширине окна.
     pub cpu_columns: usize,
     /// Символ заполненной части полосы загрузки.
@@ -124,10 +132,14 @@ impl Default for Monitor {
             panels: words("cpu memory system network disks"),
             columns: words("pid user nice threads memory state cpu mem time command"),
             sort: "cpu".to_owned(),
+            reverse: false,
+            own_only: false,
             tree: false,
             threads: false,
             signals: words("TERM KILL INT HUP QUIT STOP CONT USR1 USR2"),
             confirm: true,
+            confirm_keys: words("y Y н Н enter"),
+            interval_steps: vec![500, 1000, 1500, 2000],
             cpu_columns: 0,
             bar_full: "|".to_owned(),
             bar_empty: " ".to_owned(),
@@ -187,16 +199,18 @@ fn labels() -> Named<String> {
     found
 }
 
-// проценты у порогов, у остального — знакоместа и штуки
+// проценты у порогов, у остального — знакоместа, штуки и мс
 fn sizes() -> Named<u64> {
     let list = [
         ("core_width", 38),
         ("cpu", 5),
         ("critical_percent", 80),
         ("files", 500),
+        ("first_interval_ms", 500),
         ("mem", 5),
         ("memory", 7),
         ("nice", 3),
+        ("page_step", 0),
         ("pid", 7),
         ("state", 1),
         ("threads", 4),
@@ -295,19 +309,35 @@ impl Monitor {
     }
 }
 
-pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
-    flag(found, "enabled", &mut monitor.enabled)?;
-    command(found, &mut monitor.command)?;
+fn apply_behavior(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
+    flag(found, "reverse", &mut monitor.reverse)?;
+    flag(found, "own_only", &mut monitor.own_only)?;
+    flag(found, "tree", &mut monitor.tree)?;
+    flag(found, "confirm", &mut monitor.confirm)?;
+    flag(found, "confirm_keys", &mut monitor.confirm_keys)?;
+    flag(found, "threads", &mut monitor.threads)?;
+    flag(found, "signals", &mut monitor.signals)
+}
+
+fn apply_timing(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
     flag(found, "interval_ms", &mut monitor.interval_ms)?;
     // слишком частый опрос сам занял бы процессор
     monitor.interval_ms = monitor.interval_ms.clamp(250, 60_000);
+    flag(found, "interval_steps", &mut monitor.interval_steps)?;
+    for step in &mut monitor.interval_steps {
+        *step = (*step).clamp(250, 60_000);
+    }
+    Ok(())
+}
+
+pub(crate) fn apply(found: &Table, monitor: &mut Monitor) -> Result<(), ConfigError> {
+    flag(found, "enabled", &mut monitor.enabled)?;
+    command(found, &mut monitor.command)?;
+    apply_timing(found, monitor)?;
     flag(found, "panels", &mut monitor.panels)?;
     flag(found, "columns", &mut monitor.columns)?;
     flag(found, "sort", &mut monitor.sort)?;
-    flag(found, "tree", &mut monitor.tree)?;
-    flag(found, "confirm", &mut monitor.confirm)?;
-    flag(found, "threads", &mut monitor.threads)?;
-    flag(found, "signals", &mut monitor.signals)?;
+    apply_behavior(found, monitor)?;
     flag(found, "cpu_columns", &mut monitor.cpu_columns)?;
     text(found, "bar_full", &mut monitor.bar_full)?;
     text(found, "bar_empty", &mut monitor.bar_empty)?;

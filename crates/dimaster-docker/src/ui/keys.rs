@@ -52,7 +52,7 @@ fn step(app: &mut App, delta: isize) {
 }
 
 fn act(app: &mut App, name: &str) {
-    let page = app.page.max(1) as isize;
+    let page = app.page_step() as isize;
     match name {
         "down" => step(app, 1),
         "up" => step(app, -1),
@@ -117,22 +117,30 @@ fn output(app: &mut App, code: KeyCode) {
         app.mode = Mode::List;
         return;
     }
+    let step = app.page_step();
     let page = app.page;
     match &mut app.mode {
         Mode::Text { lines, scroll } => {
-            *scroll = scrolled(*scroll, code, page).min(lines.len().saturating_sub(1));
+            *scroll = scrolled(*scroll, code, step).min(lines.len().saturating_sub(1));
         }
         Mode::Logs { tail, back } => {
             let most = tail.lines.len().saturating_sub(page);
-            *back = scrolled(*back, backwards(code), page).min(most);
+            *back = scrolled(*back, backwards(code), step).min(most);
         }
         _ => {}
     }
 }
 
-fn confirm(app: &mut App, code: KeyCode) {
+fn confirm(app: &mut App, key: KeyEvent) {
+    let pressed = key_name(key);
+    let accepted = app
+        .config
+        .settings
+        .confirm_keys
+        .iter()
+        .any(|k| k == &pressed);
     let mode = std::mem::replace(&mut app.mode, Mode::List);
-    if let (Mode::Confirm(task, _), KeyCode::Char('y')) = (mode, code) {
+    if let (Mode::Confirm(task, _), true) = (mode, accepted) {
         app.perform(task);
     }
 }
@@ -155,7 +163,7 @@ impl App {
                 }
             }
             Mode::Filter => filter(self, key.code),
-            Mode::Confirm(..) => confirm(self, key.code),
+            Mode::Confirm(..) => confirm(self, key),
             Mode::Text { .. } | Mode::Logs { .. } => output(self, key.code),
         }
     }

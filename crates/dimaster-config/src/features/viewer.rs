@@ -73,6 +73,20 @@ pub struct ViewSettings {
     pub row_numbers: bool,
     /// Принимать команды `dimaster view --send`.
     pub remote: bool,
+    /// Шаг прокрутки страницы в строках; `None` — по высоте экрана.
+    pub page_step: Option<usize>,
+    /// Максимальная ширина карточки записи в символах; `None` — вся ширина экрана.
+    pub preview_width: Option<usize>,
+    /// Открывать ли карточку записи сразу в виде JSON.
+    pub record_json: bool,
+    /// Подсказка в строке состояния в режиме записи; `None` — встроенная.
+    pub record_hint: Option<String>,
+    /// Подсказка в строке состояния в режиме графика; `None` — встроенная.
+    pub plot_hint: Option<String>,
+    /// Применять ли поиск на каждую букву (`false` — только по Enter).
+    pub live_search: bool,
+    /// Учитывать ли регистр при нечётком поиске.
+    pub search_case_sensitive: bool,
     /// Палитра цветов просмотрщика.
     pub colors: ViewColors,
     /// Клавиша и действие; `None` снимает назначение.
@@ -81,9 +95,9 @@ pub struct ViewSettings {
     pub click: Vec<String>,
 }
 
-impl Default for ViewSettings {
+impl Default for ViewColors {
     fn default() -> Self {
-        let colors = ViewColors {
+        Self {
             header: Some(ViewColor::Index(4)),
             text: None,
             selected: None,
@@ -91,7 +105,12 @@ impl Default for ViewSettings {
             status: Some(ViewColor::Index(5)),
             zebra: None,
             numbers: Some(ViewColor::Index(8)),
-        };
+        }
+    }
+}
+
+impl Default for ViewSettings {
+    fn default() -> Self {
         Self {
             enabled: true,
             max_width: 40,
@@ -100,7 +119,14 @@ impl Default for ViewSettings {
             header: true,
             row_numbers: false,
             remote: false,
-            colors,
+            page_step: None,
+            preview_width: None,
+            record_json: false,
+            record_hint: None,
+            plot_hint: None,
+            live_search: true,
+            search_case_sensitive: false,
+            colors: ViewColors::default(),
             keys: Vec::new(),
             click: CLICK.map(String::from).to_vec(),
         }
@@ -186,28 +212,53 @@ fn keys(root: &Table) -> mlua::Result<Vec<(String, Option<String>)>> {
         .collect()
 }
 
+fn read_bool(root: &Table, key: &str, default: bool) -> mlua::Result<bool> {
+    Ok(root.get::<Option<bool>>(key)?.unwrap_or(default))
+}
+
+fn read_opt_size(root: &Table, key: &str) -> mlua::Result<Option<usize>> {
+    Ok(root.get::<Option<usize>>(key)?.map(|v| v.max(1)))
+}
+
+fn read_opt_str(root: &Table, key: &str) -> mlua::Result<Option<String>> {
+    root.get::<Option<String>>(key)
+}
+
+fn apply_behavior(root: &Table, view: &mut ViewSettings) -> mlua::Result<()> {
+    view.page_step = read_opt_size(root, "page_step")?;
+    view.preview_width = read_opt_size(root, "preview_width")?;
+    view.record_json = read_bool(root, "record_json", view.record_json)?;
+    view.record_hint = read_opt_str(root, "record_hint")?;
+    view.plot_hint = read_opt_str(root, "plot_hint")?;
+    view.live_search = read_bool(root, "live_search", view.live_search)?;
+    view.search_case_sensitive =
+        read_bool(root, "search_case_sensitive", view.search_case_sensitive)?;
+    Ok(())
+}
+
 fn settings(root: &Table) -> mlua::Result<ViewSettings> {
     let base = ViewSettings::default();
-    let flag = |key: &str, default: bool| {
-        Ok::<_, mlua::Error>(root.get::<Option<bool>>(key)?.unwrap_or(default))
-    };
-    let size = |key: &str, default: usize| {
-        Ok::<_, mlua::Error>(root.get::<Option<usize>>(key)?.unwrap_or(default))
-    };
-    Ok(ViewSettings {
-        enabled: flag("enabled", base.enabled)?,
-        max_width: size("max_width", base.max_width)?.max(1),
-        gap: size("gap", base.gap)?.min(16),
-        fit: flag("fit", base.fit)?,
-        header: flag("header", base.header)?,
-        row_numbers: flag("row_numbers", base.row_numbers)?,
-        remote: flag("remote", base.remote)?,
+    let max_width = root
+        .get::<Option<usize>>("max_width")?
+        .unwrap_or(base.max_width);
+    let gap = root.get::<Option<usize>>("gap")?.unwrap_or(base.gap);
+    let mut view = ViewSettings {
+        enabled: read_bool(root, "enabled", base.enabled)?,
+        max_width: max_width.max(1),
+        gap: gap.min(16),
+        fit: read_bool(root, "fit", base.fit)?,
+        header: read_bool(root, "header", base.header)?,
+        row_numbers: read_bool(root, "row_numbers", base.row_numbers)?,
+        remote: read_bool(root, "remote", base.remote)?,
         colors: colors(root, base.colors)?,
         keys: keys(root)?,
         click: root
             .get::<Option<Vec<String>>>("click")?
             .unwrap_or(base.click),
-    })
+        ..base
+    };
+    apply_behavior(root, &mut view)?;
+    Ok(view)
 }
 
 // правила колонок: общие, а поверх них правила именно этой таблицы
@@ -387,5 +438,26 @@ mod tests {
     #[test]
     fn wrong_color_is_an_error() {
         assert!(Viewer::parse("return { colors = { header = 'pink' } }").is_err());
+    }
+
+    #[test]
+    fn behavior_settings_parse_and_clamp() {
+        let script = r#"return {
+            page_step = 0,
+            preview_width = 50,
+            record_json = true,
+            record_hint = "custom record",
+            plot_hint = "custom plot",
+            live_search = false,
+            search_case_sensitive = true,
+        }"#;
+        let s = Viewer::parse(script).expect("view.lua").settings;
+        assert_eq!(s.page_step, Some(1));
+        assert_eq!(s.preview_width, Some(50));
+        assert!(s.record_json);
+        assert_eq!(s.record_hint.as_deref(), Some("custom record"));
+        assert_eq!(s.plot_hint.as_deref(), Some("custom plot"));
+        assert!(!s.live_search);
+        assert!(s.search_case_sensitive);
     }
 }

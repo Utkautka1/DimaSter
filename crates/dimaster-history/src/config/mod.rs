@@ -180,7 +180,7 @@ impl Default for BoxChars {
 }
 
 /// Полная конфигурация TUI-истории и её цветовой схемы.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct HistoryConfig {
     /// Включена ли подсистема истории целиком (`false` — полное отключение).
     pub enabled: bool,
@@ -263,17 +263,24 @@ impl HistoryConfig {
 
     fn with_defaults() -> Self {
         Self {
-            enabled: true, record_enabled: true, inspect_enabled: true, output_enabled: true,
-            list_order: ListOrder::BottomUp, arrows_edit: true, capture_output: true,
-            up_arrow: true, ignore_commands: Vec::new(), db_path: None,
+            enabled: true,
+            record_enabled: true,
+            inspect_enabled: true,
+            output_enabled: true,
+            arrows_edit: true,
+            capture_output: true,
+            up_arrow: true,
             title: "DimaSter History".to_owned(),
-            filter_mode: FilterMode::Global, search_mode: SearchMode::FullText,
-            max_results: 500, max_inspect_rows: 200, stats_top_limit: 20,
-            list_page_step: 10, output_page_step: 15, max_output_bytes: 256 * 1024,
-            show_duration: true, show_time: true, show_numbers: true,
-            accent_fg: String::new(), muted_fg: String::new(), ok_fg: String::new(),
-            err_fg: String::new(), time_fg: String::new(), select_bg: String::new(),
-            texts: HistoryTexts::default(), box_chars: BoxChars::default(),
+            max_results: 500,
+            max_inspect_rows: 200,
+            stats_top_limit: 20,
+            list_page_step: 10,
+            output_page_step: 15,
+            max_output_bytes: 256 * 1024,
+            show_duration: true,
+            show_time: true,
+            show_numbers: true,
+            ..Self::default()
         }
     }
 

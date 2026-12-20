@@ -78,6 +78,14 @@ impl Kind {
         }
     }
 
+    /// Находит вкладку по её имени из `docker.lua` (без учёта регистра).
+    pub(crate) fn from_name(name: &str) -> Option<Self> {
+        KINDS
+            .iter()
+            .copied()
+            .find(|k| k.name().eq_ignore_ascii_case(name))
+    }
+
     fn fields(self) -> &'static [Column] {
         match self {
             Self::Containers => CONTAINERS,
@@ -192,5 +200,12 @@ mod tests {
         assert_eq!(found[0].files, ["/a.yml", "/b.yml"]);
         let image = Kind::Images.parse(r#"{"Repository":"<none>","Tag":"<none>","ID":"abc"}"#);
         assert_eq!(image[0].id, "abc");
+    }
+
+    #[test]
+    fn from_name_is_case_insensitive() {
+        assert_eq!(Kind::from_name("images"), Some(Kind::Images));
+        assert_eq!(Kind::from_name("COMPOSE"), Some(Kind::Compose));
+        assert_eq!(Kind::from_name("unknown"), None);
     }
 }

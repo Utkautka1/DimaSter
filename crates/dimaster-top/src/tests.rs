@@ -107,3 +107,25 @@ fn arrows_and_letters_move_both_ways() {
     press(&mut app, KeyCode::Char('k'));
     assert_eq!(app.selected, 0);
 }
+
+#[test]
+fn monitor_lua_defaults_and_overrides_work() {
+    let mut config = Monitor::default();
+    config.reverse = true;
+    config.own_only = true;
+    if let Some(entry) = config.sizes.iter_mut().find(|s| s.0 == "page_step") {
+        entry.1 = 2;
+    }
+    config.interval_steps = vec![400, 900];
+    config.interval_ms = 400;
+    if let Some(entry) = config.labels.iter_mut().find(|l| l.0 == "hint") {
+        entry.1 = "custom-hint".to_owned();
+    }
+    let mut app = App::new(config);
+    assert!(app.flags.reverse);
+    assert!(app.flags.own_only);
+    let frame = render::frame(&mut app, 80, 20);
+    assert!(frame.last().is_some_and(|s| s.contains("custom-hint")));
+    app.press(KeyEvent::new(KeyCode::PageDown, KeyModifiers::empty()));
+    assert_eq!(app.selected, 2.min(app.rows.len().saturating_sub(1)));
+}

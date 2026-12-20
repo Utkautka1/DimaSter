@@ -137,6 +137,14 @@ fn header(app: &App, width: usize) -> String {
     paint(app, "header", &text)
 }
 
+fn hint_text(app: &App) -> String {
+    let hint = app.config.label("hint");
+    if !hint.is_empty() {
+        return hint.to_owned();
+    }
+    tr("/ поиск · f фильтр · o сорт · t дерево · S настр · x убить · K сигналы · q выход")
+}
+
 fn footer(app: &App, width: usize) -> String {
     let text = match &app.mode {
         Mode::Search => format!("/{}_", app.search),
@@ -156,7 +164,7 @@ fn footer(app: &App, width: usize) -> String {
         _ if app.flags.paused => tr("пауза"),
         _ if !app.filter.is_empty() => format!("filter: {}", app.filter),
         _ if !app.search.is_empty() => format!("/{}", app.search),
-        _ => tr("/ поиск · f фильтр · o сорт · t дерево · S настр · x убить · K сигналы · q выход"),
+        _ => hint_text(app),
     };
     paint(app, "message", &fitted(&text, width))
 }

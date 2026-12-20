@@ -139,6 +139,8 @@ impl App {
         let lua = load_top_lua(&mut config);
         let mut app = empty_app(config, lua);
         app.flags.threads = app.config.threads;
+        app.flags.reverse = app.config.reverse;
+        app.flags.own_only = app.config.own_only;
         app.refresh();
         app
     }

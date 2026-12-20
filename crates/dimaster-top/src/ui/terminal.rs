@@ -26,7 +26,8 @@ fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
 fn work(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     // первый прирост нужен быстро, иначе везде нули
-    let mut interval = Duration::from_millis(500);
+    let first = (app.config.size("first_interval_ms") as u64).clamp(100, 60_000);
+    let mut interval = Duration::from_millis(first);
     while !app.done {
         draw(app, out)?;
         if event::poll(interval.saturating_sub(app.taken.elapsed()))? {

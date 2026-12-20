@@ -280,21 +280,27 @@ fn pretty_value(value: &str) -> String {
         .unwrap_or_else(|| value.to_owned())
 }
 
+fn record_width(app: &App, screen: usize) -> usize {
+    let cap = app.viewer.settings.preview_width.unwrap_or(screen);
+    screen.min(cap).max(1)
+}
+
 // запись столбиком или объектом JSON
 fn record(app: &App, as_json: bool, screen: usize) -> Vec<String> {
+    let width = record_width(app, screen);
     let pairs = app.sheets[app.active].record(&app.db);
     if as_json {
-        return json_record(&pairs, screen);
+        return json_record(&pairs, width);
     }
     let mut out = Vec::new();
     for (name, value) in pairs {
-        out.push(format!("\x1b[1;34m{}{RESET}", fitted(name, screen)));
-        let formatted = pretty_value(&value);
-        let content_width = screen.saturating_sub(2).max(1);
-        for line in formatted.lines() {
-            for part in wrap_text(line, content_width) {
-                out.push(format!("  {part}"));
-            }
+        out.push(format!("\x1b[1;34m{}{RESET}", fitted(name, width)));
+        let content_width = width.saturating_sub(2).max(1);
+        for line in pretty_value(&value).lines() {
+            let parts = wrap_text(line, content_width)
+                .into_iter()
+                .map(|part| format!("  {part}"));
+            out.extend(parts);
         }
     }
     out
@@ -376,15 +382,22 @@ fn position(app: &App) -> String {
 
 // нижняя строка: ввод, сообщение или где мы находимся
 fn status(app: &App, screen: usize) -> String {
+    let view = &app.viewer.settings;
     let text = match app.mode {
         Mode::Command => format!(":{}▏", app.input),
         Mode::Search => format!("/{}▏", app.input),
         _ if !app.message.is_empty() => app.message.clone(),
-        Mode::Record(_) => tr("f — вид · c — копировать · Esc — назад"),
+        Mode::Record(_) => view
+            .record_hint
+            .clone()
+            .unwrap_or_else(|| tr("f — вид · c — копировать · Esc — назад")),
         Mode::Table | Mode::Tabs => position(app),
-        Mode::Plot => tr("Esc — назад к таблице"),
+        Mode::Plot => view
+            .plot_hint
+            .clone()
+            .unwrap_or_else(|| tr("Esc — назад к таблице")),
     };
-    let color = sgr(app.viewer.settings.colors.status, 38);
+    let color = sgr(view.colors.status, 38);
     format!("\x1b[7m{color}{}{RESET}", fitted(&text, screen))
 }
 
@@ -444,5 +457,22 @@ mod tests {
         assert_eq!(fitted("abcdef", 4), "abc…");
         assert_eq!(fitted("a\x1b]0;x", 6), "a ]0;x");
         assert_eq!(fitted("日本語", 4), "日… ");
+    }
+
+    #[test]
+    fn lua_overrides_record_and_plot_hints() {
+        let mut db = Database::new().expect("база");
+        let options = Options::default();
+        db.load_bytes("t", Format::Csv, b"a\n1\n", &options)
+            .expect("csv");
+        let viewer =
+            Viewer::parse("return { record_hint = 'REC', plot_hint = 'PLT', preview_width = 12 }")
+                .expect("view.lua");
+        let mut app = App::new(db).expect("приложение").with(viewer);
+        app.mode = Mode::Record(false);
+        assert!(frame(&mut app, 40, 5).join("\n").contains("REC"));
+        app.mode = Mode::Plot;
+        assert!(frame(&mut app, 40, 5).join("\n").contains("PLT"));
+        assert_eq!(record_width(&app, 40), 12);
     }
 }

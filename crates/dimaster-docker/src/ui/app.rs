@@ -76,11 +76,12 @@ impl App {
 
     // все поля в начальном состоянии
     fn initial(config: Docker, hosts: Vec<Host>, worker: Worker) -> Self {
+        let kind = Kind::from_name(&config.settings.default_tab).unwrap_or_default();
         Self {
             config,
             hosts,
             host: 0,
-            kind: Kind::default(),
+            kind,
             items: Vec::new(),
             stats: Stats::new(),
             selected: 0,
@@ -134,6 +135,11 @@ impl App {
 
     pub(crate) fn host_count(&self) -> usize {
         self.hosts.len()
+    }
+
+    /// Шаг прокрутки страницы: значение из `docker.lua` или высота видимого списка.
+    pub(crate) fn page_step(&self) -> usize {
+        self.config.settings.page_step.unwrap_or(self.page).max(1)
     }
 
     /// Строки, прошедшие фильтр.
@@ -205,10 +211,13 @@ impl App {
                 self.worker.run(self.host(), &args, false);
             }
             Task::Show(args) => self.worker.run(self.host(), &args, true),
-            Task::Follow(args) => match Tail::start(self.host().command(&args)) {
-                Ok(tail) => self.mode = Mode::Logs { tail, back: 0 },
-                Err(e) => self.message = e.to_string(),
-            },
+            Task::Follow(args) => {
+                let max_lines = self.config.settings.log_buffer_lines;
+                match Tail::start(self.host().command(&args), max_lines) {
+                    Ok(tail) => self.mode = Mode::Logs { tail, back: 0 },
+                    Err(e) => self.message = e.to_string(),
+                }
+            }
             Task::Attach(args) => self.attach = Some(args),
         }
     }

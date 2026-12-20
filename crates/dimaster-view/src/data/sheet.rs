@@ -108,8 +108,13 @@ impl Sheet {
     }
 
     /// Оставляет строки, похожие на запрос.
-    pub(crate) fn search(&mut self, db: &Database, query: &str) -> Result<(), DataError> {
-        self.found = fuzzy::filter(db, &self.data, query)?;
+    pub(crate) fn search(
+        &mut self,
+        db: &Database,
+        query: &str,
+        case_sensitive: bool,
+    ) -> Result<(), DataError> {
+        self.found = fuzzy::filter(db, &self.data, query, case_sensitive)?;
         self.row = 0;
         self.top = 0;
         Ok(())

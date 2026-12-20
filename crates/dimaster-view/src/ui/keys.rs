@@ -85,7 +85,7 @@ fn prompt(app: &mut App, mode: Mode, start: &str) {
 
 // перемещение по таблице; `false` — действие не о нём
 fn movement(app: &mut App, action: &str) -> bool {
-    let page = app.page.max(1) as isize;
+    let page = app.viewer.settings.page_step.unwrap_or(app.page).max(1) as isize;
     let (rows, columns) = match action {
         "down" => (1, 0),
         "up" => (-1, 0),
@@ -130,7 +130,7 @@ fn act(app: &mut App, action: &str) {
     }
     match action {
         "reset" => reset(app),
-        "record" => (app.mode, app.scroll) = (Mode::Record(false), 0),
+        "record" => (app.mode, app.scroll) = (Mode::Record(app.viewer.settings.record_json), 0),
         "copy" => copy(app),
         "fit" => app.fit = !app.fit,
         "tabs" => app.mode = Mode::Tabs,
@@ -175,6 +175,8 @@ fn submit(app: &mut App) {
     app.mode = Mode::Table;
     if command && !line.trim().is_empty() {
         app.message = command::run(app, &line).unwrap_or_else(|e| e);
+    } else if !command && !app.viewer.settings.live_search {
+        app.search(&line);
     }
 }
 
@@ -193,7 +195,7 @@ fn typing(app: &mut App, code: KeyCode) {
         KeyCode::Char(ch) => app.input.push(ch),
         _ => return,
     }
-    if app.mode == Mode::Search {
+    if app.mode == Mode::Search && app.viewer.settings.live_search {
         let query = app.input.clone();
         app.search(&query);
     }
@@ -321,5 +323,23 @@ mod tests {
         assert_eq!(app.copied.as_deref(), Some("bob\t25"));
         type_keys(&mut app, "q");
         assert!(app.done);
+    }
+
+    #[test]
+    fn lua_controls_page_step_record_json_and_search_mode() {
+        let viewer = dimaster_config::Viewer::parse(
+            "return { page_step = 1, record_json = true, live_search = false }",
+        )
+        .expect("view.lua");
+        let mut app = app().with(viewer);
+        app.page = 20;
+        app.press(KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE));
+        assert_eq!(app.sheet().row, 1);
+        type_keys(&mut app, "/bo");
+        assert_eq!(app.sheet().len(), 2);
+        type_keys(&mut app, "\n");
+        assert_eq!(app.sheet().len(), 1);
+        app.press(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.mode, Mode::Record(true));
     }
 }

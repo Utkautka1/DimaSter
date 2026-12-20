@@ -96,7 +96,8 @@ impl App {
 
     /// Нечёткий поиск по текущей вкладке.
     pub(crate) fn search(&mut self, query: &str) {
-        if let Err(e) = self.sheets[self.active].search(&self.db, query) {
+        let sensitive = self.viewer.settings.search_case_sensitive;
+        if let Err(e) = self.sheets[self.active].search(&self.db, query, sensitive) {
             self.message = e.to_string();
         }
     }

@@ -53,10 +53,11 @@ pub(crate) struct Tail {
     child: Child,
     incoming: Receiver<String>,
     pub(crate) lines: VecDeque<String>,
+    limit: usize,
 }
 
 impl Tail {
-    pub(crate) fn start(mut command: Command) -> std::io::Result<Self> {
+    pub(crate) fn start(mut command: Command, max_lines: Option<usize>) -> std::io::Result<Self> {
         let mut child = command
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -69,10 +70,14 @@ impl Tail {
         if let Some(errors) = child.stderr.take() {
             forward(errors, send);
         }
+        let limit = max_lines
+            .unwrap_or_else(|| dimaster_limits::DOCKER_LOG_LINES.size())
+            .max(1);
         Ok(Self {
             child,
             incoming,
             lines: VecDeque::new(),
+            limit,
         })
     }
 
@@ -84,7 +89,7 @@ impl Tail {
             .try_iter()
             .take(dimaster_limits::DOCKER_LOG_QUEUE.size())
         {
-            if self.lines.len() == dimaster_limits::DOCKER_LOG_LINES.size() {
+            while self.lines.len() >= self.limit {
                 self.lines.pop_front();
             }
             self.lines.push_back(line);

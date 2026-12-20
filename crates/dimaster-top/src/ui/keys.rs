@@ -7,8 +7,17 @@ use crate::actions;
 use crate::app::{App, Mode};
 use crate::details;
 
+fn page_step(app: &App) -> usize {
+    let configured = app.config.size("page_step");
+    if configured > 0 {
+        configured
+    } else {
+        app.page.max(1)
+    }
+}
+
 fn moved(app: &mut App, action: &str) -> bool {
-    let page = app.page.max(1) as isize;
+    let page = page_step(app) as isize;
     let step = match action {
         "up" => -1,
         "down" => 1,
@@ -104,7 +113,7 @@ fn action_of(app: &App, key: KeyEvent) -> Option<String> {
 
 // стрелки в меню и подробностях те же, что в таблице
 fn step(app: &App, key: KeyEvent, at: usize, count: usize) -> Option<usize> {
-    let page = app.page.max(1);
+    let page = page_step(app);
     let next = match action_of(app, key)?.as_str() {
         "up" => at.saturating_sub(1),
         "down" => at + 1,
@@ -164,18 +173,26 @@ fn toggle_setup(app: &mut App, at: usize) {
         }
         2 => app.flags.own_only = !app.flags.own_only,
         3 => app.config.confirm = !app.config.confirm,
-        4 => app.config.interval_ms = next_interval(app.config.interval_ms),
+        4 => {
+            app.config.interval_ms =
+                next_interval(&app.config.interval_steps, app.config.interval_ms)
+        }
         _ => {}
     }
     app.arrange();
 }
 
-fn next_interval(current: u64) -> u64 {
-    match current {
-        0..=500 => 1000,
-        501..=1000 => 1500,
-        1001..=1500 => 2000,
-        _ => 500,
+fn next_interval(steps: &[u64], current: u64) -> u64 {
+    if steps.is_empty() {
+        return current;
+    }
+    match steps.iter().position(|&v| v == current) {
+        Some(idx) => steps[(idx + 1) % steps.len()],
+        None => steps
+            .iter()
+            .copied()
+            .find(|&v| v > current)
+            .unwrap_or(steps[0]),
     }
 }
 
@@ -263,11 +280,8 @@ impl App {
             Mode::Setup(at) => setup(self, key, at),
             Mode::Sort(at) => sort_menu(self, key, at),
             Mode::Confirm(signal, targets) => {
-                // принимаем y/Y, русскую н/Н и Enter — работает в любой раскладке
-                if matches!(
-                    key.code,
-                    KeyCode::Char('y' | 'Y' | 'н' | 'Н') | KeyCode::Enter
-                ) {
+                let pressed = key_name(key);
+                if self.config.confirm_keys.iter().any(|k| k == &pressed) {
                     actions::send(self, signal, &targets);
                 }
             }

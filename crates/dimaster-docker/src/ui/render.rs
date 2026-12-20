@@ -191,17 +191,32 @@ fn hint(app: &App) -> String {
     }
     match &app.mode {
         Mode::Filter => format!("/{}▏", app.filter),
-        Mode::Confirm(_, question) => t!(
-            "{question}  y — да, любая другая — нет",
-            question = question
-        ),
+        Mode::Confirm(_, question) => confirm_hint(app, question),
         Mode::Text { .. } => tr("j/k — прокрутка · q — назад"),
         Mode::Logs { back: 0, .. } => tr("логи идут · k — выше · q — назад"),
         Mode::Logs { .. } => tr("логи отмотаны · G — к свежим · q — назад"),
-        Mode::List if app.kind == Kind::Containers => tr(
+        Mode::List => list_hint(app),
+    }
+}
+
+fn confirm_hint(app: &App, question: &str) -> String {
+    let keys = app.config.settings.confirm_keys.join("/");
+    t!(
+        "{question}  {keys} — да, любая другая — нет",
+        question = question,
+        keys = keys
+    )
+}
+
+fn list_hint(app: &App) -> String {
+    if let Some(custom) = &app.config.settings.footer_hint {
+        return custom.clone();
+    }
+    match app.kind {
+        Kind::Containers => tr(
             "s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход",
         ),
-        Mode::List => tr(
+        _ => tr(
             "← → вкладки · Enter подробнее · / фильтр · d удалить · D очистить · h сервер · q выход",
         ),
     }
