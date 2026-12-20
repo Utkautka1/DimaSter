@@ -1,0 +1,39 @@
+[package]
+name = "dimaster-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gpu = ["dep:wgpu", "dep:naga", "dep:pollster"]
+
+[dependencies]
+dimaster-limits.workspace = true
+dimaster-i18n.workspace = true
+dimaster-font.workspace = true
+dimaster-grid.workspace = true
+raw-window-handle.workspace = true
+libc.workspace = true
+wgpu = { workspace = true, optional = true }
+bytemuck.workspace = true
+pollster = { workspace = true, optional = true }
+log.workspace = true
+unicode-bidi.workspace = true
+naga = { version = "=30.0.2", features = ["wgsl-in"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-quartz-core = { version = "0.3", features = ["CALayer"] }
+objc2-app-kit = { version = "0.3", features = ["NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "raster"
+harness = false

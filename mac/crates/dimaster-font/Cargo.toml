@@ -1,0 +1,17 @@
+[package]
+name = "dimaster-font"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dimaster-limits.workspace = true
+dimaster-i18n.workspace = true
+fontdb.workspace = true
+log.workspace = true
+dimaster-image.workspace = true
+rustybuzz.workspace = true
+unicode-width.workspace = true

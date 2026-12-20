@@ -1,0 +1,57 @@
+[package]
+name = "dimaster"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+gpu = ["dimaster-render/gpu", "dep:pollster"]
+
+[dependencies]
+dimaster-limits.workspace = true
+libc.workspace = true
+dimaster-docker.workspace = true
+dimaster-top.workspace = true
+dimaster-i18n.workspace = true
+dimaster-data.workspace = true
+dimaster-view.workspace = true
+dimaster-prompt.workspace = true
+dimaster-history.workspace = true
+dimaster-grid.workspace = true
+dimaster-pty.workspace = true
+dimaster-font.workspace = true
+dimaster-render.workspace = true
+dimaster-access.workspace = true
+accesskit = "0.25"
+raw-window-handle.workspace = true
+pollster = { workspace = true, optional = true }
+log.workspace = true
+env_logger.workspace = true
+dimaster-config.workspace = true
+notify.workspace = true
+dimaster-image.workspace = true
+unicode-width.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+serde_yaml_ng = "0.10.0"
+toml.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+accesskit_unix = "0.24"
+arboard = { workspace = true, features = ["wayland-data-control"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+arboard.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Версия согласована с accesskit_unix = "0.24" для единого API с accesskit = "0.25"
+accesskit_macos = "0.24"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSThread", "NSGeometry", "NSNotification", "NSArray", "NSDictionary", "NSObject"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSView", "NSEvent", "NSScreen", "NSMenu", "NSMenuItem", "NSResponder", "NSCursor", "NSVisualEffectView", "NSColor", "NSGraphics"] }
+objc2-quartz-core = { version = "0.3", features = ["CALayer"] }

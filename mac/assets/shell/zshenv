@@ -1,0 +1,96 @@
+# Подключает интеграцию DimaSter, не меняя ваши файлы: сначала возвращается
+# настоящий ZDOTDIR и читается ваш .zshenv, затем добавляются хуки.
+if [[ -n "${DIMASTER_ZDOTDIR+x}" ]]; then
+  export ZDOTDIR="$DIMASTER_ZDOTDIR"
+  unset DIMASTER_ZDOTDIR
+else
+  unset ZDOTDIR
+fi
+[[ -f "${ZDOTDIR:-$HOME}/.zshenv" ]] && source "${ZDOTDIR:-$HOME}/.zshenv"
+
+if [[ -o interactive ]]; then
+  autoload -Uz add-zsh-hook
+  if [[ -n "$DIMASTER_STARTUP_FETCH" ]]; then
+    # Одноразовый вывод dimaster fetch после чтения пользовательского .zshrc, но до первого prompt
+    __dimaster_startup_fetch() {
+      add-zsh-hook -d precmd __dimaster_startup_fetch
+      unset -f __dimaster_startup_fetch
+      local bin="$DIMASTER_BIN"
+      unset DIMASTER_STARTUP_FETCH DIMASTER_BIN
+      if [[ -n "$bin" && -x "$bin" ]]; then
+        "$bin" fetch
+      elif (( $+commands[dimaster] )); then
+        dimaster fetch
+      fi
+    }
+    # smart.fetch_early: сразу, не дожидаясь .zshrc
+    if [[ -n "$DIMASTER_FETCH_EARLY" && -t 1 ]]; then
+      unset DIMASTER_FETCH_EARLY
+      __dimaster_startup_fetch
+    else
+      add-zsh-hook precmd __dimaster_startup_fetch
+    fi
+  fi
+  __dimaster_precmd() {
+    local code=$?
+    printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;A\a' "$code" "$HOST" "${PWD//\%/%25}"
+    # Метка начала ввода в конце PS1 работает и при многострочном промпте (Starship и др.)
+    [[ "${PROMPT:-}" == *'133;B'* ]] || PROMPT="${PROMPT-}"$'%{\e]133;B\a%}'
+  }
+  __dimaster_preexec() {
+    printf '\e]633;E;%s\a\e]133;C\a' "${1//[[:cntrl:]]/ }"
+  }
+  if [[ -n "$DIMASTER_COLOR_LS" ]]; then
+    # Одноразовая настройка цветного ls после чтения пользовательского .zshrc без перезаписи его алиасов
+    __dimaster_color_ls() {
+      add-zsh-hook -d precmd __dimaster_color_ls
+      unset -f __dimaster_color_ls
+      unset DIMASTER_COLOR_LS
+      if (( ! $+aliases[ls] && ! $+functions[ls] )); then
+        if (( $+commands[eza] )); then
+          alias ls='eza --icons=always --color=auto'
+          (( ! $+aliases[ll] && ! $+functions[ll] )) && alias ll='eza -al --icons=always --group-directories-first --color=auto'
+        else
+          alias ls='ls --color=auto'
+          (( ! $+aliases[ll] && ! $+functions[ll] )) && alias ll='ls -la --color=auto'
+        fi
+      fi
+      (( ! $+aliases[grep] && ! $+functions[grep] )) && alias grep='grep --color=auto'
+    }
+    add-zsh-hook precmd __dimaster_color_ls
+  fi
+  if [[ -n "$DIMASTER_COLOR_NANO" ]]; then
+    # подсветка nano, если у вас нет своего nanorc, алиаса или функции nano
+    __dimaster_color_nano() {
+      add-zsh-hook -d precmd __dimaster_color_nano
+      unset -f __dimaster_color_nano
+      unset DIMASTER_COLOR_NANO
+      local rc="${XDG_DATA_HOME:-$HOME/.local/share}/dimaster/shell/nanorc"
+      if [[ -r "$rc" && ! -e ~/.nanorc && ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/nano/nanorc" ]] \
+        && (( ! $+aliases[nano] && ! $+functions[nano] )); then
+        alias nano="nano --rcfile ${(q)rc}"
+      fi
+    }
+    add-zsh-hook precmd __dimaster_color_nano
+  fi
+  if [[ -n "$DIMASTER_ALIASES" ]]; then
+    # алиасы из настроек терминала: после .zshrc, поверх своих
+    __dimaster_aliases() {
+      add-zsh-hook -d precmd __dimaster_aliases
+      unset -f __dimaster_aliases
+      eval "$DIMASTER_ALIASES"
+      unset DIMASTER_ALIASES
+    }
+    add-zsh-hook precmd __dimaster_aliases
+  fi
+  add-zsh-hook precmd __dimaster_precmd
+  add-zsh-hook preexec __dimaster_preexec
+fi
+
+# «команда не найдена» на языке терминала; ваш обработчик из .zshrc заменит этот
+if [[ -o interactive && -n "$DIMASTER_NOT_FOUND" ]] && (( ! $+functions[command_not_found_handler] )); then
+  command_not_found_handler() {
+    print -r -u2 -- "$1: $DIMASTER_NOT_FOUND"
+    return 127
+  }
+fi
