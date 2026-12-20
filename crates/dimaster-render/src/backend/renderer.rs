@@ -285,10 +285,13 @@ impl Renderer {
     /// Используется ли сейчас GPU-бэкенд.
     pub fn is_gpu(&self) -> bool {
         #[cfg(feature = "gpu")]
-        if matches!(self.backend, Backend::Gpu(_)) {
-            return true;
+        {
+            matches!(self.backend, Backend::Gpu(_))
         }
-        false
+        #[cfg(not(feature = "gpu"))]
+        {
+            false
+        }
     }
 
     /// Рендер процессором: меньше памяти, но без прозрачности окна.

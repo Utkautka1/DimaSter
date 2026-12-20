@@ -74,27 +74,31 @@ impl Pipeline {
             );
             return;
         }
-        let target = wgpu::TexelCopyTextureInfo {
-            texture: &self.atlas,
-            mip_level: 0,
-            origin: wgpu::Origin3d {
-                x: slot.x,
-                y: slot.y,
-                z: 0,
-            },
-            aspect: wgpu::TextureAspect::All,
-        };
+        let target = texel_target(&self.atlas, slot.x, slot.y);
         let layout = wgpu::TexelCopyBufferLayout {
             offset: 0,
             bytes_per_row: Some(slot.width * 4),
             rows_per_image: None,
         };
-        let size = wgpu::Extent3d {
-            width: slot.width,
-            height: slot.height,
-            depth_or_array_layers: 1,
-        };
+        let size = extent_2d(slot.width, slot.height);
         queue.write_texture(target, &upload.data, layout, size);
+    }
+}
+
+fn texel_target(texture: &wgpu::Texture, x: u32, y: u32) -> wgpu::TexelCopyTextureInfo<'_> {
+    wgpu::TexelCopyTextureInfo {
+        texture,
+        mip_level: 0,
+        origin: wgpu::Origin3d { x, y, z: 0 },
+        aspect: wgpu::TextureAspect::All,
+    }
+}
+
+fn extent_2d(width: u32, height: u32) -> wgpu::Extent3d {
+    wgpu::Extent3d {
+        width,
+        height,
+        depth_or_array_layers: 1,
     }
 }
 
