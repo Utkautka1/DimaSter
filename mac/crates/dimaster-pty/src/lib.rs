@@ -149,10 +149,10 @@ fn open_pair(size: WindowSize) -> io::Result<(OwnedFd, OwnedFd)> {
 #[cfg(not(target_os = "linux"))]
 fn open_pair(size: WindowSize) -> io::Result<(OwnedFd, OwnedFd)> {
     let (mut master, mut slave) = (0, 0);
-    let raw = size.raw();
-    let (name, termios) = (std::ptr::null_mut(), std::ptr::null());
+    let mut raw = size.raw();
+    let (name, termios) = (std::ptr::null_mut(), std::ptr::null_mut());
     // SAFETY: openpty заполняет оба дескриптора, остальные аргументы допустимо опустить
-    check(unsafe { libc::openpty(&mut master, &mut slave, name, termios, &raw) })?;
+    check(unsafe { libc::openpty(&mut master, &mut slave, name, termios, &mut raw) })?;
     // SAFETY: дескрипторы только что созданы и больше никому не принадлежат
     let pair = unsafe { (OwnedFd::from_raw_fd(master), OwnedFd::from_raw_fd(slave)) };
     set_cloexec(&pair.0)?;
@@ -175,9 +175,13 @@ fn set_cloexec(fd: &OwnedFd) -> io::Result<()> {
 }
 
 fn make_controlling_tty() -> io::Result<()> {
+    #[cfg(target_os = "macos")]
+    let request: libc::c_ulong = libc::TIOCSCTTY.into();
+    #[cfg(not(target_os = "macos"))]
+    let request = libc::TIOCSCTTY;
     // SAFETY: stdin к этому моменту уже указывает на slave
     unsafe {
         check(libc::setsid())?;
-        check(libc::ioctl(libc::STDIN_FILENO, libc::TIOCSCTTY, 0))
+        check(libc::ioctl(libc::STDIN_FILENO, request, 0))
     }
 }
