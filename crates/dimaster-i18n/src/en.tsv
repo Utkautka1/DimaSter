@@ -367,6 +367,23 @@ j/k — прокрутка · q — назад	j/k — scroll · q — back
 логи отмотаны · G — к свежим · q — назад	logs scrolled back · G — latest · q — back
 s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход	s start/stop · r restart · l logs · Enter shell · d remove · h server · q quit
 ← → вкладки · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · / filter · d remove · D prune · h server · q quit
+← → вкладки · Enter подробнее · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · Enter details · / filter · d remove · D prune · h server · q quit
+Помощь	Help
+Настр	Setup
+Поиск	Search
+Фильтр	Filter
+Дерево	Tree
+Сорт	SortBy
+Убить	Kill
+Выход	Quit
+Enter выбрать   Esc отмена	Enter select   Esc cancel
+Enter/Space переключить   Esc назад	Enter/Space toggle   Esc back
+Enter применить   Esc отмена	Enter apply   Esc cancel
+Дерево процессов	Process tree
+Показывать потоки	Show threads
+Только мои процессы	Only my processes
+Подтверждать отправку сигнала	Confirm signal sending
+Интервал обновления	Refresh interval
 экран контейнеров выключен в docker.lua	the container screen is disabled in docker.lua
 Docker	Docker
 -- Контейнеры: dimaster docker (в терминале Ctrl+Alt+D)	-- Containers: dimaster docker (Ctrl+Alt+D in the terminal)
