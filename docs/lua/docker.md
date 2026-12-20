@@ -65,6 +65,12 @@
 | `confirm` | `boolean` | `true` | `true`, `false` | Запрашивать ли клавишу `y` перед удалением (`remove`, `down_project`, `prune`). |
 | `stats` | `boolean` | `true` | `true`, `false` | Собирать и показывать нагрузку CPU и памяти контейнеров. |
 | `log_tail` | `integer` | `500` | строки (`>= 1`) | Сколько прошлых строк подгружать при открытии логов (`l`). |
+| `log_buffer_lines` | `integer \| nil` | `nil` (из `limits`) | строки (`>= 1`) | Максимум строк в буфере живых логов. |
+| `poll_ms` | `integer \| nil` | `nil` (из `limits`) | `5..=5000` | Интервал опроса событий экрана в мс. |
+| `page_step` | `integer \| nil` | `nil` (авто) | строки (`>= 1`) | Шаг прокрутки `page_up`/`page_down`. |
+| `default_tab` | `string` | `"containers"` | `containers`, `compose`, `images`, `volumes`, `networks` | Стартовая вкладка при открытии. |
+| `confirm_keys` | `string[]` | `{ "y" }` | Имена клавиш | Клавиши подтверждения опасных действий. |
+| `footer_hint` | `string \| nil` | `nil` | Строка | Пользовательская подсказка в нижней строке списка. |
 | `shell` | `string[]` | `{ "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh" }` | Массив argv | Команда, запускаемая внутри контейнера по нажатию `Enter`. |
 | `hosts` | `string[] \| nil` | Из `~/.ssh/config` | Имена SSH-хостов | Ограничивает удалённые серверы явным списком; локальный хост остаётся первым. |
 | `keys` | `table<string, string \| false>` | Таблица выше | `клавиша -> действие \| false` | Переназначение клавиш или их отключение (`false`). |

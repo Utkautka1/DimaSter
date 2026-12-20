@@ -57,8 +57,13 @@
 
 | Ключ | Тип | По умолчанию | Допустимые значения | Описание и взаимодействие |
 |---|---|---|---|---|
+| `monitor.enabled` | `boolean` | `true` | `true`, `false` | Включает или отключает запуск `dimaster top` / `mon`. |
 | `monitor.command` | `string` | `"mon"` | Имя команды или `""` | Имя встроенной команды внутри shell DimaSter (`""` не заводит команду). |
 | `monitor.interval_ms` | `integer` | `1500` | `>= 250` | Период опроса `/proc` в миллисекундах. |
+| `monitor.interval_steps` | `integer[]` | `{ 500, 1000, 1500, 2000 }` | `250..=60000` | Пресеты интервала обновления в меню настроек (`F2`). |
+| `monitor.reverse` | `boolean` | `false` | `true`, `false` | Обратный порядок сортировки по умолчанию. |
+| `monitor.own_only` | `boolean` | `false` | `true`, `false` | Показывать только процессы текущего пользователя по умолчанию. |
+| `monitor.confirm_keys` | `string[]` | `{ "y", "Y", "н", "Н", "enter" }` | Имена клавиш | Клавиши подтверждения отправки сигнала. |
 | `monitor.panels` | `string[]` | `{ "cpu", "memory", "system", "network", "disks" }` | Подмножество панелей | Видимые верхние панели и порядок их следования. |
 | `monitor.columns` | `string[]` | Все 10 колонок | `pid`, `user`, `nice`, `threads`, `memory`, `state`, `cpu`, `mem`, `time`, `command` | Набор и порядок столбцов в таблице процессов. |
 | `monitor.sort` | `string` | `"cpu"` | Имя колонки сортировки | Начальная колонка сортировки при открытии. |
@@ -75,6 +80,8 @@
 | `monitor.colors` | `table<string, string>` | Цвета скина | Ключ → SGR-строка (`"30;45"`) | SGR-стили элементов: `bar_low`, `bar_middle`, `bar_high`, `header`, `label`, `message`, `muted`, `selected`, `tagged`. |
 | `monitor.labels` | `table<string, string>` | Перевод интерфейса | Ключ → текст | Локализованные подписи панелей и заголовков (см. таблицу ниже). |
 | `monitor.sizes` | `table<string, integer>` | Стандартные ширины | Ключ → число | Ширина столбцов и пороги цветов (см. таблицу ниже). |
+| `monitor.sizes.first_interval_ms` | `integer` | `500` | `100..=60000` | Задержка первого замера CPU при открытии. |
+| `monitor.sizes.page_step` | `integer` | `0` | `>= 0` | Шаг `page_up`/`page_down` (`0` — авто по высоте экрана). |
 
 ---
 

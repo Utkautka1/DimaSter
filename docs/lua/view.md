@@ -109,6 +109,13 @@ dimaster view users.csv orders.json
 | `header` | `boolean` | `true` | Отображать ли шапку с названиями столбцов. |
 | `row_numbers` | `boolean` | `true` | Показывать ли нумерацию строк слева. |
 | `remote` | `boolean` | `false` | Автоматически включать режим `--remote`. |
+| `page_step` | `integer \| nil` | `nil` (авто) | Шаг прокрутки `page_down`/`page_up`/`half_down`/`half_up`. |
+| `preview_width` | `integer \| nil` | `nil` (авто) | Максимальная ширина карточки записи (превью). |
+| `record_json` | `boolean` | `false` | Открывать карточку записи сразу в виде JSON. |
+| `record_hint` | `string \| nil` | `nil` | Подсказка в строке состояния в режиме записи. |
+| `plot_hint` | `string \| nil` | `nil` | Подсказка в строке состояния в режиме графика. |
+| `live_search` | `boolean` | `true` | Применять поиск на каждую букву (`false` — только по `Enter`). |
+| `search_case_sensitive` | `boolean` | `false` | Учитывать ли регистр при нечётком поиске. |
 | `click` | `string[]` | `{ "csv", "tsv", "json" }` | Расширения (и спецключ `"leveldb"`), открываемые в просмотрщике по `Ctrl+клик`. Пустой список отключает перехват. |
 | `colors` | `table` | Цвета темы | Ключи `header`, `text`, `status`, `numbers`, `selected`, `selected_text`, `zebra`. Значения: имя (`"red"`, `"bright_blue"`), индекс `0–255`, HEX `"#rrggbb"` или `false` (без окраски). |
 | `keys` | `table` | Таблица клавиш выше | `клавиша -> действие \| false` (`false` снимает привязку). |
