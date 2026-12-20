@@ -7,7 +7,7 @@ use crossterm::queue;
 use crossterm::style::{Color, ResetColor, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{Clear, ClearType};
 
-use crate::config::ListOrder;
+use crate::config::{BoxChars, ListOrder};
 use crate::format;
 use crate::store::HistoryEntry;
 
@@ -28,7 +28,7 @@ fn draw_search(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io:
     let accent = parse_color(&app.cfg.accent_fg);
     let muted = parse_color(&app.cfg.muted_fg);
     let title = format!("{}  |  history count: {}", app.cfg.title, app.total_count);
-    let hints = "<esc>: exit  <tab>: edit  <enter>: run  <alt+1..9>: quick  <ctrl-o>: inspect  <ctrl-r>: filter  <ctrl-s>: mode  <ctrl-y>: copy";
+    let hints = app.cfg.texts.search_hint.as_str();
     write_colored(out, &clip(&title, cols), accent)?;
     queue!(out, MoveTo(0, 1))?;
     write_colored(out, &clip(hints, cols), muted)?;
@@ -66,17 +66,17 @@ fn draw_search_row(
     if selected {
         queue!(out, SetBackgroundColor(parse_color(&app.cfg.select_bg)))?;
     }
-    let gutter = format_gutter(selected, abs_idx);
+    let gutter = format_gutter(selected, abs_idx, app.cfg.show_numbers);
     write_colored(out, &gutter, parse_color(&app.cfg.muted_fg))?;
     draw_row_meta(out, app, entry, now)?;
     write!(out, "{}", clip(&entry.command, cols.saturating_sub(20)))?;
     queue!(out, ResetColor)
 }
 
-fn format_gutter(selected: bool, abs_idx: usize) -> String {
+fn format_gutter(selected: bool, abs_idx: usize, show_numbers: bool) -> String {
     if selected {
         "> ".to_owned()
-    } else if abs_idx < 9 {
+    } else if show_numbers && abs_idx < 9 {
         format!("{} ", abs_idx + 1)
     } else {
         "  ".to_owned()
@@ -150,6 +150,7 @@ fn draw_inspect(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io
         table_bottom.saturating_sub(2),
         tab_title(app.tab),
         muted,
+        &app.cfg.box_chars,
     )?;
     if app.tab == InspectTab::Stats {
         draw_stats(out, app, cols, rows)?;
@@ -243,13 +244,25 @@ fn draw_selected_box(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) 
     let top = rows.saturating_sub(6);
     let w = cols.saturating_sub(4);
     let time_fg = parse_color(&app.cfg.time_fg);
-    draw_box(out, 0, top, cols, 5, "Selected run", time_fg)?;
+    draw_box(
+        out,
+        0,
+        top,
+        cols,
+        5,
+        &app.cfg.texts.selected_title,
+        time_fg,
+        &app.cfg.box_chars,
+    )?;
     if let Some(e) = app.current_inspect() {
         draw_selected_meta(out, e, top, w, time_fg)?;
     }
-    let hint = "<enter>: output  <tab>: edit  <esc>: search  <r/s/t>: views  <ctrl-y>: copy  <ctrl-d>: delete";
     queue!(out, MoveTo(0, rows.saturating_sub(1)))?;
-    write_colored(out, &clip(hint, cols), parse_color(&app.cfg.muted_fg))
+    write_colored(
+        out,
+        &clip(&app.cfg.texts.inspect_hint, cols),
+        parse_color(&app.cfg.muted_fg),
+    )
 }
 
 fn draw_selected_meta(
@@ -275,9 +288,33 @@ fn draw_selected_meta(
 
 fn draw_output(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
     let h = rows.saturating_sub(1);
-    draw_box(out, 0, 0, cols, h, "Output", parse_color(&app.cfg.muted_fg))?;
+    let muted = parse_color(&app.cfg.muted_fg);
+    draw_box(
+        out,
+        0,
+        0,
+        cols,
+        h,
+        &app.cfg.texts.output_title,
+        muted,
+        &app.cfg.box_chars,
+    )?;
     let body = usize::from(h.saturating_sub(2));
-    let total = app.output_lines.len();
+    draw_output_body(out, app, cols, body)?;
+    let end = (app.output_scroll + body).min(app.output_lines.len());
+    let footer = format!(
+        "{}   {}-{}/{}",
+        app.cfg.texts.output_hint,
+        app.output_scroll + 1,
+        end,
+        app.output_lines.len()
+    );
+    queue!(out, MoveTo(0, rows.saturating_sub(1)))?;
+    write_colored(out, &clip(&footer, cols), muted)
+}
+
+fn draw_output_body(out: &mut impl Write, app: &App<'_>, cols: u16, body: usize) -> io::Result<()> {
+    let w = cols.saturating_sub(4);
     for (i, line) in app
         .output_lines
         .iter()
@@ -286,19 +323,12 @@ fn draw_output(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io:
         .enumerate()
     {
         queue!(out, MoveTo(2, u16::try_from(i + 1).unwrap_or(1)))?;
-        write!(out, "{}", clip(line, cols.saturating_sub(4)))?;
+        write!(out, "{}", clip(line, w))?;
     }
-    let end = (app.output_scroll + body).min(total);
-    let footer = format!(
-        "<esc>: back  <up/down>: scroll  <pgup/pgdn>: page  <home/end>: jump  <tab>: edit   {}-{}/{}",
-        app.output_scroll + 1,
-        end,
-        total
-    );
-    queue!(out, MoveTo(0, rows.saturating_sub(1)))?;
-    write_colored(out, &clip(&footer, cols), parse_color(&app.cfg.muted_fg))
+    Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_box(
     out: &mut impl Write,
     x: u16,
@@ -307,24 +337,43 @@ fn draw_box(
     h: u16,
     title: &str,
     fg: Color,
+    ch: &BoxChars,
 ) -> io::Result<()> {
     if w < 4 || h < 2 {
         return Ok(());
     }
     let inner = usize::from(w.saturating_sub(2));
-    let label = format!("─ {title} ");
+    let line = ch.horizontal.to_string();
+    let label = format!("{} {title} ", ch.horizontal);
     let fill = inner.saturating_sub(label.chars().count());
     queue!(out, MoveTo(x, y), SetForegroundColor(fg))?;
-    write!(out, "╭{label}{}╮", "─".repeat(fill))?;
+    write!(
+        out,
+        "{}{label}{}{}",
+        ch.top_left,
+        line.repeat(fill),
+        ch.top_right
+    )?;
+    draw_box_sides(out, x, y, w, h, ch.vertical)?;
+    queue!(out, MoveTo(x, y + h - 1))?;
+    write!(
+        out,
+        "{}{}{}",
+        ch.bottom_left,
+        line.repeat(inner),
+        ch.bottom_right
+    )?;
+    queue!(out, ResetColor)
+}
+
+fn draw_box_sides(out: &mut impl Write, x: u16, y: u16, w: u16, h: u16, v: char) -> io::Result<()> {
     for row in (y + 1)..(y + h - 1) {
         queue!(out, MoveTo(x, row))?;
-        write!(out, "│")?;
+        write!(out, "{v}")?;
         queue!(out, MoveTo(x + w - 1, row))?;
-        write!(out, "│")?;
+        write!(out, "{v}")?;
     }
-    queue!(out, MoveTo(x, y + h - 1))?;
-    write!(out, "╰{}╯", "─".repeat(inner))?;
-    queue!(out, ResetColor)
+    Ok(())
 }
 
 fn tab_title(tab: InspectTab) -> &'static str {

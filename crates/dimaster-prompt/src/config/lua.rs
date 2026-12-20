@@ -82,6 +82,7 @@ fn apply_flags(cfg: &mut PromptConfig, t: &Table) {
     set_bool(t, "line_break", &mut cfg.line_break);
     set_str(t, "left_cap", &mut cfg.left_cap);
     set_str(t, "right_cap", &mut cfg.right_cap);
+    set_str(t, "separator", &mut cfg.separator);
     set_bool(t, "username_show_always", &mut cfg.username_show_always);
     if let Ok(n) = t.get::<u64>("cmd_duration_min_ms") {
         cfg.cmd_duration_min_ms = n;

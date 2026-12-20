@@ -82,6 +82,7 @@ pub fn render_branch(cfg: &PromptConfig, ctx: &Context) -> String {
         &branch,
         &cfg.left_cap,
         &cfg.right_cap,
+        &cfg.separator,
         ctx.shell,
     )
 }
@@ -99,6 +100,7 @@ pub fn render_status(cfg: &PromptConfig, ctx: &Context) -> String {
         &text,
         &cfg.left_cap,
         &cfg.right_cap,
+        &cfg.separator,
         ctx.shell,
     )
 }

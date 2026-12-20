@@ -101,6 +101,8 @@ pub struct PromptConfig {
     pub left_cap: String,
     /// Правый разделитель пилюли (Powerline rounded cap).
     pub right_cap: String,
+    /// Разделитель между соседними пилюлями (по умолчанию пробел).
+    pub separator: String,
     /// Стиль модуля `username`.
     pub username: ModuleStyle,
     /// Стиль модуля `username` для пользователя `root`.

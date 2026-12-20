@@ -83,6 +83,16 @@ impl SearchMode {
             Self::Fuzzy => "FUZZY",
         }
     }
+
+    /// Разбирает режим поиска из строки (CLI или Lua).
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "full" | "fulltext" => Some(Self::FullText),
+            "prefix" => Some(Self::Prefix),
+            "fuzzy" => Some(Self::Fuzzy),
+            _ => None,
+        }
+    }
 }
 
 /// Порядок отображения команд на экране `Search`.
@@ -106,6 +116,69 @@ impl ListOrder {
     }
 }
 
+/// Настраиваемые строки и подсказки интерфейса `dimaster-history`.
+#[derive(Debug, Clone)]
+pub struct HistoryTexts {
+    /// Подсказка клавиш на экране `Search`.
+    pub search_hint: String,
+    /// Подсказка клавиш на экране `Inspect`.
+    pub inspect_hint: String,
+    /// Подсказка клавиш на экране `Output`.
+    pub output_hint: String,
+    /// Заголовок рамки выбранного запуска.
+    pub selected_title: String,
+    /// Заголовок рамки экрана вывода.
+    pub output_title: String,
+    /// Уведомление при копировании команды.
+    pub copied_notice: String,
+    /// Уведомление при удалении записи.
+    pub deleted_notice: String,
+}
+
+impl Default for HistoryTexts {
+    fn default() -> Self {
+        Self {
+            search_hint: "<esc>: exit  <tab>: edit  <enter>: run  <alt+1..9>: quick  <ctrl-o>: inspect  <ctrl-r>: filter  <ctrl-s>: mode  <ctrl-y>: copy".to_owned(),
+            inspect_hint: "<enter>: output  <tab>: edit  <esc>: search  <r/s/t>: views  <ctrl-y>: copy  <ctrl-d>: delete".to_owned(),
+            output_hint: "<esc>: back  <up/down>: scroll  <pgup/pgdn>: page  <home/end>: jump  <tab>: edit".to_owned(),
+            selected_title: "Selected run".to_owned(),
+            output_title: "Output".to_owned(),
+            copied_notice: "Copied command".to_owned(),
+            deleted_notice: "Deleted entry".to_owned(),
+        }
+    }
+}
+
+/// Настраиваемые символы рамок TUI.
+#[derive(Debug, Clone)]
+pub struct BoxChars {
+    /// Левый верхний угол.
+    pub top_left: char,
+    /// Правый верхний угол.
+    pub top_right: char,
+    /// Левый нижний угол.
+    pub bottom_left: char,
+    /// Правый нижний угол.
+    pub bottom_right: char,
+    /// Горизонтальная линия.
+    pub horizontal: char,
+    /// Вертикальная линия.
+    pub vertical: char,
+}
+
+impl Default for BoxChars {
+    fn default() -> Self {
+        Self {
+            top_left: '╭',
+            top_right: '╮',
+            bottom_left: '╰',
+            bottom_right: '╯',
+            horizontal: '─',
+            vertical: '│',
+        }
+    }
+}
+
 /// Полная конфигурация TUI-истории и её цветовой схемы.
 #[derive(Debug, Clone)]
 pub struct HistoryConfig {
@@ -123,6 +196,8 @@ pub struct HistoryConfig {
     pub arrows_edit: bool,
     /// Автоматически сохранять вывод команд из PTY терминала в SQLite (без демона).
     pub capture_output: bool,
+    /// Привязывать ли стрелку вверх (`↑`) к открытию истории в `init`.
+    pub up_arrow: bool,
     /// Подстроки команд, которые не записываются в историю (приватность).
     pub ignore_commands: Vec<String>,
     /// Необязательный пользовательский путь к SQLite-базе.
@@ -131,14 +206,26 @@ pub struct HistoryConfig {
     pub title: String,
     /// Стартовый режим фильтрации.
     pub filter_mode: FilterMode,
+    /// Стартовый режим сопоставления (`full`, `prefix`, `fuzzy`).
+    pub search_mode: SearchMode,
     /// Максимум записей, загружаемых в один экран поиска.
     pub max_results: usize,
+    /// Максимум записей во вкладках `Inspect` (`Runs`/`Session`).
+    pub max_inspect_rows: usize,
+    /// Число команд в топе вкладки `Stats`.
+    pub stats_top_limit: usize,
+    /// Шаг `PgUp`/`PgDn` в списках `Search` и `Inspect`.
+    pub list_page_step: usize,
+    /// Шаг `PgUp`/`PgDn` на экране `Output`.
+    pub output_page_step: usize,
     /// Максимальный размер сохраняемого вывода команды (байт).
     pub max_output_bytes: usize,
     /// Показывать ли цветную длительность выполнения.
     pub show_duration: bool,
     /// Показывать ли относительное время (`5m ago`, `2d ago`).
     pub show_time: bool,
+    /// Показывать ли нумерацию быстрого выбора `1–9`.
+    pub show_numbers: bool,
     /// Цвет акцента/заголовка (`#rrggbb`).
     pub accent_fg: String,
     /// Цвет приглушённого текста (`#rrggbb`).
@@ -151,33 +238,42 @@ pub struct HistoryConfig {
     pub time_fg: String,
     /// Цвет выделенной строки (фон, `#rrggbb`).
     pub select_bg: String,
+    /// Тексты и подсказки интерфейса.
+    pub texts: HistoryTexts,
+    /// Символы отрисовки рамок.
+    pub box_chars: BoxChars,
 }
 
 impl HistoryConfig {
     /// Создаёт конфигурацию по умолчанию в цветах активной темы терминала.
     pub fn from_theme(theme: &Theme) -> Self {
+        let mut cfg = Self::with_defaults();
+        cfg.apply_theme_colors(theme);
+        cfg
+    }
+
+    fn apply_theme_colors(&mut self, theme: &Theme) {
+        self.accent_fg = hex(theme.ansi[5]);
+        self.muted_fg = hex(theme.ansi[8]);
+        self.ok_fg = hex(theme.ansi[2]);
+        self.err_fg = hex(theme.ansi[1]);
+        self.time_fg = hex(theme.ansi[4]);
+        self.select_bg = hex(theme.ansi[0]);
+    }
+
+    fn with_defaults() -> Self {
         Self {
-            enabled: true,
-            record_enabled: true,
-            inspect_enabled: true,
-            output_enabled: true,
-            list_order: ListOrder::BottomUp,
-            arrows_edit: true,
-            capture_output: true,
-            ignore_commands: Vec::new(),
-            db_path: None,
+            enabled: true, record_enabled: true, inspect_enabled: true, output_enabled: true,
+            list_order: ListOrder::BottomUp, arrows_edit: true, capture_output: true,
+            up_arrow: true, ignore_commands: Vec::new(), db_path: None,
             title: "DimaSter History".to_owned(),
-            filter_mode: FilterMode::Global,
-            max_results: 500,
-            max_output_bytes: 256 * 1024,
-            show_duration: true,
-            show_time: true,
-            accent_fg: hex(theme.ansi[5]),
-            muted_fg: hex(theme.ansi[8]),
-            ok_fg: hex(theme.ansi[2]),
-            err_fg: hex(theme.ansi[1]),
-            time_fg: hex(theme.ansi[4]),
-            select_bg: hex(theme.ansi[0]),
+            filter_mode: FilterMode::Global, search_mode: SearchMode::FullText,
+            max_results: 500, max_inspect_rows: 200, stats_top_limit: 20,
+            list_page_step: 10, output_page_step: 15, max_output_bytes: 256 * 1024,
+            show_duration: true, show_time: true, show_numbers: true,
+            accent_fg: String::new(), muted_fg: String::new(), ok_fg: String::new(),
+            err_fg: String::new(), time_fg: String::new(), select_bg: String::new(),
+            texts: HistoryTexts::default(), box_chars: BoxChars::default(),
         }
     }
 

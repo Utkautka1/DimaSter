@@ -26,16 +26,21 @@ impl ShellKind {
 
 /// Возвращает скрипт для `eval "$(dimaster history init <shell>)"`.
 pub fn init_script(shell: ShellKind, exe: &str) -> String {
+    init_script_with(shell, exe, true)
+}
+
+/// Возвращает скрипт инициализации с опциональной привязкой стрелки вверх (`↑`).
+pub fn init_script_with(shell: ShellKind, exe: &str, up_arrow: bool) -> String {
     let q = format!("'{}'", exe.replace('\'', "'\\''"));
     match shell {
-        ShellKind::Zsh => zsh_init(&q),
-        ShellKind::Bash => bash_init(&q),
-        ShellKind::Fish => fish_init(&q),
+        ShellKind::Zsh => zsh_init(&q, up_arrow),
+        ShellKind::Bash => bash_init(&q, up_arrow),
+        ShellKind::Fish => fish_init(&q, up_arrow),
     }
 }
 
-fn zsh_init(exe: &str) -> String {
-    [zsh_hooks(exe), zsh_widget(exe)].concat()
+fn zsh_init(exe: &str, up_arrow: bool) -> String {
+    [zsh_hooks(exe), zsh_widget(exe, up_arrow)].concat()
 }
 
 fn zsh_hooks(exe: &str) -> String {
@@ -58,7 +63,12 @@ _dimaster_hist_precmd() {{
     )
 }
 
-fn zsh_widget(exe: &str) -> String {
+fn zsh_widget(exe: &str, up_arrow: bool) -> String {
+    let up = if up_arrow {
+        "bindkey '^[[A' _dimaster_hist_widget\nbindkey '^[OA' _dimaster_hist_widget\n"
+    } else {
+        ""
+    };
     format!(
         r#"_dimaster_hist_widget() {{
   local out="$({exe} history search --query "$BUFFER" --session "$_DIMASTER_HIST_SESSION")"
@@ -74,13 +84,16 @@ add-zsh-hook preexec _dimaster_hist_preexec
 add-zsh-hook precmd _dimaster_hist_precmd
 zle -N _dimaster_hist_widget
 bindkey '^R' _dimaster_hist_widget
-bindkey '^[[A' _dimaster_hist_widget
-bindkey '^[OA' _dimaster_hist_widget
-"#
+{up}"#
     )
 }
 
-fn bash_init(exe: &str) -> String {
+fn bash_init(exe: &str, up_arrow: bool) -> String {
+    let up = if up_arrow {
+        "bind -x '\"\\e[A\": _dimaster_hist_search'\nbind -x '\"\\eOA\": _dimaster_hist_search'\n"
+    } else {
+        ""
+    };
     format!(
         r#"_DIMASTER_HIST_SESSION="${{_DIMASTER_HIST_SESSION:-$(date +%s)-$$}}"
 _dimaster_hist_search() {{
@@ -95,13 +108,16 @@ _dimaster_hist_search() {{
   fi
 }}
 bind -x '"\C-r": _dimaster_hist_search'
-bind -x '"\e[A": _dimaster_hist_search'
-bind -x '"\eOA": _dimaster_hist_search'
-"#
+{up}"#
     )
 }
 
-fn fish_init(exe: &str) -> String {
+fn fish_init(exe: &str, up_arrow: bool) -> String {
+    let up = if up_arrow {
+        "bind \\e\\[A _dimaster_hist_search\nbind -k up _dimaster_hist_search\n"
+    } else {
+        ""
+    };
     format!(
         r#"set -gx _DIMASTER_HIST_SESSION (test -n "$_DIMASTER_HIST_SESSION"; and echo "$_DIMASTER_HIST_SESSION"; or echo (date +%s)-$fish_pid)
 function _dimaster_hist_postexec --on-event fish_postexec
@@ -118,8 +134,6 @@ function _dimaster_hist_search
   end
 end
 bind \cr _dimaster_hist_search
-bind \e\[A _dimaster_hist_search
-bind -k up _dimaster_hist_search
-"#
+{up}"#
     )
 }

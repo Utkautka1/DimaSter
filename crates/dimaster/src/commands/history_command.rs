@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use dimaster_config::Config;
 use dimaster_history::store::import::{import_atuin, import_zsh_history};
 use dimaster_history::{
-    FilterMode, NewEntry, Selection, ShellKind, Store, default_db_path, format, init_script,
-    load_config, run_tui,
+    FilterMode, NewEntry, Selection, ShellKind, Store, default_db_path, format, load_config,
+    run_tui,
 };
 
 /// Точка входа подкоманды `dimaster history [search|record|import|init|stats]`.
@@ -21,7 +21,7 @@ pub(crate) fn run(config: &Config, args: &[String]) -> io::Result<()> {
         return Ok(());
     }
     match sub {
-        "init" => run_init(rest),
+        "init" => run_init(&cfg, rest),
         "record" => run_record(&cfg, rest),
         "import" => run_import(&cfg, rest),
         "dedupe" => run_dedupe(&cfg),
@@ -54,7 +54,7 @@ fn current_host() -> String {
     format!("{user}@{host}")
 }
 
-fn run_init(args: &[String]) -> io::Result<()> {
+fn run_init(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Result<()> {
     let name = args.first().map_or("zsh", String::as_str);
     let shell = ShellKind::parse(name)
         .ok_or_else(|| io::Error::other(format!("неизвестная оболочка: {name}")))?;
@@ -62,7 +62,10 @@ fn run_init(args: &[String]) -> io::Result<()> {
         .ok()
         .and_then(|p| p.into_os_string().into_string().ok())
         .unwrap_or_else(|| "dimaster".to_owned());
-    print!("{}", init_script(shell, &exe));
+    print!(
+        "{}",
+        dimaster_history::shell::init_script_with(shell, &exe, cfg.up_arrow)
+    );
     Ok(())
 }
 

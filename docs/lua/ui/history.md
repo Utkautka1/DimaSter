@@ -23,11 +23,32 @@ return function(theme)
         title = "DimaSter History",
         list_order = "bottom_up",  -- bottom_up (снизу вверх, по умолчанию) | top_down (сверху вниз)
         arrows_edit = true,        -- true: ←/→ вставляют выбранную команду как Tab; false: двигают курсор
+        up_arrow = true,           -- true: стрелка ↑ открывает историю (в `dimaster history init`)
         filter_mode = "global",    -- global | host | session | directory
+        search_mode = "full",      -- full | prefix | fuzzy
         max_results = 500,
+        max_inspect_rows = 200,
+        stats_top_limit = 20,
+        list_page_step = 10,
+        output_page_step = 15,
         max_output_bytes = 262144,
         show_duration = true,
         show_time = true,
+        show_numbers = true,       -- нумерация 1–9 слева
+        texts = {                  -- любые строки интерфейса
+            search_hint = "<esc>: exit  <tab>: edit  <enter>: run",
+            inspect_hint = "<enter>: output  <tab>: edit  <esc>: search",
+            output_hint = "<esc>: back  <up/down>: scroll",
+            selected_title = "Selected run",
+            output_title = "Output",
+            copied_notice = "Copied command",
+            deleted_notice = "Deleted entry",
+        },
+        box_chars = {              -- любые символы рамок
+            top_left = "╭", top_right = "╮",
+            bottom_left = "╰", bottom_right = "╯",
+            horizontal = "─", vertical = "│",
+        },
         db_path = nil,             -- свой путь к SQLite-базе (по умолчанию ~/.local/share/dimaster/history.db)
         ignore_commands = {        -- подстроки команд, которые не попадают в историю
             "SECRET",

@@ -42,8 +42,8 @@ fn handle_plain_search(app: &mut App<'_>, code: KeyCode) {
         KeyCode::Tab => select_entry(app, false),
         KeyCode::Up => move_search(app, true, 1),
         KeyCode::Down => move_search(app, false, 1),
-        KeyCode::PageUp => move_search(app, true, 10),
-        KeyCode::PageDown => move_search(app, false, 10),
+        KeyCode::PageUp => move_search(app, true, app.cfg.list_page_step),
+        KeyCode::PageDown => move_search(app, false, app.cfg.list_page_step),
         KeyCode::Left if app.cfg.arrows_edit => select_entry(app, false),
         KeyCode::Right if app.cfg.arrows_edit => select_entry(app, false),
         KeyCode::Left => app.cursor = app.cursor.saturating_sub(1),
@@ -111,8 +111,8 @@ fn handle_inspect(app: &mut App<'_>, key: KeyEvent) {
         KeyCode::Char('n') if ctrl => move_inspect(app, false, 1),
         KeyCode::Up => move_inspect(app, true, 1),
         KeyCode::Down => move_inspect(app, false, 1),
-        KeyCode::PageUp => move_inspect(app, true, 10),
-        KeyCode::PageDown => move_inspect(app, false, 10),
+        KeyCode::PageUp => move_inspect(app, true, app.cfg.list_page_step),
+        KeyCode::PageDown => move_inspect(app, false, app.cfg.list_page_step),
         _ => {}
     }
 }
@@ -123,8 +123,10 @@ fn handle_output(app: &mut App<'_>, key: KeyEvent) {
         KeyCode::Tab => select_inspect_edit(app),
         KeyCode::Up => app.output_scroll = app.output_scroll.saturating_sub(1),
         KeyCode::Down => scroll_output(app, 1),
-        KeyCode::PageUp => app.output_scroll = app.output_scroll.saturating_sub(15),
-        KeyCode::PageDown => scroll_output(app, 15),
+        KeyCode::PageUp => {
+            app.output_scroll = app.output_scroll.saturating_sub(app.cfg.output_page_step)
+        }
+        KeyCode::PageDown => scroll_output(app, app.cfg.output_page_step),
         KeyCode::Home => app.output_scroll = 0,
         KeyCode::End => app.output_scroll = app.output_lines.len().saturating_sub(1),
         _ => {}
@@ -203,14 +205,14 @@ fn switch_tab(app: &mut App<'_>, tab: InspectTab) {
 fn copy_selected(app: &mut App<'_>) {
     if let Some(cmd) = app.current_entry().map(|e| e.command.clone()) {
         osc52_copy(&cmd);
-        app.notice = Some("Copied command".to_owned());
+        app.notice = Some(app.cfg.texts.copied_notice.clone());
     }
 }
 
 fn copy_inspect(app: &mut App<'_>) {
     if let Some(cmd) = app.current_inspect().map(|e| e.command.clone()) {
         osc52_copy(&cmd);
-        app.notice = Some("Copied command".to_owned());
+        app.notice = Some(app.cfg.texts.copied_notice.clone());
     }
 }
 

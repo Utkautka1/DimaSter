@@ -13,6 +13,7 @@ pub fn render_pill(
     text: &str,
     left_cap: &str,
     right_cap: &str,
+    separator: &str,
     shell: ShellKind,
 ) -> String {
     if !style.enabled || text.is_empty() {
@@ -32,6 +33,6 @@ pub fn render_pill(
     out.push_str(&ansi::fg(&style.bg, shell));
     out.push_str(right_cap);
     out.push_str(&ansi::reset(shell));
-    out.push(' ');
+    out.push_str(separator);
     out
 }

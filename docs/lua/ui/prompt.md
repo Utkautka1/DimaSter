@@ -21,6 +21,7 @@ return function(theme)
         format = "$username$directory$git_branch$git_status$rust$python$nodejs$cmd_duration$status$time\n$character",
         left_cap = "",
         right_cap = "",
+        separator = " ",        -- разделитель между пилюлями
         username_show_always = true,
         cmd_duration_min_ms = 2000,
         username = { bg = theme.ansi[6], fg = theme.bg, bold = true, symbol = " " },

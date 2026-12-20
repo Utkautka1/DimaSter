@@ -17,7 +17,14 @@ pub fn render_username(cfg: &PromptConfig, ctx: &Context) -> String {
     } else {
         &cfg.username
     };
-    pill::render_pill(style, &ctx.user, &cfg.left_cap, &cfg.right_cap, ctx.shell)
+    pill::render_pill(
+        style,
+        &ctx.user,
+        &cfg.left_cap,
+        &cfg.right_cap,
+        &cfg.separator,
+        ctx.shell,
+    )
 }
 
 /// Рендерит сокращённый путь с учётом `home`, `substitutions` и `truncation_length`.
@@ -28,6 +35,7 @@ pub fn render_directory(cfg: &PromptConfig, ctx: &Context) -> String {
         &text,
         &cfg.left_cap,
         &cfg.right_cap,
+        &cfg.separator,
         ctx.shell,
     )
 }
@@ -81,6 +89,7 @@ pub fn render_duration(cfg: &PromptConfig, ctx: &Context) -> String {
         &label,
         &cfg.left_cap,
         &cfg.right_cap,
+        &cfg.separator,
         ctx.shell,
     )
 }
@@ -110,6 +119,7 @@ pub fn render_exit_status(cfg: &PromptConfig, ctx: &Context) -> String {
         &label,
         &cfg.left_cap,
         &cfg.right_cap,
+        &cfg.separator,
         ctx.shell,
     )
 }
@@ -117,7 +127,14 @@ pub fn render_exit_status(cfg: &PromptConfig, ctx: &Context) -> String {
 /// Рендерит текущее время в формате `HH:MM`.
 pub fn render_time(cfg: &PromptConfig, ctx: &Context) -> String {
     let label = ctx.display_time();
-    pill::render_pill(&cfg.time, &label, &cfg.left_cap, &cfg.right_cap, ctx.shell)
+    pill::render_pill(
+        &cfg.time,
+        &label,
+        &cfg.left_cap,
+        &cfg.right_cap,
+        &cfg.separator,
+        ctx.shell,
+    )
 }
 
 /// Рендерит финальный символ приглашения (`➜ `) с цветом по статусу.

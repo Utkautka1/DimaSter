@@ -80,7 +80,14 @@ pub fn render_language(name: &str, cfg: &PromptConfig, ctx: &Context) -> String 
     } else {
         name.to_owned()
     };
-    pill::render_pill(&lang.style, &text, &cfg.left_cap, &cfg.right_cap, ctx.shell)
+    pill::render_pill(
+        &lang.style,
+        &text,
+        &cfg.left_cap,
+        &cfg.right_cap,
+        &cfg.separator,
+        ctx.shell,
+    )
 }
 
 fn matches_dir(cwd: &Path, spec: &LangSpec) -> bool {

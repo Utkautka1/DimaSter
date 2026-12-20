@@ -24,6 +24,13 @@ pub fn default_config(theme: &Theme) -> PromptConfig {
     let (accent, blue, pink) = (hex(theme.ansi[5]), hex(theme.ansi[4]), hex(theme.ansi[6]));
     let (red, yellow) = (hex(theme.ansi[1]), hex(theme.ansi[3]));
     let (dark, fg) = (hex(theme.background), hex(theme.foreground));
+    let mut cfg = base_config(&dark, &fg, &accent, &blue, &red);
+    cfg.languages = default_languages(&pink, &dark);
+    cfg.cmd_duration = pill(&yellow, &dark, false, "\u{f252} ");
+    cfg
+}
+
+fn base_config(dark: &str, fg: &str, accent: &str, blue: &str, red: &str) -> PromptConfig {
     PromptConfig {
         enabled: true,
         format: DEFAULT_FORMAT.to_owned(),
@@ -31,19 +38,20 @@ pub fn default_config(theme: &Theme) -> PromptConfig {
         line_break: true,
         left_cap: "\u{e0b6}".to_owned(),
         right_cap: "\u{e0b4}".to_owned(),
-        username: pill(&accent, &dark, true, "\u{f007} "),
-        username_root: pill(&red, &dark, true, "\u{f007} "),
+        separator: " ".to_owned(),
+        username: pill(accent, dark, true, "\u{f007} "),
+        username_root: pill(red, dark, true, "\u{f007} "),
         username_show_always: true,
-        directory: default_directory(&dark, &fg),
-        git_branch: pill(&blue, &dark, false, "\u{f02a2} "),
-        git_status: pill(&blue, &dark, false, ""),
+        directory: default_directory(dark, fg),
+        git_branch: pill(blue, dark, false, "\u{f02a2} "),
+        git_status: pill(blue, dark, false, ""),
         git_symbols: default_git_symbols(),
-        languages: default_languages(&pink, &dark),
-        cmd_duration: pill(&yellow, &dark, false, "\u{f252} "),
+        languages: HashMap::new(),
+        cmd_duration: pill(dark, fg, false, "\u{f252} "),
         cmd_duration_min_ms: 2_000,
-        status: pill(&red, &dark, true, "\u{f00d} "),
-        time: pill(&dark, &accent, false, "\u{f1452} "),
-        character: default_character(&accent, &red),
+        status: pill(red, dark, true, "\u{f00d} "),
+        time: pill(dark, accent, false, "\u{f1452} "),
+        character: default_character(accent, red),
         extra_segments: Vec::new(),
     }
 }

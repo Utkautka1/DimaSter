@@ -116,7 +116,7 @@ impl<'a> App<'a> {
             screen: Screen::Search,
             tab: InspectTab::Runs,
             filter,
-            search_mode: SearchMode::FullText,
+            search_mode: cfg.search_mode,
             query,
             cursor,
             notice: None,
@@ -154,7 +154,10 @@ impl<'a> App<'a> {
             InspectTab::Runs => self.load_runs(),
             InspectTab::Session => self.load_session(),
             InspectTab::Stats => {
-                self.stats = self.store.stats(20).unwrap_or_default();
+                self.stats = self
+                    .store
+                    .stats(self.cfg.stats_top_limit)
+                    .unwrap_or_default();
                 self.inspect_entries.clear();
             }
         }
@@ -167,7 +170,10 @@ impl<'a> App<'a> {
             .current_entry()
             .map(|e| e.command.clone())
             .unwrap_or_default();
-        self.inspect_entries = self.store.runs_for(&cmd, 200).unwrap_or_default();
+        self.inspect_entries = self
+            .store
+            .runs_for(&cmd, self.cfg.max_inspect_rows)
+            .unwrap_or_default();
     }
 
     fn load_session(&mut self) {
@@ -175,7 +181,10 @@ impl<'a> App<'a> {
             .current_entry()
             .map(|e| e.session.clone())
             .unwrap_or_else(|| self.session.clone());
-        self.inspect_entries = self.store.session_entries(&sess, 200).unwrap_or_default();
+        self.inspect_entries = self
+            .store
+            .session_entries(&sess, self.cfg.max_inspect_rows)
+            .unwrap_or_default();
     }
 
     /// Возвращает выделенную запись на экране `Search`.
@@ -215,7 +224,7 @@ impl<'a> App<'a> {
         if let Some(id) = id
             && self.store.delete(id).unwrap_or(false)
         {
-            self.notice = Some("Deleted entry".to_owned());
+            self.notice = Some(self.cfg.texts.deleted_notice.clone());
             self.refresh_search();
             if self.screen == Screen::Inspect {
                 self.refresh_inspect();
