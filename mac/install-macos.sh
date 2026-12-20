@@ -46,12 +46,22 @@ detect_arch() {
 }
 
 latest_version() {
+    target_arch="$1"
     if [ -n "${DIMASTER_VERSION:-}" ]; then
         printf '%s\n' "${DIMASTER_VERSION#v}"
         return
     fi
-    curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-        | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\([^"]*\)".*/\1/p' \
+    # 1. Пробуем последний стабильный релиз, только если в нём есть macOS-архив нужной архитектуры.
+    stable="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null || true)"
+    ver="$(printf '%s' "$stable" | tr ',' '\n' | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\([^"]*\)".*/\1/p' | head -n 1)"
+    if [ -n "$ver" ] && printf '%s' "$stable" | grep -q "DimaSter-${ver}-${target_arch}\.app\.zip"; then
+        printf '%s\n' "$ver"
+        return
+    fi
+    # 2. Иначе ищем самый свежий релиз или pre-release (включая v*-macos.*) с нужным .app.zip.
+    curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=30" 2>/dev/null \
+        | tr ',' '\n' \
+        | sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"DimaSter-\([^"]*\)-'"${target_arch}"'\.app\.zip".*/\1/p' \
         | head -n 1
 }
 
@@ -163,7 +173,7 @@ install_app() {
         exit 1
     fi
     arch="$(detect_arch)"
-    version="$(latest_version)"
+    version="$(latest_version "$arch")"
     if [ -z "$version" ]; then
         echo "Failed to determine latest release version from $REPO." >&2
         exit 1
