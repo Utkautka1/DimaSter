@@ -86,7 +86,7 @@ impl Screen {
                 self.remember(&mut row);
             }
             if keep && *fill == Cell::default() {
-                row.cells.fill(Cell::default());
+                // ячейки до `used` уже очищены внутри PackedRow::pack
                 row.recycle();
             } else {
                 row.reset(cols, fill);

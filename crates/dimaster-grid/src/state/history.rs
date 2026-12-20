@@ -29,7 +29,9 @@ impl PackedRow {
         images: Vec<Placement>,
     ) -> Self {
         let used = used_len(cells, wrapped);
-        let (mut text, mut runs, mut extras) = (String::new(), Vec::new(), Vec::new());
+        let mut text = String::with_capacity(used);
+        let mut runs = Vec::with_capacity(8);
+        let mut extras = Vec::new();
         pack_cells(&mut cells[..used], &mut text, &mut runs, &mut extras);
         Self {
             wrapped,
@@ -128,6 +130,7 @@ fn pack_cells(
                 ch: cells[i].ch,
                 style: cells[i].style,
             });
+            cells[i..i + count].fill(Cell::default());
             i += count;
             continue;
         }
@@ -135,17 +138,32 @@ fn pack_cells(
     }
 }
 
+fn has_repeat(slice: &[Cell]) -> bool {
+    if slice.len() < 3 {
+        return false;
+    }
+    let a = &slice[0];
+    a.extra.is_none()
+        && slice[1].extra.is_none()
+        && slice[2].extra.is_none()
+        && slice[1].ch == a.ch
+        && slice[2].ch == a.ch
+        && slice[1].style == a.style
+        && slice[2].style == a.style
+}
+
 fn repeat_len(slice: &[Cell]) -> Option<usize> {
-    let first = &slice[0];
-    if first.extra.is_some() {
+    if !has_repeat(slice) {
         return None;
     }
-    let count = slice
+    let first = &slice[0];
+    let count = slice[3..]
         .iter()
-        .take(u16::MAX as usize)
+        .take(u16::MAX as usize - 3)
         .take_while(|c| c.extra.is_none() && c.ch == first.ch && c.style == first.style)
-        .count();
-    (count >= 3).then_some(count)
+        .count()
+        + 3;
+    Some(count)
 }
 
 fn pack_text_run(
@@ -159,7 +177,7 @@ fn pack_text_run(
     let limit = slice.len().min(u16::MAX as usize);
     let mut count = 0;
     while count < limit {
-        if slice[count].style != style || (count > 0 && repeat_len(&slice[count..]).is_some()) {
+        if slice[count].style != style || (count > 0 && has_repeat(&slice[count..])) {
             break;
         }
         text.push(slice[count].ch);
