@@ -5,7 +5,7 @@
 //! управления окнами.
 
 use objc2::rc::Retained;
-use objc2::sel;
+use objc2::{MainThreadOnly, sel};
 use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSMenu, NSMenuItem};
 use objc2_foundation::{MainThreadMarker, NSString};
 

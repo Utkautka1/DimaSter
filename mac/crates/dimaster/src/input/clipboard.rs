@@ -1,5 +1,6 @@
 //! Системный буфер обмена и primary selection (вставка средней кнопкой).
 
+#[cfg(target_os = "linux")]
 use arboard::{GetExtLinux, LinuxClipboardKind, SetExtLinux};
 use dimaster_i18n::t;
 
@@ -9,6 +10,7 @@ pub(crate) enum Target {
     Primary,
 }
 
+#[cfg(target_os = "linux")]
 impl Target {
     fn kind(self) -> LinuxClipboardKind {
         match self {
@@ -33,7 +35,11 @@ impl Clipboard {
         let Some(clipboard) = &mut self.0 else {
             return false;
         };
-        if let Err(e) = clipboard.set().clipboard(target.kind()).text(text) {
+        #[cfg(target_os = "linux")]
+        let result = clipboard.set().clipboard(target.kind()).text(text);
+        #[cfg(not(target_os = "linux"))]
+        let result = clipboard.set().text(text);
+        if let Err(e) = result {
             log::warn!(
                 "{}",
                 t!(
@@ -49,10 +55,11 @@ impl Clipboard {
 
     pub(crate) fn get(&mut self, target: Target) -> Option<String> {
         let clipboard = self.0.as_mut()?;
-        clipboard
-            .get()
-            .clipboard(target.kind())
-            .text()
+        #[cfg(target_os = "linux")]
+        let result = clipboard.get().clipboard(target.kind()).text();
+        #[cfg(not(target_os = "linux"))]
+        let result = clipboard.get().text();
+        result
             .inspect_err(|e| {
                 log::debug!(
                     "{}",

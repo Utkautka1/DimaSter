@@ -514,14 +514,12 @@ fn pump_ns_events<T: 'static, A: ApplicationHandler<T>>(
 ) {
     let until = next_deadline(active);
     let mode = unsafe { NSDefaultRunLoopMode };
-    let first = unsafe {
-        ns_app.nextEventMatchingMask_untilDate_inMode_dequeue(
-            NSEventMask::Any,
-            Some(&until),
-            mode,
-            true,
-        )
-    };
+    let first = ns_app.nextEventMatchingMask_untilDate_inMode_dequeue(
+        NSEventMask::Any,
+        Some(&until),
+        mode,
+        true,
+    );
     if let Some(ev) = first {
         forward_ns_event(ns_app, &ev, active, app);
     }

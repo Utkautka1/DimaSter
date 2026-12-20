@@ -6,6 +6,7 @@
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
+use objc2::MainThreadOnly;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSApplication, NSBackingStoreType, NSCursor, NSRequestUserAttentionType, NSView,
@@ -284,6 +285,9 @@ fn create_effect_view(mtm: MainThreadMarker, frame: NSRect) -> Retained<NSVisual
 }
 
 fn map_cursor(icon: CursorIcon) -> Retained<NSCursor> {
+    // resizeUpDownCursor/resizeLeftRightCursor нужны для совместимости с macOS 11–14
+    // (rowResizeCursorInDirections появился только в macOS 15).
+    #[allow(deprecated)]
     match icon {
         CursorIcon::Text => NSCursor::IBeamCursor(),
         CursorIcon::Pointer => NSCursor::pointingHandCursor(),
