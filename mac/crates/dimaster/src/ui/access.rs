@@ -14,6 +14,7 @@ use crate::app::Wake;
 use crate::app::view::View;
 use crate::platform::{EventLoopProxy, Window, WindowEvent};
 
+#[cfg(target_os = "linux")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AccessEvent {
     InitialTreeRequested,
@@ -138,6 +139,7 @@ impl View {
     }
 
     /// Диктор запустился или просит действие.
+    #[cfg(target_os = "linux")]
     pub(crate) fn access_event(&mut self, event: &AccessEvent) {
         if *event == AccessEvent::InitialTreeRequested {
             self.publish_access();
