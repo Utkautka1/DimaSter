@@ -251,6 +251,31 @@ fn grid(app: &mut App, screen: usize, rows: usize) -> Vec<String> {
         .collect()
 }
 
+// переносит длинную строку по ширине экрана без обрезания хвоста
+fn wrap_text(text: &str, width: usize) -> Vec<String> {
+    let limit = width.max(1);
+    let chars: Vec<char> = text.chars().collect();
+    if chars.is_empty() {
+        return vec![String::new()];
+    }
+    chars
+        .chunks(limit)
+        .map(|chunk| chunk.iter().collect())
+        .collect()
+}
+
+// раскрывает вложенный JSON с отступами для удобного чтения в Record
+fn pretty_value(value: &str) -> String {
+    let trimmed = value.trim();
+    if !matches!(trimmed.as_bytes().first(), Some(b'{' | b'[')) {
+        return value.to_owned();
+    }
+    serde_json::from_str::<serde_json::Value>(trimmed)
+        .ok()
+        .and_then(|parsed| serde_json::to_string_pretty(&parsed).ok())
+        .unwrap_or_else(|| value.to_owned())
+}
+
 // запись столбиком или объектом JSON
 fn record(app: &App, as_json: bool, screen: usize) -> Vec<String> {
     let pairs = app.sheets[app.active].record(&app.db);
@@ -260,7 +285,13 @@ fn record(app: &App, as_json: bool, screen: usize) -> Vec<String> {
     let mut out = Vec::new();
     for (name, value) in pairs {
         out.push(format!("\x1b[1;34m{}{RESET}", fitted(name, screen)));
-        out.extend(value.lines().map(|l| fitted(&format!("  {l}"), screen)));
+        let formatted = pretty_value(&value);
+        let content_width = screen.saturating_sub(2).max(1);
+        for line in formatted.lines() {
+            for part in wrap_text(line, content_width) {
+                out.push(format!("  {part}"));
+            }
+        }
     }
     out
 }
@@ -270,7 +301,7 @@ fn json_record(pairs: &[(&str, String)], screen: usize) -> Vec<String> {
     for (i, (k, v)) in pairs.iter().enumerate() {
         let comma = if i + 1 < pairs.len() { "," } else { "" };
         let line = format!("  {}: {}{comma}", json_str(k), json_str(v));
-        out.push(fitted(&line, screen));
+        out.extend(wrap_text(&line, screen));
     }
     out.push("}".to_owned());
     out
@@ -368,9 +399,9 @@ pub(crate) fn frame(app: &mut App, width: usize, height: usize) -> Vec<String> {
         Mode::Record(as_json) => {
             let all = record(app, as_json, width);
             app.scroll = app.scroll.min(all.len().saturating_sub(1));
-            all.into_iter().skip(app.scroll).collect()
+            all.into_iter().skip(app.scroll).take(body).collect()
         }
-        Mode::Tabs => tab_list(app, width),
+        Mode::Tabs => tab_list(app, width).into_iter().take(body).collect(),
         Mode::Plot => chart(app, width, body),
         _ => grid(app, width, app.page),
     };

@@ -45,9 +45,37 @@ fn table(records: &[Json]) -> Table {
     Table::new(columns, rows)
 }
 
+fn json_type(value: &Json) -> &'static str {
+    match value {
+        Json::Null => "null",
+        Json::Bool(_) => "bool",
+        Json::Number(_) => "number",
+        Json::String(_) => "string",
+        Json::Array(_) => "array",
+        Json::Object(_) => "object",
+    }
+}
+
+// одиночный JSON-объект удобнее смотреть как таблицу key | type | value
+fn object_table(map: &serde_json::Map<String, Json>) -> Table {
+    let columns = vec!["key".to_owned(), "type".to_owned(), "value".to_owned()];
+    let rows = map
+        .iter()
+        .map(|(k, v)| {
+            vec![
+                Value::Text(k.clone()),
+                Value::Text(json_type(v).to_owned()),
+                cell(v),
+            ]
+        })
+        .collect();
+    Table::new(columns, rows)
+}
+
 pub(crate) fn parse(text: &str) -> Result<Table, DataError> {
     Ok(match serde_json::from_str(text)? {
         Json::Array(records) => table(&records),
+        Json::Object(map) => object_table(&map),
         single => table(&[single]),
     })
 }
@@ -68,5 +96,15 @@ mod tests {
         assert_eq!(table.columns, ["b", "a"]);
         assert_eq!(table.rows[0][1], Value::Null);
         assert_eq!(table.rows[1][1], Value::Text("[1,2]".into()));
+    }
+
+    #[test]
+    fn single_object_renders_as_key_type_value() {
+        let table = parse("{\"log\":{\"level\":\"warn\"},\"port\":8080}").expect("object");
+        assert_eq!(table.columns, ["key", "type", "value"]);
+        assert_eq!(table.rows.len(), 2);
+        assert_eq!(table.rows[0][0], Value::Text("log".into()));
+        assert_eq!(table.rows[0][1], Value::Text("object".into()));
+        assert_eq!(table.rows[1][2], Value::Int(8080));
     }
 }

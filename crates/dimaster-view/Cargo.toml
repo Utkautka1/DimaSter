@@ -14,4 +14,5 @@ dimaster-config.workspace = true
 dimaster-data.workspace = true
 dimaster-i18n.workspace = true
 dimaster-image.workspace = true
+serde_json.workspace = true
 unicode-width.workspace = true
