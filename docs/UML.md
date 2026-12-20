@@ -61,10 +61,31 @@ flowchart LR
     prompt --> pren["render — ansi, pill, format"]
     prompt --> psh["shell — init-скрипты zsh/bash/fish"]
 
-    history["dimaster-history"] --> hcfg["config — FilterMode, Lua ui/history.lua"]
-    history --> hst["store — SQLite, Atuin/zsh import"]
+    history["dimaster-history"] --> hcfg["config — FilterMode, ListOrder, SearchMode, Lua ui/history.lua"]
+    history --> hst["store — SQLite, Atuin/zsh import, dedupe, PTY output"]
     history --> htui["tui — Search, Inspect (Runs/Session/Stats), Output"]
-    history --> hsh["shell — init-скрипты zsh/bash/fish (Ctrl+R)"]
+    history --> hsh["shell — init-скрипты zsh/bash/fish (Ctrl+R, ↑)"]
+
+    data["dimaster-data"] --> dmod["model — error, format, limit, rows, table"]
+    data --> dfmt["formats — columnar, delimited, excel, fwf, json, logfmt, markup"]
+    data --> dst["storage — database, leveldb"]
+
+    docker["dimaster-docker"] --> dkcore["core — actions, kind, logs, process, timing"]
+    docker --> dkrem["remote — host, mux, tunnel, worker"]
+    docker --> dkui["ui — app, keys, render, terminal"]
+
+    font["dimaster-font"] --> fdisc["discover — discover, system"]
+    font --> frast["raster — color, colr, raster, sprite"]
+    font --> fsh["shape — shape"]
+
+    top["dimaster-top"] --> tcol["collect — process, rows, system"]
+    top --> tui["ui — actions, app, details, keys, panels, render, terminal"]
+
+    view["dimaster-view"] --> vdata["data — command, fuzzy, plot, remote, sheet"]
+    view --> vui["ui — app, keys, render, terminal"]
+
+    vt["dimaster-vt"] --> vtp["parse — params, parser, strings, utf8"]
+    vt --> vts["sink — perform"]
 ```
 
 Внешний Rust API этих крейтов остаётся доступен через прежние корневые пути. Внутренние файлы сгруппированы по области ответственности; перенос не требует от вызывающих крейтов менять `dimaster_config::…`, `dimaster_grid::…` или `dimaster_render::…`.
