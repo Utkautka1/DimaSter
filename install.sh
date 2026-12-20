@@ -9,7 +9,7 @@
 #   ./install.sh --binary     download prebuilt release binary
 #   ./install.sh --uninstall  remove binary, desktop entry and icon (keeps ~/.config/dimaster)
 #
-# Also installs JetBrainsMono Nerd Font and starship when missing
+# Also installs JetBrainsMono Nerd Font and offers to enable native `dimaster prompt`
 # (set DIMASTER_NO_EXTRAS=1 to skip) and creates the default settings.
 set -eu
 
@@ -56,12 +56,11 @@ StartupWMClass=dimaster
 DESKTOP
 }
 
-# --- Дополнения: шрифт и starship ---
+# --- Дополнения: шрифт и нативное приглашение dimaster prompt ---
 # DIMASTER_NO_EXTRAS=1 отключает. Сбой загрузки не отменяет установку терминала.
 
 FONT_NAME="JetBrainsMono Nerd Font"
 FONT_BASE="https://github.com/ryanoasis/nerd-fonts/releases/latest/download"
-STARSHIP_BASE="https://github.com/starship/starship/releases/latest/download"
 
 # check_sum файл ожидаемая_сумма: без суммы файл не принимается
 check_sum() {
@@ -90,39 +89,54 @@ install_font() {
     rm -rf -- "$dir"
 }
 
-fetch_starship() {
-    name="starship-$2-unknown-linux-musl.tar.gz"
-    curl -fsSL "$STARSHIP_BASE/$name" -o "$1/$name" || return 1
-    curl -fsSL "$STARSHIP_BASE/$name.sha256" -o "$1/sum" || return 1
-    check_sum "$1/$name" "$(cut -d' ' -f1 "$1/sum")" || return 1
-    tar -xzf "$1/$name" -C "$1" starship || return 1
-    install -m 755 "$1/starship" "$BIN_DIR/starship"
+prompt_target() {
+    case "$(basename "${SHELL:-}")" in
+        zsh)
+            PROMPT_RC="$HOME/.zshrc"
+            PROMPT_LINE='eval "$(dimaster prompt init zsh)"'
+            ;;
+        bash)
+            PROMPT_RC="$HOME/.bashrc"
+            PROMPT_LINE='eval "$(dimaster prompt init bash)"'
+            ;;
+        fish)
+            PROMPT_RC="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
+            PROMPT_LINE='dimaster prompt init fish | source'
+            ;;
+        *)
+            PROMPT_RC=""
+            PROMPT_LINE=""
+            ;;
+    esac
 }
 
-install_starship() {
-    if command -v starship >/dev/null 2>&1 || [ -x "$BIN_DIR/starship" ]; then
+enable_native_prompt() {
+    prompt_target
+    [ -n "$PROMPT_RC" ] || return 0
+    if [ -f "$PROMPT_RC" ] && grep -q "dimaster prompt init" "$PROMPT_RC"; then
         return 0
     fi
-    case "$(uname -m)" in
-        x86_64|amd64) cpu="x86_64" ;;
-        aarch64|arm64) cpu="aarch64" ;;
-        *) return 0 ;;
-    esac
-    echo "Downloading starship..."
-    dir="$(mktemp -d)"
-    if fetch_starship "$dir" "$cpu"; then
-        echo "starship installed. To use its prompt add to your shell config, e.g. for zsh:"
-        echo '  eval "$(starship init zsh)"'
-    else
-        echo "starship not installed: download or checksum failed." >&2
+    if ! (: </dev/tty) 2>/dev/null; then
+        echo "Native prompt ready. Add to $PROMPT_RC:"
+        echo "  $PROMPT_LINE"
+        return 0
     fi
-    rm -rf -- "$dir"
+    printf "Enable native DimaSter prompt (replaces starship) in %s? [Y/n]: " "$PROMPT_RC" >/dev/tty
+    IFS= read -r answer </dev/tty || return 0
+    case "$answer" in
+        [nN]*) echo "Skipped. You can add later to $PROMPT_RC: $PROMPT_LINE" ;;
+        *)
+            mkdir -p -- "$(dirname "$PROMPT_RC")"
+            printf "\n# DimaSter native prompt\n%s\n" "$PROMPT_LINE" >>"$PROMPT_RC"
+            echo "Added native prompt to $PROMPT_RC."
+            ;;
+    esac
 }
 
 install_extras() {
     [ -z "${DIMASTER_NO_EXTRAS:-}" ] || return 0
     install_font
-    install_starship
+    enable_native_prompt
 }
 
 # Настройки по умолчанию сразу, не дожидаясь первого окна; свои не трогаются.
