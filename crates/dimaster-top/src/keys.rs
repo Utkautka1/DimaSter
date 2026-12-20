@@ -63,6 +63,16 @@ fn view(app: &mut App, action: &str) -> bool {
     true
 }
 
+fn open_sort_menu(app: &mut App) {
+    let at = app
+        .config
+        .sorts
+        .iter()
+        .position(|s| *s == app.config.sort)
+        .unwrap_or(0);
+    app.mode = Mode::Sort(at);
+}
+
 fn act(app: &mut App, action: &str) {
     if view(app, action) {
         return;
@@ -70,9 +80,12 @@ fn act(app: &mut App, action: &str) {
     match action {
         "quit" => app.done = true,
         "help" => app.mode = Mode::Help,
+        "setup" => app.mode = Mode::Setup(0),
         "search" => app.mode = Mode::Search,
+        "filter" => app.mode = Mode::Filter,
         "details" => details(app),
         "signals" => app.mode = Mode::Signals(0),
+        "sort_menu" => open_sort_menu(app),
         "tag" => actions::tag(app),
         "untag" => app.tagged.clear(),
         "nice_down" => actions::renice(app, -1),
@@ -126,23 +139,100 @@ fn reading(app: &mut App, key: KeyEvent, lines: Vec<String>, at: usize) {
     };
 }
 
-fn typing(app: &mut App, key: KeyEvent) {
+fn setup(app: &mut App, key: KeyEvent, at: usize) {
+    const COUNT: usize = 5;
+    if let Some(next) = step(app, key, at, COUNT) {
+        app.mode = Mode::Setup(next);
+        return;
+    }
+    if matches!(key.code, KeyCode::Esc | KeyCode::Char('q')) {
+        app.mode = Mode::Table;
+        return;
+    }
+    if matches!(key.code, KeyCode::Enter | KeyCode::Char(' ')) {
+        toggle_setup(app, at);
+    }
+    app.mode = Mode::Setup(at);
+}
+
+fn toggle_setup(app: &mut App, at: usize) {
+    match at {
+        0 => app.config.tree = !app.config.tree,
+        1 => {
+            app.flags.threads = !app.flags.threads;
+            app.refresh();
+        }
+        2 => app.flags.own_only = !app.flags.own_only,
+        3 => app.config.confirm = !app.config.confirm,
+        4 => app.config.interval_ms = next_interval(app.config.interval_ms),
+        _ => {}
+    }
+    app.arrange();
+}
+
+fn next_interval(current: u64) -> u64 {
+    match current {
+        0..=500 => 1000,
+        501..=1000 => 1500,
+        1001..=1500 => 2000,
+        _ => 500,
+    }
+}
+
+fn sort_menu(app: &mut App, key: KeyEvent, at: usize) {
+    let count = app.config.sorts.len();
+    if let Some(next) = step(app, key, at, count) {
+        app.mode = Mode::Sort(next);
+        return;
+    }
+    if key.code == KeyCode::Enter
+        && let Some(column) = app.config.sorts.get(at)
+    {
+        if app.config.sort == *column {
+            app.flags.reverse = !app.flags.reverse;
+        } else {
+            app.config.sort = column.clone();
+        }
+        app.arrange();
+    }
+    app.mode = Mode::Table;
+}
+
+fn typing_in(app: &mut App, key: KeyEvent, is_filter: bool) {
+    let target = if is_filter {
+        &mut app.filter
+    } else {
+        &mut app.search
+    };
     match key.code {
         KeyCode::Enter => app.mode = Mode::Table,
         KeyCode::Esc => {
+            target.clear();
             app.mode = Mode::Table;
-            app.search.clear();
         }
-        KeyCode::Backspace => drop(app.search.pop()),
-        KeyCode::Char(c) => app.search.push(c),
+        KeyCode::Backspace => drop(target.pop()),
+        KeyCode::Char(c) => target.push(c),
         _ => return,
     }
     app.selected = 0;
     app.arrange();
 }
 
+fn builtin_fkey(pressed: &str) -> Option<&'static str> {
+    match pressed {
+        "f2" => Some("setup"),
+        "f4" => Some("filter"),
+        "f6" => Some("sort_menu"),
+        _ => None,
+    }
+}
+
 fn table(app: &mut App, key: KeyEvent) {
     let pressed = key_name(key);
+    // встроенные клавиши F2/F4/F6 работают даже со старым пользовательским config
+    if let Some(action) = builtin_fkey(&pressed) {
+        return act(app, action);
+    }
     if let Some(res) = lua_table_key(app, &pressed) {
         if let Some(msg) = res.strip_prefix("message:") {
             app.message = msg.to_owned();
@@ -176,11 +266,21 @@ impl App {
         match std::mem::take(&mut self.mode) {
             Mode::Search => {
                 self.mode = Mode::Search;
-                typing(self, key);
+                typing_in(self, key, false);
+            }
+            Mode::Filter => {
+                self.mode = Mode::Filter;
+                typing_in(self, key, true);
             }
             Mode::Help => {}
+            Mode::Setup(at) => setup(self, key, at),
+            Mode::Sort(at) => sort_menu(self, key, at),
             Mode::Confirm(signal, targets) => {
-                if matches!(key.code, KeyCode::Char('y') | KeyCode::Enter) {
+                // принимаем y/Y, русскую н/Н и Enter — работает в любой раскладке
+                if matches!(
+                    key.code,
+                    KeyCode::Char('y' | 'Y' | 'н' | 'Н') | KeyCode::Enter
+                ) {
                     actions::send(self, signal, &targets);
                 }
             }

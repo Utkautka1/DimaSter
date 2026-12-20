@@ -137,9 +137,33 @@ fn header(app: &App, width: usize) -> String {
     paint(app, "header", &text)
 }
 
+fn htop_bar(app: &App, width: usize) -> String {
+    let items = [
+        ("F1", tr("Помощь")),
+        ("F2", tr("Настр")),
+        ("F3", tr("Поиск")),
+        ("F4", tr("Фильтр")),
+        ("F5", tr("Дерево")),
+        ("F6", tr("Сорт")),
+        ("F7", tr("Nice-")),
+        ("F8", tr("Nice+")),
+        ("F9", tr("Убить")),
+        ("F10", tr("Выход")),
+    ];
+    let raw: String = items
+        .iter()
+        .map(|(k, label)| format!("{k}{}", paint(app, "header", &format!("{label} "))))
+        .collect();
+    if raw.is_empty() || width < 40 {
+        return paint(app, "message", &fitted("F9 Убить  F10 Выход", width));
+    }
+    raw
+}
+
 fn footer(app: &App, width: usize) -> String {
     let text = match &app.mode {
         Mode::Search => format!("/{}_", app.search),
+        Mode::Filter => format!("filter: {}_", app.filter),
         Mode::Confirm(signal, targets) => {
             let pids: Vec<String> = targets.iter().map(|t| t.0.to_string()).collect();
             t!(
@@ -148,14 +172,58 @@ fn footer(app: &App, width: usize) -> String {
                 pid = pids.join(", ")
             )
         }
-        Mode::Signals(_) => tr("Enter отправить   Esc отмена"),
+        Mode::Signals(_) => tr("Enter выбрать   Esc отмена"),
+        Mode::Setup(_) => tr("Enter/Space переключить   Esc назад"),
+        Mode::Sort(_) => tr("Enter применить   Esc отмена"),
         _ if !app.message.is_empty() => app.message.clone(),
         _ if app.flags.paused => tr("пауза"),
+        _ if !app.filter.is_empty() => format!("filter: {}", app.filter),
         _ if !app.search.is_empty() => format!("/{}", app.search),
-        _ if !app.config.label("hint").is_empty() => app.config.label("hint").to_owned(),
-        _ => tr("? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход"),
+        _ => return htop_bar(app, width),
     };
     paint(app, "message", &fitted(&text, width))
+}
+
+fn setup_menu(app: &App, chosen: usize, width: usize) -> Vec<String> {
+    let on = |flag: bool| if flag { "[x]" } else { "[ ]" };
+    let rows = [
+        format!("{} {}", on(app.config.tree), tr("Дерево процессов")),
+        format!("{} {}", on(app.flags.threads), tr("Показывать потоки")),
+        format!("{} {}", on(app.flags.own_only), tr("Только мои процессы")),
+        format!(
+            "{} {}",
+            on(app.config.confirm),
+            tr("Подтверждать отправку сигнала")
+        ),
+        format!(
+            "    {}: {} мс",
+            tr("Интервал обновления"),
+            app.config.interval_ms
+        ),
+    ];
+    rows.iter()
+        .enumerate()
+        .map(|(i, text)| match i == chosen {
+            true => paint(app, "selected", &fitted(text, width)),
+            false => fitted(text, width),
+        })
+        .collect()
+}
+
+fn sort_list(app: &App, chosen: usize, width: usize) -> Vec<String> {
+    app.config
+        .sorts
+        .iter()
+        .enumerate()
+        .map(|(i, col)| {
+            let mark = if *col == app.config.sort { "*" } else { " " };
+            let text = fitted(&format!("{mark} {col}"), width);
+            match i == chosen {
+                true => paint(app, "selected", &text),
+                false => text,
+            }
+        })
+        .collect()
 }
 
 fn help(app: &App, width: usize) -> Vec<String> {
@@ -194,6 +262,8 @@ fn table(app: &mut App, width: usize, height: usize) -> Vec<String> {
 pub(crate) fn frame(app: &mut App, width: usize, height: usize) -> Vec<String> {
     let mut out = match &app.mode {
         Mode::Help => help(app, width),
+        Mode::Setup(chosen) => setup_menu(app, *chosen, width),
+        Mode::Sort(chosen) => sort_list(app, *chosen, width),
         Mode::Signals(chosen) => signals(app, *chosen, width),
         Mode::Details(lines, at) => lines.iter().skip(*at).map(|l| fitted(l, width)).collect(),
         _ => table(app, width, height),

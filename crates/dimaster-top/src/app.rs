@@ -15,7 +15,13 @@ pub(crate) enum Mode {
     #[default]
     Table,
     Search,
+    /// Постоянный фильтр (F4): не сбрасывается Esc в таблице.
+    Filter,
     Help,
+    /// Настройки (F2) с выбранной строкой.
+    Setup(usize),
+    /// Выбор колонки сортировки (F6) с выбранной строкой.
+    Sort(usize),
     /// Ждёт подтверждения: сигнал и цели.
     Confirm(i32, Vec<Target>),
     /// Меню сигналов с выбранной строкой.
@@ -52,6 +58,7 @@ pub struct App {
     pub(crate) mode: Mode,
     pub(crate) tagged: HashSet<Target>,
     pub(crate) search: String,
+    pub(crate) filter: String,
     pub(crate) flags: Flags,
     pub(crate) message: String,
     pub(crate) done: bool,
@@ -114,6 +121,7 @@ fn empty_app(config: Monitor, lua: Option<TopLua>) -> App {
         mode: Mode::Table,
         tagged: HashSet::new(),
         search: String::new(),
+        filter: String::new(),
         flags: Flags::default(),
         message: String::new(),
         done: false,
@@ -173,8 +181,13 @@ impl App {
     pub(crate) fn arrange(&mut self) {
         // SAFETY: getuid не может завершиться ошибкой
         let own = self.flags.own_only.then(|| unsafe { libc::getuid() });
+        let active_text = if !self.filter.is_empty() {
+            &self.filter
+        } else {
+            &self.search
+        };
         let filter = Filter {
-            text: &self.search,
+            text: active_text,
             user: own,
             sort: &self.config.sort,
             reverse: self.flags.reverse,
