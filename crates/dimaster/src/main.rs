@@ -71,6 +71,7 @@ fn is_tool(word: &str) -> bool {
         "top",
         "mon",
         "prompt",
+        "history",
         "list",
         "show",
         "changes",
@@ -99,6 +100,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "processes" => commands::system_tools::processes::run(&config.tools, rest),
         "top" | "mon" if rest.is_empty() => commands::top_command::run(config),
         "prompt" => commands::prompt_command::run(config, rest),
+        "history" => commands::history_command::run(config, rest),
         _ => Err(std::io::Error::other(tr(USAGE))),
     }
 }

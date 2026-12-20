@@ -1,0 +1,86 @@
+//! Интеграционные тесты `dimaster-history`.
+
+use dimaster_config::Theme;
+use dimaster_history::config::lua;
+use dimaster_history::store::{QueryScope, import};
+use dimaster_history::{
+    FilterMode, HistoryConfig, NewEntry, ShellKind, Store, format, init_script,
+};
+
+fn sample_entry(ts: i64, cmd: &str, cwd: &str, exit_code: i32, session: &str) -> NewEntry {
+    NewEntry {
+        timestamp: ts,
+        duration_ms: 42,
+        exit_code,
+        command: cmd.to_owned(),
+        cwd: cwd.to_owned(),
+        session: session.to_owned(),
+        hostname: "u@utka".to_owned(),
+        shell: "zsh".to_owned(),
+        output: Some("ok\nline2".to_owned()),
+    }
+}
+
+#[test]
+fn store_records_filters_deduplicates_and_stats() {
+    let store = Store::open_memory().unwrap();
+    let e1 = sample_entry(100, "git status", "/home/u/a", 0, "s1");
+    let e2 = sample_entry(200, "cargo test", "/home/u/b", 101, "s2");
+    assert!(store.record(&e1).unwrap());
+    assert!(!store.record(&e1).unwrap());
+    assert!(store.record(&e2).unwrap());
+
+    let dir_scope = QueryScope {
+        query: "",
+        mode: FilterMode::Directory,
+        cwd: "/home/u/b",
+        limit: 10,
+        ..QueryScope::default()
+    };
+    let found = store.search(&dir_scope).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].command, "cargo test");
+
+    let stats = store.stats(5).unwrap();
+    assert_eq!(stats.total, 2);
+    assert_eq!(stats.unique_commands, 2);
+    assert_eq!(stats.succeeded, 1);
+}
+
+#[test]
+fn parses_extended_and_plain_zsh_history() {
+    let ext = import::parse_zsh_line(": 1700000000:12;cargo clippy", "u@utka").unwrap();
+    assert_eq!(ext.timestamp, 1_700_000_000);
+    assert_eq!(ext.duration_ms, 12_000);
+    assert_eq!(ext.command, "cargo clippy");
+
+    let plain = import::parse_zsh_line("ls -la", "u@utka").unwrap();
+    assert_eq!(plain.command, "ls -la");
+}
+
+#[test]
+fn lua_config_overrides_filter_and_colors() {
+    let mut cfg = HistoryConfig::from_theme(&Theme::default());
+    let script = r#"
+        return function(theme)
+            return {
+                filter_mode = "directory",
+                max_results = 250,
+                accent_fg = theme.ansi[3],
+            }
+        end
+    "#;
+    lua::apply_lua(&mut cfg, script, &Theme::default()).unwrap();
+    assert_eq!(cfg.filter_mode, FilterMode::Directory);
+    assert_eq!(cfg.max_results, 250);
+}
+
+#[test]
+fn format_and_shell_init_work() {
+    assert_eq!(format::duration(16), "16ms");
+    assert_eq!(format::duration(6_000), "6s");
+    assert_eq!(format::relative_age(100, 220), "2m ago");
+    assert!(init_script(ShellKind::Zsh, "/bin/dimaster").contains("bindkey '^R'"));
+    assert!(init_script(ShellKind::Bash, "/bin/dimaster").contains("bind -x"));
+    assert!(init_script(ShellKind::Fish, "/bin/dimaster").contains("fish_postexec"));
+}

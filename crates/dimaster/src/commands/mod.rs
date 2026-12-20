@@ -7,6 +7,7 @@ pub(crate) mod explore;
 pub(crate) mod fetch;
 pub(crate) mod fetch_random;
 pub(crate) mod fetch_view;
+pub(crate) mod history_command;
 pub(crate) mod icat;
 pub(crate) mod jump;
 pub(crate) mod pretty;

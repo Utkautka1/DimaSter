@@ -1113,6 +1113,7 @@ dependencies = [
  "dimaster-docker",
  "dimaster-font",
  "dimaster-grid",
+ "dimaster-history",
  "dimaster-i18n",
  "dimaster-image",
  "dimaster-limits",
@@ -1217,6 +1218,17 @@ dependencies = [
  "parking_lot",
  "proptest",
  "regex",
+ "unicode-width",
+]
+
+[[package]]
+name = "dimaster-history"
+version = "2.0.1"
+dependencies = [
+ "crossterm",
+ "dimaster-config",
+ "mlua",
+ "rusqlite",
  "unicode-width",
 ]
 
