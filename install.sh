@@ -154,12 +154,58 @@ create_config() {
         echo "Settings will be created on first launch." >&2
 }
 
+choose_build_profile() {
+    if [ -n "${DIMASTER_PROFILE:-}" ]; then
+        BUILD_PROFILE="$DIMASTER_PROFILE"
+        return 0
+    fi
+    BUILD_PROFILE="release-fast"
+    if ! (: </dev/tty) 2>/dev/null; then
+        return 0
+    fi
+    {
+        echo ""
+        echo "Выберите профиль сборки:"
+        echo "  1) release-fast - [beta fast] Быстрая оптимизированная сборка (thin LTO, ~40–60 с, файл на ~5% больше)"
+        echo "  2) release      - [optimized] Максимальная оптимизация (fat LTO, codegen-units=1, ~2–4 мин, минимальный размер)"
+        echo "  3) dev          - [beta/debug] Самая быстрая сборка без оптимизаций с debug-символами (для разработки)"
+        printf "Номер профиля [1]: "
+    } >/dev/tty
+    IFS= read -r choice </dev/tty || return 0
+    case "$choice" in
+        ""|1|release-fast) BUILD_PROFILE="release-fast" ;;
+        2|release) BUILD_PROFILE="release" ;;
+        3|dev|debug) BUILD_PROFILE="dev" ;;
+        *)
+            echo "Неизвестный выбор '$choice', использую release-fast." >/dev/tty
+            BUILD_PROFILE="release-fast"
+            ;;
+    esac
+}
+
 install_from_source() {
     src_dir="$1"
     cd -- "$src_dir"
-    cargo build --release -p dimaster
+    choose_build_profile
+    case "$BUILD_PROFILE" in
+        dev|debug)
+            echo "Building profile: dev (target/debug)..."
+            cargo build -p dimaster
+            bin_path="target/debug/dimaster"
+            ;;
+        release)
+            echo "Building profile: release (fat LTO)..."
+            cargo build --release -p dimaster
+            bin_path="target/release/dimaster"
+            ;;
+        *)
+            echo "Building profile: $BUILD_PROFILE..."
+            cargo build --profile "$BUILD_PROFILE" -p dimaster
+            bin_path="target/$BUILD_PROFILE/dimaster"
+            ;;
+    esac
     mkdir -p -- "$BIN_DIR" "$ICON_DIR"
-    install -m 755 target/release/dimaster "$BIN_DIR/dimaster"
+    install -m 755 "$bin_path" "$BIN_DIR/dimaster"
     install -m 644 assets/dimaster.svg "$ICON_DIR/dimaster.svg"
     mkdir -p -- "$PNG_DIR"
     install -m 644 assets/dimaster.png "$PNG_DIR/dimaster.png"

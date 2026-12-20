@@ -5,7 +5,7 @@
 ### Новые возможности
 
 - **`dimaster prompt` (нативный аналог `starship` на чистом Rust):** новый крейт `crates/dimaster-prompt` (`#![forbid(unsafe_code)]`) с модулями `username`, `directory` (усечение и подмены), `git_branch` (прямое чтение `.git/HEAD`), `git_status` (настраиваемые символы, включая `!?`), `cmd_duration`, `status`, `time`, `character`, языками (`rust`, `python`, `nodejs`, `golang`, `c`, `java`, `php`), полной кастомизацией через `ui/prompt.lua` (с доступом к цветам темы), фоллбэком на `ui/starship.toml` и генератором `dimaster prompt init zsh|bash|fish`.
-- **`install.sh`:** убрана загрузка внешнего `starship`; при установке скрипт сам определяет текущую оболочку (`zsh`/`bash`/`fish`) и предлагает прописать `dimaster prompt init <shell>` в нужный rc-файл (идемпотентно, без дубликатов).
+- **`install.sh`:** убрана загрузка внешнего `starship`; при установке скрипт сам определяет текущую оболочку (`zsh`/`bash`/`fish`) и предлагает прописать `dimaster prompt init <shell>` в нужный rc-файл (идемпотентно, без дубликатов); при сборке из исходников добавлен интерактивный выбор профиля (`release-fast`, `release`, `dev`, также через `DIMASTER_PROFILE`).
 
 ## 2.0.1 — 20 декабря 2026
 
