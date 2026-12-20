@@ -184,6 +184,32 @@ impl Store {
         self.query_entries(&sql, params![like, filter_val, limit])
     }
 
+    /// Прикрепляет вывод команды из PTY к последней подходящей записи в базе.
+    ///
+    /// Обновляет самую свежую запись с тем же текстом команды в окне ±10 с,
+    /// чтобы не создавать дубликат рядом с записью от shell-хука.
+    pub fn attach_output(
+        &self,
+        command: &str,
+        timestamp: i64,
+        output: &str,
+    ) -> rusqlite::Result<bool> {
+        let cmd = command.trim();
+        if cmd.is_empty() || output.is_empty() {
+            return Ok(false);
+        }
+        let changed = self.conn.execute(
+            "UPDATE history SET output = ?1
+             WHERE id = (
+               SELECT id FROM history
+               WHERE command = ?2 AND ABS(timestamp - ?3) <= 10
+               ORDER BY timestamp DESC, id DESC LIMIT 1
+             )",
+            params![output, cmd, timestamp],
+        )?;
+        Ok(changed > 0)
+    }
+
     /// Удаляет дубликаты от `zsh-import` и нормализует `host:user` -> `user@host`.
     pub fn dedupe_and_normalize(&self) -> rusqlite::Result<usize> {
         let removed = self.conn.execute(

@@ -46,6 +46,7 @@ fn apply_toggles(cfg: &mut HistoryConfig, t: &Table) {
     set_bool(t, "show_duration", &mut cfg.show_duration);
     set_bool(t, "show_time", &mut cfg.show_time);
     set_bool(t, "arrows_edit", &mut cfg.arrows_edit);
+    set_bool(t, "capture_output", &mut cfg.capture_output);
     set_str(t, "title", &mut cfg.title);
     if let Ok(path) = t.get::<String>("db_path") {
         cfg.db_path = Some(path);

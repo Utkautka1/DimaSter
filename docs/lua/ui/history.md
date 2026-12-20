@@ -17,6 +17,7 @@ return function(theme)
     return {
         enabled = true,
         record_enabled = true,     -- false: только просмотр, без записи новых команд
+        capture_output = true,     -- автоматически сохранять вывод команд из PTY DimaSter (без демона)
         inspect_enabled = true,    -- экран Inspect (Ctrl+O)
         output_enabled = true,     -- экран Output (Enter внутри Inspect)
         title = "DimaSter History",

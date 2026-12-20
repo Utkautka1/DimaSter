@@ -155,6 +155,23 @@ fn search_modes_and_dedupe_work() {
 }
 
 #[test]
+fn attach_output_updates_recent_entry() {
+    let store = Store::open_memory().unwrap();
+    store
+        .record(&sample_entry(100, "ls -la", "/home/u", 0, "s1"))
+        .unwrap();
+    assert!(store.attach_output("ls -la", 102, "file1\nfile2").unwrap());
+    let row = store
+        .search(&QueryScope {
+            mode: FilterMode::Global,
+            limit: 1,
+            ..QueryScope::default()
+        })
+        .unwrap();
+    assert_eq!(row[0].output.as_deref(), Some("file1\nfile2"));
+}
+
+#[test]
 fn format_and_shell_init_work() {
     assert_eq!(format::duration(16), "16ms");
     assert_eq!(format::duration(6_000), "6s");

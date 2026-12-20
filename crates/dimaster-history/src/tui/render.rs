@@ -219,8 +219,15 @@ fn draw_inspect_row(
 
 fn draw_stats(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
     let s = &app.stats;
-    let rate = s.succeeded.saturating_mul(100).checked_div(s.total).unwrap_or(0);
-    let summary = format!("Total: {}  |  Unique: {}  |  Success: {}%", s.total, s.unique_commands, rate);
+    let rate = s
+        .succeeded
+        .saturating_mul(100)
+        .checked_div(s.total)
+        .unwrap_or(0);
+    let summary = format!(
+        "Total: {}  |  Unique: {}  |  Success: {}%",
+        s.total, s.unique_commands, rate
+    );
     let w = cols.saturating_sub(4);
     queue!(out, MoveTo(2, 3))?;
     write_colored(out, &clip(&summary, w), parse_color(&app.cfg.ok_fg))?;
@@ -254,7 +261,11 @@ fn draw_selected_meta(
 ) -> io::Result<()> {
     let l1 = format!(
         "When {}  Exit {}  Took {}  Host {}  Shell {}",
-        format::timestamp(e.timestamp), e.exit_code, format::duration(e.duration_ms), e.hostname, e.shell
+        format::timestamp(e.timestamp),
+        e.exit_code,
+        format::duration(e.duration_ms),
+        e.hostname,
+        e.shell
     );
     queue!(out, MoveTo(2, top + 1))?;
     write_colored(out, &clip(&l1, w), fg)?;

@@ -36,6 +36,18 @@ impl Assist {
 }
 
 // ширина рамки плавно растёт и убывает
+fn persist_output(path: &std::path::Path, cmd: &str, ts: i64, text: &str) {
+    let Ok(store) = dimaster_history::Store::open(path) else {
+        return;
+    };
+    if store.attach_output(cmd, ts, text).unwrap_or(false) {
+        return;
+    }
+    // Фоновый `dimaster history record` из precmd может ещё не успеть вставить строку.
+    std::thread::sleep(Duration::from_millis(200));
+    let _ = store.attach_output(cmd, ts, text);
+}
+
 fn pulse_width(elapsed: f32, period: f32) -> u32 {
     let wave = (elapsed / period * std::f32::consts::TAU).sin();
     let (middle, swing) = (
@@ -86,11 +98,34 @@ impl View {
             self.history_store
                 .record_command(&command, self.config.tuning.history_commands);
         }
+        self.save_command_output(&command, &last.output);
         self.plugin_command(&command, exit, seconds.as_secs_f64());
         let limit = self.config.smart.long_command;
         if limit > 0.0 && !self.focused && seconds.as_secs_f32() >= limit {
             self.long_command_finished(&command, exit, seconds);
         }
+    }
+
+    // Сохраняем вывод в SQLite на фоновом потоке, чтобы не задерживать кадр.
+    fn save_command_output(&self, command: &str, lines: &[String]) {
+        if lines.is_empty() {
+            return;
+        }
+        let cfg = dimaster_history::load_config(&self.config.theme);
+        if !cfg.capture_output || !cfg.allows_record(command) {
+            return;
+        }
+        let mut text = lines.join("\n");
+        if text.len() > cfg.max_output_bytes {
+            text.truncate(text.floor_char_boundary(cfg.max_output_bytes));
+        }
+        let db = cfg
+            .db_path
+            .map(std::path::PathBuf::from)
+            .or_else(dimaster_history::default_db_path);
+        let Some(path) = db else { return };
+        let (cmd, ts) = (command.to_owned(), dimaster_history::format::now_secs());
+        std::thread::spawn(move || persist_output(&path, &cmd, ts, &text));
     }
 
     fn long_command_finished(&mut self, command: &str, exit: i32, took: Duration) {
