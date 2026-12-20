@@ -26,7 +26,8 @@ impl Default for RendererConfig {
         Self {
             active: "cpu".to_owned(),
             custom_renderer: None,
-            fps_limit: 0,
+            // коалесинг перерисовки при сплошном потоке; 0 отключает лимит в Lua
+            fps_limit: 120,
             smooth_scroll: true,
             pixels: RenderPixelsConfig::default(),
             glyphs: RenderGlyphsConfig::default(),
