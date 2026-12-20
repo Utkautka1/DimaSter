@@ -97,3 +97,28 @@ jobs:
           path: |
             mac/target/macos-${{ matrix.arch }}/*.dmg
             mac/target/macos-${{ matrix.arch }}/*.app.zip
+
+  release:
+    name: Publish macOS Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dimaster-macos-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: release-assets
+        run: sha256sum * > SHA256SUMS-macos
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
