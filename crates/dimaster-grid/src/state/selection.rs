@@ -82,7 +82,7 @@ impl Terminal {
         let screen = self.screen();
         let index = usize::try_from(line.checked_sub(screen.evicted)?).ok()?;
         match screen.history.get(index) {
-            Some(row) => Some(Cow::Owned(row.unpack())),
+            Some(row) => Some(Cow::Borrowed(row)),
             None => screen
                 .rows
                 .get(index - screen.history.len())

@@ -77,12 +77,20 @@ impl State {
         let clipped = rows
             .flat_map(|r| r.clip.iter().flatten())
             .map(|c| c.style.link);
-        let history = screens.iter().flat_map(|s| &s.history);
+        let history_links = screens
+            .iter()
+            .flat_map(|s| &s.history)
+            .flat_map(|r| {
+                r.cells
+                    .iter()
+                    .map(|c| c.style.link)
+                    .chain(r.clip.iter().flatten().map(|c| c.style.link))
+            });
         let cursors = self.saved.iter().chain([&self.cursor]);
         cells
             .map(|c| c.style.link)
             .chain(clipped)
-            .chain(history.flat_map(|r| r.links()))
+            .chain(history_links)
             .chain(cursors.map(|c| c.style.link))
             .collect()
     }

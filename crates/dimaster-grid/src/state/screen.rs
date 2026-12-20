@@ -2,15 +2,15 @@
 
 use std::collections::VecDeque;
 
-use crate::history::PackedRow;
+use crate::history::row_heap_bytes;
 use crate::{Cell, Row, Size};
 
 /// Экран (основной или альтернативный).
 #[derive(Debug)]
 pub struct Screen {
     pub(crate) rows: Vec<Row>,
-    /// Строки, ушедшие вверх в сжатом виде; у альтернативного экрана всегда пусто.
-    pub(crate) history: VecDeque<PackedRow>,
+    /// Строки, ушедшие вверх (O(1) кольцевой буфер без синхронного сжатия на `\n`).
+    pub(crate) history: VecDeque<Row>,
     // сколько строк уже вытеснено из истории: делает номера строк постоянными
     pub(crate) evicted: u64,
     // максимум строк истории; 0 отключает её
@@ -54,14 +54,14 @@ impl Screen {
         self.history.len()
     }
 
-    /// Строки истории с распаковкой по мере обхода.
+    /// Строки истории с возвратом копии для внешнего API.
     pub fn history(&self) -> impl DoubleEndedIterator<Item = Row> + '_ {
-        self.history.iter().map(PackedRow::unpack)
+        self.history.iter().cloned()
     }
 
     /// Оценочный объём памяти, занятый историей (в байтах).
     pub fn history_bytes(&self) -> usize {
-        self.history.iter().map(PackedRow::heap_bytes).sum()
+        self.history.iter().map(row_heap_bytes).sum()
     }
 
     pub(crate) fn cols(&self) -> usize {
@@ -70,8 +70,8 @@ impl Screen {
 
     /// Прокручивает область вверх; в историю уходят только строки с самого верха.
     ///
-    /// Буфер ушедшей строки переиспользуется как новая пустая: прокрутка —
-    /// самая частая операция, и выделять на неё всю ширину слишком дорого.
+    /// Буфер вытесненной строки переиспользуется как новая пустая: при заполненной
+    /// истории прокрутка идёт за O(1) по памяти и без синхронного сжатия в UTF-8.
     pub(crate) fn scroll_up(&mut self, count: usize, fill: &Cell) {
         if self.narrowed() {
             return self.scroll_span(count, true, fill);
@@ -81,16 +81,19 @@ impl Screen {
         for _ in 0..count {
             self.rows[self.top..=self.bottom].rotate_left(1);
             let mut row = std::mem::replace(&mut self.rows[self.bottom], Row::empty());
-            let keep = self.top == 0 && self.limit > 0 && row.cells.len() == cols;
-            if self.top == 0 {
-                self.remember(&mut row);
+            let mut recycled = None;
+            if self.top == 0 && self.limit > 0 {
+                if self.history.len() >= self.limit {
+                    self.evicted += 1;
+                    recycled = self.history.pop_front();
+                }
+                if !self.keep_images {
+                    row.images.clear();
+                }
+                self.history.push_back(row);
+                row = recycled.unwrap_or_else(Row::empty);
             }
-            if keep && *fill == Cell::default() {
-                // ячейки до `used` уже очищены внутри PackedRow::pack
-                row.recycle();
-            } else {
-                row.reset(cols, fill);
-            }
+            row.reset(cols, fill);
             self.rows[self.bottom] = row;
         }
     }
@@ -107,7 +110,7 @@ impl Screen {
         }
     }
 
-    // В истории храним сжатое представление строки: текст в UTF-8 и прогоны стилей
+    // В истории храним готовый Row в кольцевом буфере — O(1) без сжатия на каждый `\n`
     pub(crate) fn remember(&mut self, row: &mut Row) {
         if self.limit == 0 {
             return;
@@ -116,13 +119,11 @@ impl Screen {
             self.evicted += 1;
             self.history.pop_front();
         }
-        let images = match self.keep_images {
-            true => std::mem::take(&mut row.images),
-            false => Vec::new(),
-        };
-        let mut packed = PackedRow::pack(&mut row.cells, row.wrapped, row.mark, images);
-        packed.clip = row.clip.take().map(Vec::into_boxed_slice);
-        self.history.push_back(packed);
+        let mut stored = std::mem::replace(row, Row::empty());
+        if !self.keep_images {
+            stored.images.clear();
+        }
+        self.history.push_back(stored);
     }
 
     pub(crate) fn set_limit(&mut self, limit: usize) {

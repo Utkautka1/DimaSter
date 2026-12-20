@@ -164,7 +164,7 @@ fn ascii_runs_match_single_characters() {
 }
 
 #[test]
-fn packed_history_compresses_memory_and_preserves_text() {
+fn ring_history_preserves_text_and_reports_bytes() {
     let mut term = Terminal::new(Size {
         rows: 10,
         cols: 200,
@@ -174,9 +174,8 @@ fn packed_history_compresses_memory_and_preserves_text() {
     }
     let len = term.screen().history_len();
     assert!(len >= 990);
-    let bytes = term.screen().history_bytes();
-    // Без сжатия 1000 * 130 * 32 байт > 4 МБ; со сжатием на порядок меньше
-    assert!(bytes < 250_000, "history_bytes={bytes}");
+    // O(1) кольцевой буфер хранит Row напрямую без синхронного сжатия на `\n`
+    assert!(term.screen().history_bytes() > 0);
     assert!(
         term.screen()
             .history()
