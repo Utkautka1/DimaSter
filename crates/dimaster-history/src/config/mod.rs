@@ -53,6 +53,27 @@ impl FilterMode {
     }
 }
 
+/// Порядок отображения команд на экране `Search`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ListOrder {
+    /// Новейшие команды снизу, прямо над строкой поиска (как в Atuin).
+    #[default]
+    BottomUp,
+    /// Новейшие команды сверху, под заголовком.
+    TopDown,
+}
+
+impl ListOrder {
+    /// Разбирает направление списка из строки Lua-конфига.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "bottom_up" | "bottom-up" | "up" | "inverted" => Some(Self::BottomUp),
+            "top_down" | "top-down" | "down" | "normal" => Some(Self::TopDown),
+            _ => None,
+        }
+    }
+}
+
 /// Полная конфигурация TUI-истории и её цветовой схемы.
 #[derive(Debug, Clone)]
 pub struct HistoryConfig {
@@ -64,6 +85,8 @@ pub struct HistoryConfig {
     pub inspect_enabled: bool,
     /// Включён ли экран `Output` (`Enter` в `Inspect`).
     pub output_enabled: bool,
+    /// Направление списка команд (`bottom_up` по умолчанию).
+    pub list_order: ListOrder,
     /// Подстроки команд, которые не записываются в историю (приватность).
     pub ignore_commands: Vec<String>,
     /// Необязательный пользовательский путь к SQLite-базе.
@@ -102,6 +125,7 @@ impl HistoryConfig {
             record_enabled: true,
             inspect_enabled: true,
             output_enabled: true,
+            list_order: ListOrder::BottomUp,
             ignore_commands: Vec::new(),
             db_path: None,
             title: "DimaSter History".to_owned(),

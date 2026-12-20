@@ -2,6 +2,8 @@
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+use crate::config::ListOrder;
+
 use super::state::{App, InspectTab, Screen, Selection};
 
 /// Применяет одно нажатие клавиши к состоянию `App`.
@@ -23,8 +25,8 @@ fn handle_search(app: &mut App<'_>, key: KeyEvent) {
         KeyCode::Esc => app.outcome = Some(Selection::Cancel),
         KeyCode::Enter => select_entry(app, true),
         KeyCode::Tab => select_entry(app, false),
-        KeyCode::Up => app.selected = app.selected.saturating_sub(1),
-        KeyCode::Down => app.selected = (app.selected + 1).min(app.entries.len().saturating_sub(1)),
+        KeyCode::Up => move_search(app, true),
+        KeyCode::Down => move_search(app, false),
         KeyCode::Char('o') if ctrl => open_inspect(app),
         KeyCode::Char('r') if ctrl => cycle_filter(app),
         KeyCode::Char('d') if ctrl => app.delete_selected(),
@@ -32,6 +34,19 @@ fn handle_search(app: &mut App<'_>, key: KeyEvent) {
         KeyCode::Char(c) if !ctrl => edit_query(app, Some(c)),
         _ => {}
     }
+}
+
+fn move_search(app: &mut App<'_>, up: bool) {
+    let max = app.entries.len().saturating_sub(1);
+    let toward_older = match app.cfg.list_order {
+        ListOrder::BottomUp => up,
+        ListOrder::TopDown => !up,
+    };
+    app.selected = if toward_older {
+        (app.selected + 1).min(max)
+    } else {
+        app.selected.saturating_sub(1)
+    };
 }
 
 fn open_inspect(app: &mut App<'_>) {

@@ -3,7 +3,7 @@
 use dimaster_config::Theme;
 use mlua::{Lua, Table, Value};
 
-use super::{FilterMode, HistoryConfig, hex};
+use super::{FilterMode, HistoryConfig, ListOrder, hex};
 
 /// Применяет Lua-скрипт настроек к `HistoryConfig`.
 pub fn apply_lua(cfg: &mut HistoryConfig, source: &str, theme: &Theme) -> mlua::Result<()> {
@@ -59,6 +59,11 @@ fn apply_limits_and_filters(cfg: &mut HistoryConfig, t: &Table) {
         && let Some(parsed) = FilterMode::parse(&mode)
     {
         cfg.filter_mode = parsed;
+    }
+    if let Ok(order) = t.get::<String>("list_order")
+        && let Some(parsed) = ListOrder::parse(&order)
+    {
+        cfg.list_order = parsed;
     }
     if let Ok(n) = t.get::<usize>("max_results") {
         cfg.max_results = n.clamp(10, 10_000);

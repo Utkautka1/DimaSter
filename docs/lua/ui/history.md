@@ -20,6 +20,7 @@ return function(theme)
         inspect_enabled = true,    -- экран Inspect (Ctrl+O)
         output_enabled = true,     -- экран Output (Enter внутри Inspect)
         title = "DimaSter History",
+        list_order = "bottom_up",  -- bottom_up (снизу вверх, по умолчанию) | top_down (сверху вниз)
         filter_mode = "global",    -- global | host | session | directory
         max_results = 500,
         max_output_bytes = 262144,

@@ -7,6 +7,7 @@ use crossterm::queue;
 use crossterm::style::{Color, ResetColor, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{Clear, ClearType};
 
+use crate::config::ListOrder;
 use crate::format;
 use crate::store::HistoryEntry;
 
@@ -35,8 +36,12 @@ fn draw_search(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io:
     let body_rows = usize::from(rows.saturating_sub(4));
     let start = app.selected.saturating_sub(body_rows.saturating_sub(1));
     let now = format::now_secs();
+    let bottom_row = rows.saturating_sub(2);
     for (idx, entry) in app.entries.iter().skip(start).take(body_rows).enumerate() {
-        let row = u16::try_from(idx + 2).unwrap_or(2);
+        let row = match app.cfg.list_order {
+            ListOrder::BottomUp => bottom_row.saturating_sub(u16::try_from(idx).unwrap_or(0)),
+            ListOrder::TopDown => u16::try_from(idx + 2).unwrap_or(2),
+        };
         let is_sel = start + idx == app.selected;
         draw_search_row(out, app, entry, row, is_sel, cols, now)?;
     }

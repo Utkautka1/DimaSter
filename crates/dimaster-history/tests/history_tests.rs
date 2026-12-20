@@ -4,7 +4,7 @@ use dimaster_config::Theme;
 use dimaster_history::config::lua;
 use dimaster_history::store::{QueryScope, import};
 use dimaster_history::{
-    FilterMode, HistoryConfig, NewEntry, ShellKind, Store, format, init_script,
+    FilterMode, HistoryConfig, ListOrder, NewEntry, ShellKind, Store, format, init_script,
 };
 
 fn sample_entry(ts: i64, cmd: &str, cwd: &str, exit_code: i32, session: &str) -> NewEntry {
@@ -82,6 +82,7 @@ fn lua_config_overrides_filter_and_colors() {
     let script = r#"
         return function(theme)
             return {
+                list_order = "top_down",
                 filter_mode = "directory",
                 max_results = 250,
                 accent_fg = theme.ansi[3],
@@ -89,6 +90,7 @@ fn lua_config_overrides_filter_and_colors() {
         end
     "#;
     lua::apply_lua(&mut cfg, script, &Theme::default()).unwrap();
+    assert_eq!(cfg.list_order, ListOrder::TopDown);
     assert_eq!(cfg.filter_mode, FilterMode::Directory);
     assert_eq!(cfg.max_results, 250);
 }
