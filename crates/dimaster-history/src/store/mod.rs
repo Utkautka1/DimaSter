@@ -159,11 +159,18 @@ impl Store {
     /// Ищет записи по подстроке и области фильтрации (сначала самые свежие).
     pub fn search(&self, scope: &QueryScope<'_>) -> rusqlite::Result<Vec<HistoryEntry>> {
         let like = format!("%{}%", scope.query.trim());
+        let limit = scope.limit as i64;
+        if scope.mode == FilterMode::Global {
+            let sql = "SELECT id, timestamp, duration_ms, exit_code, command, cwd, session, hostname, shell, output
+                       FROM history WHERE command LIKE ?1
+                       ORDER BY timestamp DESC, id DESC LIMIT ?2";
+            return self.query_entries(sql, params![like, limit]);
+        }
         let (filter_col, filter_val) = match scope.mode {
-            FilterMode::Global => ("1", "1"),
             FilterMode::Host => ("hostname", scope.hostname),
             FilterMode::Session => ("session", scope.session),
             FilterMode::Directory => ("cwd", scope.cwd),
+            FilterMode::Global => return Ok(Vec::new()),
         };
         let sql = format!(
             "SELECT id, timestamp, duration_ms, exit_code, command, cwd, session, hostname, shell, output
@@ -172,7 +179,7 @@ impl Store {
              ORDER BY timestamp DESC, id DESC
              LIMIT ?3"
         );
-        self.query_entries(&sql, params![like, filter_val, scope.limit as i64])
+        self.query_entries(&sql, params![like, filter_val, limit])
     }
 
     /// Возвращает все запуски конкретной команды (`Inspect -> Runs`).

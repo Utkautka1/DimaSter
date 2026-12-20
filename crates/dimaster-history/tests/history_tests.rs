@@ -22,6 +22,24 @@ fn sample_entry(ts: i64, cmd: &str, cwd: &str, exit_code: i32, session: &str) ->
 }
 
 #[test]
+fn global_search_returns_all_entries() {
+    let store = Store::open_memory().unwrap();
+    store
+        .record(&sample_entry(100, "git status", "/home/u/a", 0, "s1"))
+        .unwrap();
+    store
+        .record(&sample_entry(200, "cargo test", "/home/u/b", 101, "s2"))
+        .unwrap();
+    let global_scope = QueryScope {
+        query: "",
+        mode: FilterMode::Global,
+        limit: 10,
+        ..QueryScope::default()
+    };
+    assert_eq!(store.search(&global_scope).unwrap().len(), 2);
+}
+
+#[test]
 fn store_records_filters_deduplicates_and_stats() {
     let store = Store::open_memory().unwrap();
     let e1 = sample_entry(100, "git status", "/home/u/a", 0, "s1");

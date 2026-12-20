@@ -74,6 +74,8 @@ add-zsh-hook preexec _dimaster_hist_preexec
 add-zsh-hook precmd _dimaster_hist_precmd
 zle -N _dimaster_hist_widget
 bindkey '^R' _dimaster_hist_widget
+bindkey '^[[A' _dimaster_hist_widget
+bindkey '^[OA' _dimaster_hist_widget
 "#
     )
 }
@@ -93,6 +95,8 @@ _dimaster_hist_search() {{
   fi
 }}
 bind -x '"\C-r": _dimaster_hist_search'
+bind -x '"\e[A": _dimaster_hist_search'
+bind -x '"\eOA": _dimaster_hist_search'
 "#
     )
 }
@@ -114,6 +118,8 @@ function _dimaster_hist_search
   end
 end
 bind \cr _dimaster_hist_search
+bind \e\[A _dimaster_hist_search
+bind -k up _dimaster_hist_search
 "#
     )
 }
