@@ -49,9 +49,16 @@ impl Parser {
     pub fn advance<P: Perform>(&mut self, perform: &mut P, mut bytes: &[u8]) -> usize {
         let length = bytes.len();
         while let Some((&byte, rest)) = bytes.split_first() {
-            let used = self.fast(perform, bytes);
-            if used > 0 {
-                bytes = &bytes[used..];
+            if self.state == State::Ground && !self.utf8.is_pending() {
+                let used = self.fast_ground(perform, bytes);
+                if used > 0 {
+                    bytes = &bytes[used..];
+                } else if byte == ESC {
+                    bytes = &bytes[self.fast_escape(perform, bytes)..];
+                } else {
+                    self.step(perform, byte);
+                    bytes = rest;
+                }
             } else {
                 self.step(perform, byte);
                 bytes = rest;
@@ -64,10 +71,7 @@ impl Parser {
     }
 
     // обычный текст идёт мимо автомата: сериями ASCII и целыми символами UTF-8
-    fn fast<P: Perform>(&mut self, p: &mut P, bytes: &[u8]) -> usize {
-        if self.state != State::Ground || self.utf8.is_pending() {
-            return 0;
-        }
+    fn fast_ground<P: Perform>(&mut self, p: &mut P, bytes: &[u8]) -> usize {
         let run = printable_ascii_len(bytes);
         if run > 0 {
             p.print_ascii(&bytes[..run]);
@@ -77,6 +81,32 @@ impl Parser {
             p.print(ch);
             length
         })
+    }
+
+    // быстрый проход ESC[...<final> для плотного SGR/truecolor-вывода без промежуточных байт
+    fn fast_escape<P: Perform>(&mut self, p: &mut P, bytes: &[u8]) -> usize {
+        if bytes.len() < 2 || bytes[1] != b'[' {
+            self.enter_escape();
+            return 1;
+        }
+        self.params.clear();
+        self.intermediates.clear();
+        self.state = State::Csi;
+        let mut i = 2;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if (b'0'..=b';').contains(&b) {
+                self.params.feed(b);
+                i += 1;
+                continue;
+            }
+            if (0x40..=0x7E).contains(&b) {
+                self.finish_sequence(p, b);
+                return i + 1;
+            }
+            break;
+        }
+        i
     }
 
     fn step<P: Perform>(&mut self, p: &mut P, byte: u8) {
@@ -238,35 +268,31 @@ impl Parser {
 }
 
 // символ, целиком лежащий в начале порции; разорванные разбирает автомат
-// ищет длину префикса 0x20..=0x7E по 8 байт на чистом безопасном Rust (SWAR)
-fn printable_ascii_len(bytes: &[u8]) -> usize {
+// индекс первого байта вне 0x20..=0x7E в слове из 8 байт (SWAR без переносов)
+fn first_non_ascii(chunk: &[u8]) -> Option<usize> {
     const HIGH: u64 = 0x8080_8080_8080_8080;
     const LOW_MASK: u64 = 0x7F7F_7F7F_7F7F_7F7F;
+    let word = u64::from_le_bytes(chunk.try_into().ok()?);
+    let masked = word & LOW_MASK;
+    let low = !masked.wrapping_add(0x6060_6060_6060_6060);
+    let del = masked.wrapping_add(0x0101_0101_0101_0101);
+    let bad = (word | low | del) & HIGH;
+    (bad != 0).then_some((bad.trailing_zeros() / 8) as usize)
+}
+
+// ищет длину префикса 0x20..=0x7E по 8 байт на чистом безопасном Rust (SWAR)
+fn printable_ascii_len(bytes: &[u8]) -> usize {
     let mut offset = 0;
     while offset + 8 <= bytes.len() {
-        let word = u64::from_le_bytes([
-            bytes[offset],
-            bytes[offset + 1],
-            bytes[offset + 2],
-            bytes[offset + 3],
-            bytes[offset + 4],
-            bytes[offset + 5],
-            bytes[offset + 6],
-            bytes[offset + 7],
-        ]);
-        let masked = word & LOW_MASK;
-        // high: >= 0x80, low: < 0x20, del: == 0x7F (без переносов между байтами)
-        let bad = (word | !masked.wrapping_add(0x6060_6060_6060_6060) | masked.wrapping_add(0x0101_0101_0101_0101)) & HIGH;
-        if bad != 0 {
-            return offset + (bad.trailing_zeros() / 8) as usize;
+        if let Some(pos) = first_non_ascii(&bytes[offset..offset + 8]) {
+            return offset + pos;
         }
         offset += 8;
     }
-    offset
-        + bytes[offset..]
-            .iter()
-            .position(|b| !(0x20..=0x7E).contains(b))
-            .unwrap_or(bytes.len() - offset)
+    let tail = bytes[offset..]
+        .iter()
+        .position(|b| !(0x20..=0x7E).contains(b));
+    offset + tail.unwrap_or(bytes.len() - offset)
 }
 
 fn whole_char(bytes: &[u8]) -> Option<(char, usize)> {
