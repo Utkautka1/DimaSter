@@ -14,6 +14,7 @@
 | `settings/renderer.lua`, `settings/render_*.lua`, `renderers/*.lua` | [Рендерер и пользовательские Lua-рендереры](settings/renderer.md) |
 | `settings/effects.lua` | [Анимации](settings/effects.md) |
 | `settings/behavior.lua` | [Поведение, умная оболочка, окружение](settings/behavior.md) |
+| все подсистемы (`local.lua`, `ui/*.lua`) | [Полный контроль и отключение подсистем](settings/control.md) |
 | ключ `renderer` | [Рендер процессором или видеокартой](settings/renderer.md) |
 | ключ `native` | [Меню по Tab, история стрелками, сокращения, алиасы](settings/native.md) |
 | ключ `vim` | [Клавиши Vi-режима и перемещение по меню](settings/vim.md) |
