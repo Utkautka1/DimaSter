@@ -82,7 +82,7 @@ cargo build --release --features gpu
 |---|---|---|---|---|
 | `renderer.active` | `string` | `"cpu"` | `"cpu"`, `"gpu"`, `"lua:<имя>"` | Активный бэкенд. `"gpu"` требует сборки с `--features gpu` (в CPU-сборке безопасно используется CPU). Формат `"lua:minimal"` эквивалентен `custom_renderer = "minimal"`. |
 | `renderer.custom_renderer` | `string \| nil` | `nil` | имя файла без `.lua` или `nil` | Имя модуля в `~/.config/dimaster/renderers/<имя>.lua`. При изменении подхватывается при горячей перезагрузке. |
-| `renderer.fps_limit` | `integer` | `0` | `0` или `> 0` | Ограничение частоты кадров в секунду (`0` — без ограничения). |
+| `renderer.fps_limit` | `integer` | `120` | `0` или `> 0` | Ограничение частоты кадров в секунду (`0` — без ограничения). |
 | `renderer.smooth_scroll` | `boolean` | `true` | `true`, `false` | Плавная прокрутка содержимого терминала. |
 
 Поддерживается также краткий формат (обратная совместимость):
@@ -100,7 +100,7 @@ return {
   renderer = {
     active = "cpu",
     custom_renderer = nil,
-    fps_limit = 0,
+    fps_limit = 120,
     smooth_scroll = true,
   },
 }
@@ -365,7 +365,7 @@ return {
   renderer = {
     active = "cpu",
     custom_renderer = nil,
-    fps_limit = 0,
+    fps_limit = 120,
     smooth_scroll = false,
   },
   render_damage = {

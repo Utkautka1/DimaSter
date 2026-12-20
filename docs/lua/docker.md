@@ -45,8 +45,8 @@
 | `r` | `restart` | Перезапустить контейнер |
 | `p` | `pause` | Поставить на паузу или снять с паузы |
 | `l` | `logs` | Открыть живые логи (`docker logs -f`) |
-| `Enter` | `shell` | Зайти в интерактивный shell внутри контейнера (шаблон `shell`) |
-| `i` | `inspect` | Показать JSON `docker inspect` |
+| `Enter` | `shell` | В `Контейнеры` — зайти в shell (`shell`); в `Проекты` — `compose ps -a`; в `Образы`/`Тома`/`Сети` — `inspect` |
+| `i` | `inspect` | Показать JSON `inspect` (`docker inspect`, `image/volume/network inspect`, для проектов — `compose config` или `ps -a`) |
 | `d` | `remove` | Удалить элемент (для compose-проекта — `compose down`); запрашивает подтверждение `y` |
 | `x` | `down_project` | Выполнить `compose down` (с подтверждением `y`) |
 | `u` | `up` | Выполнить `compose up` (только локально) |
