@@ -256,7 +256,10 @@ impl Builder<'_> {
     }
 
     pub(crate) fn visual_order(&self, cells: &[Cell]) -> Option<Vec<usize>> {
-        bidi::visual_columns(cells).filter(|_| self.look.rtl)
+        if !self.look.rtl {
+            return None;
+        }
+        bidi::visual_columns(cells)
     }
 
     pub(crate) fn cell_width(&self, cell: &Cell) -> f32 {

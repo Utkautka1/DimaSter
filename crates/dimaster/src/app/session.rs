@@ -153,9 +153,9 @@ const READ_BUFFER_BYTES: usize = 256 * 1024;
 // ограничение очереди между читателем и парсером (защита памяти при бесконечном выводе)
 const READ_QUEUE_CHUNKS: usize = 64;
 // верхний предел пачки до принудительного захвата блокировки терминала
-const PENDING_LIMIT_BYTES: usize = 1024 * 1024;
+const PENDING_LIMIT_BYTES: usize = 2 * 1024 * 1024;
 // сколько байт парсить за один захват лока, чтобы окно не голодало при бесконечном потоке
-const PARSE_SLICE_BYTES: usize = 256 * 1024;
+const PARSE_SLICE_BYTES: usize = 512 * 1024;
 
 // блокировка берётся на одну порцию и отдаётся на время работы ffmpeg
 fn feed_guard(
