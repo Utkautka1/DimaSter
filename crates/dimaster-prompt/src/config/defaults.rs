@@ -26,6 +26,7 @@ pub fn default_config(theme: &Theme) -> PromptConfig {
     let (dark, fg) = (hex(theme.background), hex(theme.foreground));
     PromptConfig {
         format: DEFAULT_FORMAT.to_owned(),
+        add_newline: true,
         line_break: true,
         left_cap: "\u{e0b6}".to_owned(),
         right_cap: "\u{e0b4}".to_owned(),

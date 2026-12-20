@@ -116,6 +116,15 @@ fn render_prompt_includes_duration_and_exit_status() {
 }
 
 #[test]
+fn render_prompt_respects_add_newline() {
+    let mut cfg = defaults::default_config(&Theme::default());
+    let ctx = test_context("/home/u");
+    assert!(render_prompt(&cfg, &ctx).starts_with('\n'));
+    cfg.add_newline = false;
+    assert!(!render_prompt(&cfg, &ctx).starts_with('\n'));
+}
+
+#[test]
 fn shell_init_scripts_contain_hooks() {
     assert!(init_script(ShellKind::Zsh, "/usr/bin/dimaster").contains("add-zsh-hook"));
     assert!(init_script(ShellKind::Bash, "/usr/bin/dimaster").contains("PROMPT_COMMAND"));

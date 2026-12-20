@@ -38,6 +38,7 @@ fn build_theme_table(lua: &Lua, theme: &Theme) -> mlua::Result<Table> {
 
 fn apply_root(cfg: &mut PromptConfig, t: &Table) {
     set_str(t, "format", &mut cfg.format);
+    set_bool(t, "add_newline", &mut cfg.add_newline);
     set_bool(t, "line_break", &mut cfg.line_break);
     set_str(t, "left_cap", &mut cfg.left_cap);
     set_str(t, "right_cap", &mut cfg.right_cap);

@@ -91,6 +91,8 @@ pub struct LanguageConfig {
 pub struct PromptConfig {
     /// Порядок модулей через шаблон (`$username$directory$git_branch...`).
     pub format: String,
+    /// Пустая строка перед приглашением (как `add_newline` в Starship).
+    pub add_newline: bool,
     /// Перенос строки перед символом приглашения.
     pub line_break: bool,
     /// Левый разделитель пилюли (Powerline rounded cap).

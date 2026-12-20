@@ -10,6 +10,7 @@ use crate::modules;
 /// Собирает готовую ANSI-строку приглашения для заданного контекста и конфига.
 pub fn render_prompt(cfg: &PromptConfig, ctx: &Context) -> String {
     let mut out = String::new();
+    push_break(&mut out, cfg.add_newline);
     let mut chars = cfg.format.chars().peekable();
     while let Some(ch) = chars.next() {
         if ch == '\\' && chars.peek() == Some(&'n') {

@@ -13,6 +13,9 @@ pub fn apply_toml(cfg: &mut PromptConfig, text: &str) {
     if let Some(format) = doc.get("format").and_then(toml::Value::as_str) {
         cfg.format = format.to_owned();
     }
+    if let Some(add_newline) = doc.get("add_newline").and_then(toml::Value::as_bool) {
+        cfg.add_newline = add_newline;
+    }
     apply_line_break(cfg, &doc);
     apply_username(cfg, &doc);
     apply_directory(cfg, &doc);
