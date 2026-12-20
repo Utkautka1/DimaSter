@@ -56,20 +56,23 @@ fn movement() -> [(&'static str, &'static str); 6] {
     ]
 }
 
-fn commands() -> [(&'static str, &'static str); 17] {
+fn commands() -> [(&'static str, &'static str); 20] {
     [
         ("details", "enter l"),
-        ("help", "? f1"),
-        ("kill", "x"),
-        ("kill_hard", "X"),
-        ("nice_down", "- f7"),
-        ("nice_up", "+ f8"),
+        ("filter", "f f4"),
+        ("help", "? h f1"),
+        ("kill", "x d"),
+        ("kill_hard", "X D"),
+        ("nice_down", "- [ f7"),
+        ("nice_up", "+ ] f8"),
         ("pause", "space p"),
         ("quit", "q f10 ctrl+c"),
         ("reverse", "r"),
         ("search", "/ f3"),
+        ("setup", "S f2"),
         ("signals", "K f9"),
-        ("sort", "s f6"),
+        ("sort", "s"),
+        ("sort_menu", "o f6"),
         ("tag", "m"),
         ("threads", "H"),
         ("tree", "t f5"),

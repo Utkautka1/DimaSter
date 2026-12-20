@@ -137,39 +137,6 @@ fn header(app: &App, width: usize) -> String {
     paint(app, "header", &text)
 }
 
-const HTOP_KEYS: [(&str, &str); 10] = [
-    ("F1", "Помощь"),
-    ("F2", "Настр"),
-    ("F3", "Поиск"),
-    ("F4", "Фильтр"),
-    ("F5", "Дерево"),
-    ("F6", "Сорт"),
-    ("F7", "Nice-"),
-    ("F8", "Nice+"),
-    ("F9", "Убить"),
-    ("F10", "Выход"),
-];
-
-fn htop_bar(app: &App, width: usize) -> String {
-    let (mut out, mut used) = (String::new(), 0usize);
-    for (k, raw) in HTOP_KEYS {
-        let label = tr(raw);
-        let cell_width = k.len() + label.chars().count() + 1;
-        if used + cell_width > width {
-            break;
-        }
-        out.push_str(&format!(
-            "{k}{}",
-            paint(app, "header", &format!("{label} "))
-        ));
-        used += cell_width;
-    }
-    if out.is_empty() {
-        return paint(app, "message", &fitted("F9 Убить F10 Выход", width));
-    }
-    out
-}
-
 fn footer(app: &App, width: usize) -> String {
     let text = match &app.mode {
         Mode::Search => format!("/{}_", app.search),
@@ -189,7 +156,7 @@ fn footer(app: &App, width: usize) -> String {
         _ if app.flags.paused => tr("пауза"),
         _ if !app.filter.is_empty() => format!("filter: {}", app.filter),
         _ if !app.search.is_empty() => format!("/{}", app.search),
-        _ => return htop_bar(app, width),
+        _ => tr("/ поиск · f фильтр · o сорт · t дерево · S настр · x убить · K сигналы · q выход"),
     };
     paint(app, "message", &fitted(&text, width))
 }

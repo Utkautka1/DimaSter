@@ -384,6 +384,7 @@ Enter применить   Esc отмена	Enter apply   Esc cancel
 Только мои процессы	Only my processes
 Подтверждать отправку сигнала	Confirm signal sending
 Интервал обновления	Refresh interval
+/ поиск · f фильтр · o сорт · t дерево · S настр · x убить · K сигналы · q выход	/ search · f filter · o sort · t tree · S setup · x kill · K signals · q quit
 экран контейнеров выключен в docker.lua	the container screen is disabled in docker.lua
 Docker	Docker
 -- Контейнеры: dimaster docker (в терминале Ctrl+Alt+D)	-- Containers: dimaster docker (Ctrl+Alt+D in the terminal)

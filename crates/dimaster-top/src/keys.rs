@@ -218,21 +218,8 @@ fn typing_in(app: &mut App, key: KeyEvent, is_filter: bool) {
     app.arrange();
 }
 
-fn builtin_fkey(pressed: &str) -> Option<&'static str> {
-    match pressed {
-        "f2" => Some("setup"),
-        "f4" => Some("filter"),
-        "f6" => Some("sort_menu"),
-        _ => None,
-    }
-}
-
 fn table(app: &mut App, key: KeyEvent) {
     let pressed = key_name(key);
-    // встроенные клавиши F2/F4/F6 работают даже со старым пользовательским config
-    if let Some(action) = builtin_fkey(&pressed) {
-        return act(app, action);
-    }
     if let Some(res) = lua_table_key(app, &pressed) {
         if let Some(msg) = res.strip_prefix("message:") {
             app.message = msg.to_owned();
