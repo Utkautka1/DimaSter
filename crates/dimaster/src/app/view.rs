@@ -107,6 +107,8 @@ pub(crate) struct View {
     pub(crate) socket: Option<PathBuf>,
     // каталог восстановленной сессии
     pub(crate) start_directory: Option<PathBuf>,
+    // не закрывать окно после завершения команды (--hold)
+    pub(crate) hold: bool,
     pub(crate) saved_at: Instant,
     pub(crate) wake: Arc<dyn Fn() + Send + Sync>,
 }
@@ -212,6 +214,7 @@ impl View {
             look: Look::saved(),
             socket: None,
             start_directory: None,
+            hold: false,
             saved_at: Instant::now(),
             wake,
         }

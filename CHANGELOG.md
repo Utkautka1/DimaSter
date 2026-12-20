@@ -12,6 +12,7 @@
 - **`dimaster docker`:** `Enter` теперь открывает содержимое во всех вкладках (`Контейнеры` — shell, `Проекты` — `compose ps -a`, `Образы` — `image inspect`, `Тома` — `volume inspect`, `Сети` — `network inspect`), а клавиша `i` для проектов показывает `compose config` (или `ps -a`). Обновлена нижняя подсказка.
 - **`dimaster view` и JSON:** одиночные JSON-объекты теперь отображаются как таблица `key | type | value` вместо одной длинной строки из обрезанных колонок; в режиме `Record` (`Enter`) добавлены pretty-print вложенного JSON и перенос длинных строк по ширине экрана, а также исправлено исчезновение нижней строки статуса (`.take(body)`).
 - **Плавный `resize` окна:** `View::resize()` больше не запускает полный `reflow`, `SIGWINCH`, перерисовку canvas и хук `resize` на промежуточные пиксельные события, если размер сетки `cols × rows` не изменился.
+- **CLI-флаги совместимости с `foot`/`kitty`/`ghostty`:** добавлены `--title`/`-T`/`--window-title`, `--app-id`, `--working-directory`/`-D`/`--directory`/`-d`, `--fullscreen`/`-F`, `--hold`, `--font`, `--font-size`, `--version`/`-V`/`-v`, разделитель `--` и форма `--flag=value` в любом порядке до команды.
 
 ### Производительность
 

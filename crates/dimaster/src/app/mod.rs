@@ -1,5 +1,6 @@
 //! Окно: связывает нативные события Wayland/X11, сессию и рендер.
 
+pub(crate) mod cli;
 pub(crate) mod headless;
 pub(crate) mod reload;
 pub(crate) mod session;
@@ -74,11 +75,12 @@ pub(crate) fn run(
     args: Vec<String>,
     config: Config,
     restorable: bool,
+    flags: cli::LaunchFlags,
 ) -> Result<(), Box<dyn Error>> {
     let event_loop = EventLoop::<Wake>::with_user_event().build()?;
     let proxy = event_loop.create_proxy();
     watch_settings(&proxy, &config);
-    let mut app = create_app(args, config, proxy, restorable);
+    let mut app = create_app(args, config, proxy, restorable, flags);
     event_loop.run_app(&mut app)?;
     app.error.map_or(Ok(()), Err)
 }
@@ -88,6 +90,7 @@ fn create_app(
     config: Config,
     proxy: EventLoopProxy<Wake>,
     restorable: bool,
+    flags: cli::LaunchFlags,
 ) -> App {
     let control = proxy.clone();
     let server = config
@@ -110,6 +113,7 @@ fn create_app(
         error: None,
         server,
         restore,
+        flags,
     }
 }
 
@@ -181,12 +185,13 @@ struct App {
     // сокет живёт вместе с приложением
     server: Option<Server>,
     restore: Option<Saved>,
+    flags: cli::LaunchFlags,
 }
 
 impl App {
     fn open(&self, event_loop: &ActiveEventLoop) -> Result<View, Box<dyn Error>> {
         let attributes = Window::default_attributes()
-            .with_title("DimaSter")
+            .with_title(self.flags.title.as_deref().unwrap_or("DimaSter"))
             // адаптер доступности нужно создать до первого показа окна
             .with_visible(false)
             .with_window_icon(window_icon())
@@ -210,8 +215,20 @@ impl App {
             request_size(&window, &config, &fonts);
         }
         let mut view = View::new(window, renderer, fonts, config, &self.args, wake);
+        self.apply_launch_flags(&mut view);
         view.access = Some(Access::with_proxy(self.proxy.clone()));
         Ok(view)
+    }
+
+    fn apply_launch_flags(&self, view: &mut View) {
+        if self.flags.fullscreen {
+            view.window
+                .set_fullscreen(Some(crate::platform::Fullscreen::Borderless(None)));
+        }
+        view.hold = self.flags.hold;
+        if let Some(dir) = &self.flags.directory {
+            view.start_directory = Some(dir.clone());
+        }
     }
 }
 
@@ -300,10 +317,12 @@ impl ApplicationHandler<Wake> for App {
             Wake::Facts(facts) => view.receive_facts(facts),
             Wake::Access(event) => view.access_event(&event),
             Wake::SpawnDone { id, result } => view.on_spawn_done(id, result),
-            // shell завершился сам — восстанавливать нечего
+            // shell завершился сам — восстанавливать нечего (кроме --hold)
             Wake::Output if !view.on_output() => {
-                view.close_session(false);
-                event_loop.exit();
+                if !view.hold {
+                    view.close_session(false);
+                    event_loop.exit();
+                }
             }
             Wake::Output => {}
         }
