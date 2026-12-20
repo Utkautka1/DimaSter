@@ -251,17 +251,21 @@ fn grid(app: &mut App, screen: usize, rows: usize) -> Vec<String> {
         .collect()
 }
 
-// переносит длинную строку по ширине экрана без обрезания хвоста
+// переносит длинную строку по видимой ширине (учитывая CJK/эмодзи) без обрезания
 fn wrap_text(text: &str, width: usize) -> Vec<String> {
     let limit = width.max(1);
-    let chars: Vec<char> = text.chars().collect();
-    if chars.is_empty() {
-        return vec![String::new()];
+    let (mut out, mut line, mut used) = (Vec::new(), String::new(), 0usize);
+    for ch in text.chars() {
+        let w = ch.width().unwrap_or(0);
+        if used > 0 && used + w > limit {
+            out.push(std::mem::take(&mut line));
+            used = 0;
+        }
+        line.push(ch);
+        used += w;
     }
-    chars
-        .chunks(limit)
-        .map(|chunk| chunk.iter().collect())
-        .collect()
+    out.push(line);
+    out
 }
 
 // раскрывает вложенный JSON с отступами для удобного чтения в Record

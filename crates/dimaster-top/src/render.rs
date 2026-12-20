@@ -137,27 +137,37 @@ fn header(app: &App, width: usize) -> String {
     paint(app, "header", &text)
 }
 
+const HTOP_KEYS: [(&str, &str); 10] = [
+    ("F1", "Помощь"),
+    ("F2", "Настр"),
+    ("F3", "Поиск"),
+    ("F4", "Фильтр"),
+    ("F5", "Дерево"),
+    ("F6", "Сорт"),
+    ("F7", "Nice-"),
+    ("F8", "Nice+"),
+    ("F9", "Убить"),
+    ("F10", "Выход"),
+];
+
 fn htop_bar(app: &App, width: usize) -> String {
-    let items = [
-        ("F1", tr("Помощь")),
-        ("F2", tr("Настр")),
-        ("F3", tr("Поиск")),
-        ("F4", tr("Фильтр")),
-        ("F5", tr("Дерево")),
-        ("F6", tr("Сорт")),
-        ("F7", tr("Nice-")),
-        ("F8", tr("Nice+")),
-        ("F9", tr("Убить")),
-        ("F10", tr("Выход")),
-    ];
-    let raw: String = items
-        .iter()
-        .map(|(k, label)| format!("{k}{}", paint(app, "header", &format!("{label} "))))
-        .collect();
-    if raw.is_empty() || width < 40 {
-        return paint(app, "message", &fitted("F9 Убить  F10 Выход", width));
+    let (mut out, mut used) = (String::new(), 0usize);
+    for (k, raw) in HTOP_KEYS {
+        let label = tr(raw);
+        let cell_width = k.len() + label.chars().count() + 1;
+        if used + cell_width > width {
+            break;
+        }
+        out.push_str(&format!(
+            "{k}{}",
+            paint(app, "header", &format!("{label} "))
+        ));
+        used += cell_width;
     }
-    raw
+    if out.is_empty() {
+        return paint(app, "message", &fitted("F9 Убить F10 Выход", width));
+    }
+    out
 }
 
 fn footer(app: &App, width: usize) -> String {
