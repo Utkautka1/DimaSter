@@ -34,6 +34,7 @@ DimaSter содержит встроенные консольные утилит
 | `examples [команда]` | `examples` | Встроенная шпаргалка с примерами команд | [`files.pages`](lua/settings/examples.md) |
 | `mon` | `top` | Интерактивный системный монитор | [`monitor`](lua/settings/monitor.md) |
 | — | `prompt [init zsh\|bash\|fish]` | Нативное приглашение командной строки (замена `starship`) с Lua-конфигом `ui/prompt.lua` и фоллбэком на `ui/starship.toml` | `ui/prompt.lua` |
+| `Ctrl+R` | `history [search\|record\|import\|stats\|init]` | Нативная история команд (аналог `atuin`): SQLite, `Search`/`Inspect`/`Output`, импорт из Atuin и `zsh_history` | `ui/history.lua` |
 | `Ctrl+Shift+R` | — | Быстрое меню команд проекта (Cargo, Make, npm, Python, …) | [`project`](lua/settings/project.md) |
 
 ---

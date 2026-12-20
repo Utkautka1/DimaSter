@@ -27,6 +27,8 @@ graph TD
     app --> view[dimaster-view]
     app --> prompt[dimaster-prompt]
     prompt --> config
+    app --> history[dimaster-history]
+    history --> config
     view --> data[dimaster-data]
     view --> config
     view --> i18n
@@ -58,6 +60,11 @@ flowchart LR
     prompt --> pmod["modules — identity, git, languages"]
     prompt --> pren["render — ansi, pill, format"]
     prompt --> psh["shell — init-скрипты zsh/bash/fish"]
+
+    history["dimaster-history"] --> hcfg["config — FilterMode, Lua ui/history.lua"]
+    history --> hst["store — SQLite, Atuin/zsh import"]
+    history --> htui["tui — Search, Inspect (Runs/Session/Stats), Output"]
+    history --> hsh["shell — init-скрипты zsh/bash/fish (Ctrl+R)"]
 ```
 
 Внешний Rust API этих крейтов остаётся доступен через прежние корневые пути. Внутренние файлы сгруппированы по области ответственности; перенос не требует от вызывающих крейтов менять `dimaster_config::…`, `dimaster_grid::…` или `dimaster_render::…`.
