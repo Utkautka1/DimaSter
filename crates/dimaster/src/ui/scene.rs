@@ -234,42 +234,79 @@ impl View {
         (target, pose)
     }
 
+    fn detach_viewport(&mut self, offset: f32) -> bool {
+        let detached = self.scroll == 0
+            && offset == 0.0
+            && self.term.copy_viewport_into(&mut self.frame_term, 0);
+        if detached {
+            // отпускаем мьютекс до тяжёлой сборки квадов/атласа и загрузки в буфер
+            self.term.release();
+        }
+        detached
+    }
+
     fn render_prepared(&mut self, target: Option<(f32, f32)>, pose: crate::ui::animate::Pose) {
         let (selection, highlights) = (self.selection_span(), self.highlights());
         let (syntax, ghost) = (self.syntax_highlights(), self.ghost_suggestion());
         let (Drawn { rects, labels }, overrides) =
             (self.interface(), self.collect_cell_overrides());
         let trail: &[_] = if target.is_some() { &pose.trail } else { &[] };
-        let view = Viewport {
-            scroll: self.scroll,
-            selection,
-            preedit: &self.preedit,
-            ghost: ghost.as_deref(),
-            highlights: &highlights,
-            syntax: &syntax,
-            labels: &labels,
-            offset: pose.offset,
-            cursor: target.map(|_| pose.cursor),
-            cursor_hidden: target.is_none() || pose.blink_hidden,
-            unfocused: !self.focused,
-            shrink: pose.shrink,
-            trail,
-            rects: &rects,
-            overrides: &overrides,
-        };
-        let detached = self.scroll == 0
-            && pose.offset == 0.0
-            && self.term.copy_viewport_into(&mut self.frame_term, 0);
-        if detached {
-            // отпускаем мьютекс до тяжёлой сборки квадов/атласа и загрузки в буфер
-            self.term.release();
-            self.renderer
-                .prepare(&self.frame_term, &mut self.fonts, view);
+        let detached = self.detach_viewport(pose.offset);
+        let view = viewport_frame(
+            (self.scroll, &self.preedit, !self.focused),
+            (selection, &highlights, &syntax, ghost.as_deref()),
+            (target, &pose, trail, &labels, &rects, &overrides),
+        );
+        let source = if detached {
+            &self.frame_term
         } else {
-            self.renderer.prepare(&self.term, &mut self.fonts, view);
-        }
+            &*self.term
+        };
+        self.renderer.prepare(source, &mut self.fonts, view);
     }
+}
 
+type FrameMeta<'a> = (usize, &'a str, bool);
+type FrameText<'a> = (
+    Option<dimaster_grid::Span>,
+    &'a [(dimaster_grid::Span, u32)],
+    &'a [(dimaster_grid::Span, u32)],
+    Option<&'a str>,
+);
+type FrameOverlay<'a> = (
+    Option<(f32, f32)>,
+    &'a crate::ui::animate::Pose,
+    &'a [(f32, f32)],
+    &'a [dimaster_render::Label],
+    &'a [dimaster_render::Rect],
+    &'a [dimaster_render::CellOverride],
+);
+
+fn viewport_frame<'a>(
+    (scroll, preedit, unfocused): FrameMeta<'a>,
+    (selection, highlights, syntax, ghost): FrameText<'a>,
+    (target, pose, trail, labels, rects, overrides): FrameOverlay<'a>,
+) -> Viewport<'a> {
+    Viewport {
+        scroll,
+        selection,
+        preedit,
+        ghost,
+        highlights,
+        syntax,
+        labels,
+        offset: pose.offset,
+        cursor: target.map(|_| pose.cursor),
+        cursor_hidden: target.is_none() || pose.blink_hidden,
+        unfocused,
+        shrink: pose.shrink,
+        trail,
+        rects,
+        overrides,
+    }
+}
+
+impl View {
     pub(crate) fn draw(&mut self) {
         if self.config.renderer.fps_limit > 0 {
             let now = std::time::Instant::now();

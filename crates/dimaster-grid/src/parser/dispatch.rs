@@ -174,10 +174,7 @@ impl State {
     // DECALN: vttest проверяет им геометрию экрана
     fn alignment_test(&mut self) {
         let cell = Cell::new('E', Default::default());
-        self.screen
-            .rows
-            .iter_mut()
-            .for_each(|r| r.cells.fill(cell.clone()));
+        self.screen.rows.iter_mut().for_each(|r| r.cells.fill(cell));
     }
 
     fn standard_csi(&mut self, seq: &Sequence<'_>) {

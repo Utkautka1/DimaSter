@@ -255,6 +255,27 @@ fn drain_queue(rx: &Receiver<Vec<u8>>, pending: &mut Vec<u8>) -> bool {
     false
 }
 
+fn emit_paced_wake(
+    output: &Output,
+    replies: &Input,
+    reply: Option<Vec<u8>>,
+    due: bool,
+    last_wake: &mut Option<std::time::Instant>,
+) -> bool {
+    let Some(reply) = reply else { return true };
+    if !reply.is_empty() && !replies.reply(reply) {
+        output.signals.close();
+        output.signals.raise();
+        (output.wake)();
+        return false;
+    }
+    if due && output.signals.raise() {
+        *last_wake = Some(std::time::Instant::now());
+        (output.wake)();
+    }
+    true
+}
+
 fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
     let mut pending = Vec::with_capacity(PENDING_LIMIT_BYTES);
     let mut last_wake: Option<std::time::Instant> = None;
@@ -264,18 +285,9 @@ fn parse_loop(rx: Receiver<Vec<u8>>, output: &Output, replies: &Input) {
         let closed = drain_queue(&rx, &mut pending);
         let force = closed || pending.len() >= PENDING_LIMIT_BYTES;
         let reply = try_flush(output, &mut pending, force);
-        if let Some(reply) = reply {
-            let now = std::time::Instant::now();
-            let due = closed || force || last_wake.is_none_or(|t| now.duration_since(t) >= wake_gap);
-            if !reply.is_empty() && !replies.reply(reply) {
-                output.signals.close();
-                output.signals.raise();
-                return (output.wake)();
-            }
-            if due && output.signals.raise() {
-                last_wake = Some(now);
-                (output.wake)();
-            }
+        let due = closed || force || last_wake.is_none_or(|t| t.elapsed() >= wake_gap);
+        if !emit_paced_wake(output, replies, reply, due, &mut last_wake) {
+            return;
         }
         if closed {
             break;

@@ -19,7 +19,7 @@ impl Screen {
         let (left, right) = (self.left, self.right);
         let span: Vec<Cell> = match from {
             Some(row) => self.rows[row].cells[left..=right].to_vec(),
-            None => vec![fill.clone(); right - left + 1],
+            None => vec![*fill; right - left + 1],
         };
         self.rows[to].cells[left..=right].clone_from_slice(&span);
         self.rows[to]

@@ -327,7 +327,7 @@ fn set_flag(flags: &mut Flags, flag: Flags, state: Option<bool>) {
 }
 
 fn apply_override(raw: &Cell, patch: CellOverride) -> Cell {
-    let mut cell = raw.clone();
+    let mut cell = *raw;
     if let Some(ch) = patch.ch {
         cell.ch = ch;
     }

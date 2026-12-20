@@ -85,6 +85,18 @@ pub(crate) struct State {
     pub(crate) policy: Policy,
 }
 
+fn copy_row_into(out: &mut crate::Row, row: &crate::Row) {
+    out.cells.clone_from(&row.cells);
+    if !out.extras.is_empty() || !row.extras.is_empty() {
+        out.extras.clone_from(&row.extras);
+    }
+    out.wrapped = row.wrapped;
+    out.mark = row.mark;
+    out.images.clear();
+    out.clip = None;
+    out.has_wide = row.has_wide;
+}
+
 impl Terminal {
     pub fn new(size: Size) -> Self {
         Self {
@@ -124,17 +136,7 @@ impl Terminal {
         target.evicted = src.evicted + src.history.len() as u64;
         target.rows.resize_with(src.rows.len(), crate::Row::empty);
         for (out, row) in target.rows.iter_mut().zip(src.rows.iter()) {
-            out.cells.clone_from(&row.cells);
-            if out.extras.is_empty() && row.extras.is_empty() {
-                // самый частый путь: 0 аллокаций и 0 сравнений
-            } else {
-                out.extras.clone_from(&row.extras);
-            }
-            out.wrapped = row.wrapped;
-            out.mark = row.mark;
-            out.images.clear();
-            out.clip = None;
-            out.has_wide = row.has_wide;
+            copy_row_into(out, row);
         }
         dst.state.cursor = self.state.cursor;
         dst.state.modes = self.state.modes;
