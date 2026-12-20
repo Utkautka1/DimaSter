@@ -126,9 +126,13 @@ fn root_space() -> (u64, u64) {
     if unsafe { libc::statvfs(c"/".as_ptr(), &mut stat) } != 0 {
         return (0, 0);
     }
-    let size = |blocks: u64| blocks.saturating_mul(stat.f_frsize);
-    let total = size(stat.f_blocks);
-    (total, total.saturating_sub(size(stat.f_bavail)))
+    let frsize: u64 = stat.f_frsize;
+    #[cfg(target_os = "macos")]
+    let (blocks, bavail) = (u64::from(stat.f_blocks), u64::from(stat.f_bavail));
+    #[cfg(not(target_os = "macos"))]
+    let (blocks, bavail) = (stat.f_blocks, stat.f_bavail);
+    let total = blocks.saturating_mul(frsize);
+    (total, total.saturating_sub(bavail.saturating_mul(frsize)))
 }
 
 #[cfg(target_os = "linux")]

@@ -5,6 +5,7 @@ use std::collections::HashSet;
 #[cfg(target_os = "linux")]
 use std::fs::{read_dir, read_link, read_to_string};
 
+#[cfg(target_os = "linux")]
 use dimaster_i18n::tr;
 
 use crate::process::Process;
