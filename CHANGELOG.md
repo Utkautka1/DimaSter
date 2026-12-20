@@ -2,13 +2,21 @@
 
 ## Unreleased
 
+Пока нет изменений после выпуска 2.1.0.
+
+## 2.1.0 — 20 декабря 2026
+
 ### Новые возможности
 
-- **`dimaster prompt` (нативный аналог `starship` на чистом Rust):** новый крейт `crates/dimaster-prompt` (`#![forbid(unsafe_code)]`) с модулями `username`, `directory` (усечение и подмены), `git_branch` (прямое чтение `.git/HEAD`), `git_status` (настраиваемые символы, включая `!?`), `cmd_duration`, `status`, `time`, `character`, языками (`rust`, `python`, `nodejs`, `golang`, `c`, `java`, `php`), полной кастомизацией через `ui/prompt.lua` (с доступом к цветам темы), фоллбэком на `ui/starship.toml` и генератором `dimaster prompt init zsh|bash|fish`.
-- **`dimaster history` (нативный аналог `atuin` на чистом Rust + SQLite):** новый крейт `crates/dimaster-history` (`#![forbid(unsafe_code)]`) с экранами `Search` (`GLOBAL`/`HOST`/`SESSION`/`DIRECTORY`), `Inspect` (`Runs`/`Session`/`Stats`), `Output` (просмотр сохранённого вывода из SQLite без демона), импортом из `~/.local/share/atuin/history.db` и `~/.zsh_history`, Lua-конфигом `ui/history.lua` и генераторами `dimaster history init zsh|bash|fish`.
-- **Полный контроль через Lua для `prompt` и `history`:** добавлены `enabled = false` (полное отключение), кастомная функция `render(ctx, theme)` в `ui/prompt.lua`, а также `record_enabled`, `inspect_enabled`, `output_enabled`, `ignore_commands`, `db_path` и `title` в `ui/history.lua`. Документация добавлена в `docs/lua/ui/prompt.md` и `docs/lua/ui/history.md`.
+- **`dimaster prompt` (нативный аналог `starship` на чистом Rust):** новый крейт `crates/dimaster-prompt` (`#![forbid(unsafe_code)]`) с модулями `username`, `directory` (усечение и подмены), `git_branch` (прямое чтение `.git/HEAD`), `git_status` (настраиваемые символы, включая `!?`), `cmd_duration`, `status`, `time`, `character`, языками (`rust`, `python`, `nodejs`, `golang`, `c`, `java`, `php`), отступом `add_newline`, полной кастомизацией через `ui/prompt.lua` (`enabled = false`, `render(ctx, theme)`), фоллбэком на `ui/starship.toml` и генератором `dimaster prompt init zsh|bash|fish`.
+- **`dimaster history` (нативный аналог `atuin` на чистом Rust + SQLite):** новый крейт `crates/dimaster-history` (`#![forbid(unsafe_code)]`) с экранами `Search` (`GLOBAL`/`HOST`/`SESSION`/`DIRECTORY`, `list_order = "bottom_up"`, `arrows_edit`, нумерация `1–9` и `Alt+1..9`), `Inspect` (`Runs`/`Session`/`Stats`), `Output` (просмотр реального вывода команд прямо из `dimaster-grid` без демона), режимами поиска (`FULL`/`PREFIX`/`FUZZY`), полным набором кейбиндов Atuin (`Ctrl+P/N/A/E/B/F/W/U/K/R/S/O/Y/D/G`), импортом из `~/.local/share/atuin/history.db` и `~/.zsh_history`, командой `dimaster history dedupe`, полной кастомизацией через `ui/history.lua` и генераторами `dimaster history init zsh|bash|fish` (с привязкой `Ctrl+R` и стрелки `↑`).
 - **`install.sh`:** убрана загрузка внешнего `starship`; при установке скрипт сам определяет текущую оболочку (`zsh`/`bash`/`fish`) и предлагает прописать `dimaster prompt init <shell>` в нужный rc-файл (идемпотентно, без дубликатов); добавлен интерактивный выбор профиля (`release-fast`, `release`, `dev`, также через `DIMASTER_PROFILE`) как при сборке из исходников, так и при скачивании релиза.
 - **Release CI (`.github/workflows/ci.yml`):** при релизе собираются все 3 профиля (`release`, `release-fast`, `dev`) и публикуются отдельными архивами (`dimaster-linux-<arch>.tar.gz`, `dimaster-linux-<arch>-release-fast.tar.gz`, `dimaster-linux-<arch>-dev.tar.gz`) с контрольными суммами в `SHA256SUMS`.
+
+### Исправления и рефакторинг
+
+- **`dimaster-history`:** исправлен пустой список в режиме `GLOBAL` (SQLite `1 = '1'`), добавлена нормализация `host:user` → `user@host` при импорте из Atuin.
+- **Структура workspace:** файлы в `dimaster-data`, `dimaster-docker`, `dimaster-font`, `dimaster-top`, `dimaster-view` и `dimaster-vt` разложены по смысловым подпапкам (`model/`, `formats/`, `storage/`, `core/`, `remote/`, `ui/`, `discover/`, `raster/`, `shape/`, `collect/`, `data/`, `parse/`, `sink/`) с сохранением публичного API через re-export; обновлена схема в `docs/UML.md`.
 
 ## 2.0.1 — 20 декабря 2026
 

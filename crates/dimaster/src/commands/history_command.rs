@@ -91,32 +91,37 @@ fn run_record(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Res
     if command.trim().is_empty() || !cfg.allows_record(&command) {
         return Ok(());
     }
+    let entry = build_entry(command, args, cfg.max_output_bytes);
+    open_store(cfg)?
+        .record(&entry)
+        .map(|_| ())
+        .map_err(|e| io::Error::other(e.to_string()))
+}
+
+fn build_entry(command: String, args: &[String], max_output: usize) -> NewEntry {
     let mut output = flag_value(args, "--output");
     if let Some(text) = &mut output
-        && text.len() > cfg.max_output_bytes
+        && text.len() > max_output
     {
-        text.truncate(cfg.max_output_bytes);
+        text.truncate(text.floor_char_boundary(max_output));
     }
-    let entry = NewEntry {
+    NewEntry {
         timestamp: format::now_secs(),
-        duration_ms: flag_value(args, "--duration")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
-        exit_code: flag_value(args, "--exit")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
+        duration_ms: parse_num(args, "--duration"),
+        exit_code: parse_num(args, "--exit") as i32,
         command,
         cwd: flag_value(args, "--cwd").unwrap_or_default(),
         session: flag_value(args, "--session").unwrap_or_default(),
         hostname: current_host(),
         shell: flag_value(args, "--shell").unwrap_or_else(|| "zsh".to_owned()),
         output,
-    };
-    let store = open_store(cfg)?;
-    store
-        .record(&entry)
-        .map(|_| ())
-        .map_err(|e| io::Error::other(e.to_string()))
+    }
+}
+
+fn parse_num(args: &[String], flag: &str) -> i64 {
+    flag_value(args, flag)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0)
 }
 
 fn run_import(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Result<()> {

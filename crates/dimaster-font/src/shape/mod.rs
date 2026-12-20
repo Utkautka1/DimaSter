@@ -1,5 +1,5 @@
 //! Шейпинг строк через `rustybuzz` (лигатуры, BiDi, комбинируемые знаки).
 
-pub(crate) mod shape;
+pub(crate) mod run;
 
-pub use shape::{GlyphId, ShapedGlyph};
+pub use run::{GlyphId, ShapedGlyph};

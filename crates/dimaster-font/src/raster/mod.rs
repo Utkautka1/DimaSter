@@ -2,8 +2,8 @@
 
 pub(crate) mod color;
 pub(crate) mod colr;
-pub(crate) mod raster;
+pub(crate) mod glyph;
 pub(crate) mod sprite;
 
-pub(crate) use raster::*;
-pub use raster::Bitmap;
+pub use glyph::Bitmap;
+pub(crate) use glyph::*;

@@ -34,6 +34,8 @@
 | `settings/ui.lua` (или `ui.lua`) | [Вид интерфейса](interface/ui.md) |
 | `ui/draw.lua` (или `draw.lua`) | [Свободное рисование](interface/draw.md) |
 | `ui/statusbar.lua` (или `statusbar.lua`) | [Строка статуса и виджеты](interface/statusbar.md) |
+| `ui/prompt.lua` | [Нативное приглашение (замена starship)](ui/prompt.md) |
+| `ui/history.lua` | [Нативная история команд (аналог atuin)](ui/history.md) |
 | ключи `programs`, `bell` | [Программы и звонок](settings/programs.md) |
 | ключ `cursor` | [Курсор](interface/cursor.md) |
 | `Ctrl+Shift+K` | [Витрина скинов](themes/skins.md) |
@@ -77,7 +79,9 @@
 | `tools/fetch.lua` | оформление `dimaster fetch` | нет |
 | `ui/statusbar.lua` | строка статуса | нет |
 | `ui/draw.lua` | свободное рисование поверх терминала | нет |
-| `ui/starship.toml` | настройки приглашения starship | нет |
+| `ui/prompt.lua` | нативное приглашение `dimaster prompt` (замена `starship`) | нет |
+| `ui/history.lua` | нативная история `dimaster history` (аналог `atuin`) | нет |
+| `ui/starship.toml` | фоллбэк-настройки приглашения для `dimaster prompt` | нет |
 
 Перед перезаписью изменённого файла мастер (`dimaster --setup`) кладёт копию в `backups/<время>/`, а прежние `*.bak*` и корневые файлы при обновлении переносятся в `backups/legacy/` и подпапки `settings/`, `ui/`, `tools/`. По умолчанию `dimaster --setup` создаёт только минимальный набор (`init.lua`, `local.lua`, `lib/`, `settings/*`); для всех шаблонов используйте `dimaster --setup --full`.
 

@@ -4,9 +4,9 @@
 //! выбранных процессов. Цвета по умолчанию — 16 цветов ANSI, то есть цвета скина.
 
 mod collect;
-mod ui;
 #[cfg(test)]
 mod tests;
+mod ui;
 
 pub(crate) use collect::{process, rows, system};
 pub(crate) use ui::{actions, app, details, panels, render, terminal};

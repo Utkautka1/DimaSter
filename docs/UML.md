@@ -1,6 +1,6 @@
 # DimaSter: диаграммы
 
-Обновлено: 2026-12-13 — сгруппированы внутренние модули `dimaster-config`, `dimaster-grid` и `dimaster-render`; публичные корневые re-export’ы сохранены.
+Обновлено: 2026-12-20 — добавлены крейты `dimaster-prompt` и `dimaster-history`, а также сгруппированы по смысловым подпапкам модули `dimaster-data`, `dimaster-docker`, `dimaster-font`, `dimaster-top`, `dimaster-view` и `dimaster-vt` (релиз 2.1.0).
 
 ## Зависимости крейтов
 

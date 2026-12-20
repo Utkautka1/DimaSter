@@ -103,18 +103,32 @@ impl<'a> App<'a> {
         hostname: String,
         session: String,
         cwd: String,
-        initial_query: String,
+        query: String,
     ) -> Self {
-        let (cursor, filter) = (initial_query.chars().count(), cfg.filter_mode);
+        let (cursor, filter) = (query.chars().count(), cfg.filter_mode);
+        let total_count = store.count().unwrap_or(0);
         Self {
-            cfg, store, hostname, session, cwd,
-            screen: Screen::Search, tab: InspectTab::Runs, filter,
-            search_mode: SearchMode::FullText, query: initial_query, cursor,
-            notice: None, total_count: store.count().unwrap_or(0),
-            entries: Vec::new(), selected: 0,
-            inspect_entries: Vec::new(), inspect_selected: 0,
-            stats: HistoryStats::default(), output_lines: Vec::new(),
-            output_scroll: 0, outcome: None,
+            cfg,
+            store,
+            hostname,
+            session,
+            cwd,
+            screen: Screen::Search,
+            tab: InspectTab::Runs,
+            filter,
+            search_mode: SearchMode::FullText,
+            query,
+            cursor,
+            notice: None,
+            total_count,
+            entries: Vec::new(),
+            selected: 0,
+            inspect_entries: Vec::new(),
+            inspect_selected: 0,
+            stats: HistoryStats::default(),
+            output_lines: Vec::new(),
+            output_scroll: 0,
+            outcome: None,
         }
     }
 

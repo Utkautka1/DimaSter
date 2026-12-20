@@ -17,7 +17,7 @@ pub(crate) fn run(config: &Config, args: &[String]) -> io::Result<()> {
         return Ok(());
     }
     let (shell, exit_code, duration_ms) = parse_flags(args)?;
-    let mut ctx = Context::from_env(config.theme.clone(), shell);
+    let mut ctx = Context::from_env(config.theme, shell);
     ctx.exit_code = exit_code;
     ctx.duration_ms = duration_ms;
     let output =
