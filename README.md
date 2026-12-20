@@ -76,6 +76,7 @@ return {
 | | `"cpu"` (default) | `"gpu"` (`--features gpu`) |
 |---|---|---|
 | Memory (release binary, one 788x898 window; RSS / PSS) | 34.0 / 24.0 MB idle; 36.2 / 26.3 MB peak after 250,000 output lines | not measured in this run |
+| Throughput (25 MiB truecolor ANSI, real window) | **0.228 s / 109.8 MiB/s** | **0.233 s / 107.1 MiB/s** |
 | Vulkan / OpenGL driver | not loaded | loaded |
 | `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
 | Custom Lua renderers (`renderers/*.lua`) | supported, instant reset via `Super+Shift+P` | — |
