@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, Row, params};
 
-use crate::config::FilterMode;
+use crate::config::{FilterMode, SearchMode};
 
 /// Одна сохранённая запись запуска команды.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,6 +63,8 @@ pub struct QueryScope<'a> {
     pub query: &'a str,
     /// Режим фильтрации (`GLOBAL`, `HOST`, `SESSION`, `DIRECTORY`).
     pub mode: FilterMode,
+    /// Режим сопоставления (`FULL`, `PREFIX`, `FUZZY`).
+    pub search_mode: SearchMode,
     /// Текущий хост для фильтра `Host`.
     pub hostname: &'a str,
     /// Текущая сессия для фильтра `Session`.
@@ -158,7 +160,7 @@ impl Store {
 
     /// Ищет записи по подстроке и области фильтрации (сначала самые свежие).
     pub fn search(&self, scope: &QueryScope<'_>) -> rusqlite::Result<Vec<HistoryEntry>> {
-        let like = format!("%{}%", scope.query.trim());
+        let like = build_like(scope.query.trim(), scope.search_mode);
         let limit = scope.limit as i64;
         if scope.mode == FilterMode::Global {
             let sql = "SELECT id, timestamp, duration_ms, exit_code, command, cwd, session, hostname, shell, output
@@ -180,6 +182,27 @@ impl Store {
              LIMIT ?3"
         );
         self.query_entries(&sql, params![like, filter_val, limit])
+    }
+
+    /// Удаляет дубликаты от `zsh-import` и нормализует `host:user` -> `user@host`.
+    pub fn dedupe_and_normalize(&self) -> rusqlite::Result<usize> {
+        let removed = self.conn.execute(
+            "DELETE FROM history WHERE session = 'zsh-import'
+             AND EXISTS (
+               SELECT 1 FROM history h2
+               WHERE h2.session != 'zsh-import'
+                 AND h2.command = history.command
+                 AND ABS(h2.timestamp - history.timestamp) <= 2
+             )",
+            [],
+        )?;
+        self.conn.execute(
+            "UPDATE history
+             SET hostname = substr(hostname, instr(hostname, ':') + 1) || '@' || substr(hostname, 1, instr(hostname, ':') - 1)
+             WHERE instr(hostname, ':') > 0 AND instr(hostname, '@') = 0",
+            [],
+        )?;
+        Ok(removed)
     }
 
     /// Возвращает все запуски конкретной команды (`Inspect -> Runs`).
@@ -239,6 +262,21 @@ impl Store {
         let mut stmt = self.conn.prepare(sql)?;
         let rows = stmt.query_map(args, map_entry)?;
         rows.collect()
+    }
+}
+
+fn build_like(query: &str, mode: SearchMode) -> String {
+    match mode {
+        SearchMode::FullText => format!("%{query}%"),
+        SearchMode::Prefix => format!("{query}%"),
+        SearchMode::Fuzzy => {
+            let mut pat = String::from("%");
+            for ch in query.chars() {
+                pat.push(ch);
+                pat.push('%');
+            }
+            pat
+        }
     }
 }
 

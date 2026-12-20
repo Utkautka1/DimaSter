@@ -24,6 +24,7 @@ pub(crate) fn run(config: &Config, args: &[String]) -> io::Result<()> {
         "init" => run_init(rest),
         "record" => run_record(&cfg, rest),
         "import" => run_import(&cfg, rest),
+        "dedupe" => run_dedupe(&cfg),
         "stats" => run_stats(&cfg),
         "search" => run_search(cfg, rest),
         other => Err(io::Error::other(format!(
@@ -136,6 +137,15 @@ fn run_import(cfg: &dimaster_history::HistoryConfig, args: &[String]) -> io::Res
         let n = import_zsh_history(&store, &p, &current_host())?;
         println!("Импортировано из zsh_history ({}): {n}", p.display());
     }
+    Ok(())
+}
+
+fn run_dedupe(cfg: &dimaster_history::HistoryConfig) -> io::Result<()> {
+    let store = open_store(cfg)?;
+    let removed = store
+        .dedupe_and_normalize()
+        .map_err(|e| io::Error::other(e.to_string()))?;
+    println!("Удалено дубликатов: {removed} (host:user -> user@host нормализованы)");
     Ok(())
 }
 

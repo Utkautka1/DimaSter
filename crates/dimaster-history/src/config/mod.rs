@@ -53,6 +53,38 @@ impl FilterMode {
     }
 }
 
+/// Режим сопоставления поискового запроса (`Ctrl+S`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SearchMode {
+    /// Подстрока без учёта регистра.
+    #[default]
+    FullText,
+    /// Совпадение с начала команды.
+    Prefix,
+    /// Нечёткий поиск по порядку символов (subsequence).
+    Fuzzy,
+}
+
+impl SearchMode {
+    /// Переключает режим поиска по кругу.
+    pub fn next(self) -> Self {
+        match self {
+            Self::FullText => Self::Prefix,
+            Self::Prefix => Self::Fuzzy,
+            Self::Fuzzy => Self::FullText,
+        }
+    }
+
+    /// Короткое имя для строки состояния.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::FullText => "FULL",
+            Self::Prefix => "PREFIX",
+            Self::Fuzzy => "FUZZY",
+        }
+    }
+}
+
 /// Порядок отображения команд на экране `Search`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ListOrder {

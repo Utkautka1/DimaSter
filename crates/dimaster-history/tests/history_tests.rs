@@ -4,7 +4,8 @@ use dimaster_config::Theme;
 use dimaster_history::config::lua;
 use dimaster_history::store::{QueryScope, import};
 use dimaster_history::{
-    FilterMode, HistoryConfig, ListOrder, NewEntry, ShellKind, Store, format, init_script,
+    FilterMode, HistoryConfig, ListOrder, NewEntry, SearchMode, ShellKind, Store, format,
+    init_script,
 };
 
 fn sample_entry(ts: i64, cmd: &str, cwd: &str, exit_code: i32, session: &str) -> NewEntry {
@@ -121,6 +122,36 @@ fn lua_can_disable_and_filter_recording() {
     cfg.record_enabled = true;
     cfg.enabled = false;
     assert!(!cfg.allows_record("cargo test"));
+}
+
+#[test]
+fn search_modes_and_dedupe_work() {
+    let store = Store::open_memory().unwrap();
+    store
+        .record(&sample_entry(
+            100,
+            "git push origin main",
+            "/home/u",
+            0,
+            "s1",
+        ))
+        .unwrap();
+    let mut dup = sample_entry(101, "git push origin main", "", 0, "zsh-import");
+    dup.hostname = "utka:u".to_owned();
+    store.record(&dup).unwrap();
+
+    let prefix = QueryScope {
+        query: "git p",
+        mode: FilterMode::Global,
+        search_mode: SearchMode::Prefix,
+        limit: 10,
+        ..QueryScope::default()
+    };
+    assert_eq!(store.search(&prefix).unwrap().len(), 2);
+
+    let removed = store.dedupe_and_normalize().unwrap();
+    assert_eq!(removed, 1);
+    assert_eq!(store.count().unwrap(), 1);
 }
 
 #[test]

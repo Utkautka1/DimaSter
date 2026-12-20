@@ -25,9 +25,19 @@ pub fn import_atuin(store: &Store, atuin_db: &Path) -> rusqlite::Result<usize> {
     Ok(imported)
 }
 
+fn normalize_host(raw: String) -> String {
+    if !raw.contains('@')
+        && let Some((host, user)) = raw.split_once(':')
+    {
+        return format!("{user}@{host}");
+    }
+    raw
+}
+
 fn map_atuin_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<NewEntry> {
     let ts_ns: i64 = r.get(0)?;
     let dur_ns: i64 = r.get(1)?;
+    let raw_host: String = r.get(6)?;
     Ok(NewEntry {
         timestamp: ts_ns / 1_000_000_000,
         duration_ms: dur_ns / 1_000_000,
@@ -35,7 +45,7 @@ fn map_atuin_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<NewEntry> {
         command: r.get(3)?,
         cwd: r.get(4)?,
         session: r.get(5)?,
-        hostname: r.get(6)?,
+        hostname: normalize_host(raw_host),
         shell: r.get(7)?,
         output: None,
     })

@@ -14,7 +14,9 @@ pub mod shell;
 pub mod store;
 pub mod tui;
 
-pub use config::{FilterMode, HistoryConfig, ListOrder, load_config, load_config_from_dir};
+pub use config::{
+    FilterMode, HistoryConfig, ListOrder, SearchMode, load_config, load_config_from_dir,
+};
 pub use shell::{ShellKind, init_script};
 pub use store::{HistoryEntry, HistoryStats, NewEntry, Store, default_db_path};
 pub use tui::{Selection, run_tui};

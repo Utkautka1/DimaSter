@@ -1,6 +1,6 @@
 //! Состояние TUI-экранов `Search`, `Inspect` (`Runs`/`Session`/`Stats`) и `Output`.
 
-use crate::config::{FilterMode, HistoryConfig};
+use crate::config::{FilterMode, HistoryConfig, SearchMode};
 use crate::store::{HistoryEntry, HistoryStats, QueryScope, Store};
 
 /// Активный экран TUI.
@@ -52,10 +52,16 @@ pub struct App<'a> {
     pub screen: Screen,
     /// Активная вкладка `Inspect`.
     pub tab: InspectTab,
-    /// Активная область фильтрации.
+    /// Активная область фильтрации (`Ctrl+R`).
     pub filter: FilterMode,
+    /// Режим сопоставления запроса (`Ctrl+S`).
+    pub search_mode: SearchMode,
     /// Текст поисковой строки.
     pub query: String,
+    /// Позиция курсора внутри `query` (в символах).
+    pub cursor: usize,
+    /// Короткое сообщение в строке статуса (например, `Copied!`).
+    pub notice: Option<String>,
     /// Общее число записей в базе.
     pub total_count: i64,
     /// Найденные записи на экране `Search`.
@@ -86,25 +92,16 @@ impl<'a> App<'a> {
         cwd: String,
         initial_query: String,
     ) -> Self {
+        let (cursor, filter) = (initial_query.chars().count(), cfg.filter_mode);
+        let total_count = store.count().unwrap_or(0);
         let mut app = Self {
-            cfg,
-            store,
-            hostname,
-            session,
-            cwd,
-            screen: Screen::Search,
-            tab: InspectTab::Runs,
-            filter: cfg.filter_mode,
-            query: initial_query,
-            total_count: store.count().unwrap_or(0),
-            entries: Vec::new(),
-            selected: 0,
-            inspect_entries: Vec::new(),
-            inspect_selected: 0,
-            stats: HistoryStats::default(),
-            output_lines: Vec::new(),
-            output_scroll: 0,
-            outcome: None,
+            cfg, store, hostname, session, cwd,
+            screen: Screen::Search, tab: InspectTab::Runs, filter,
+            search_mode: SearchMode::FullText, query: initial_query, cursor,
+            notice: None, total_count, entries: Vec::new(), selected: 0,
+            inspect_entries: Vec::new(), inspect_selected: 0,
+            stats: HistoryStats::default(), output_lines: Vec::new(),
+            output_scroll: 0, outcome: None,
         };
         app.refresh_search();
         app
@@ -115,6 +112,7 @@ impl<'a> App<'a> {
         let scope = QueryScope {
             query: &self.query,
             mode: self.filter,
+            search_mode: self.search_mode,
             hostname: &self.hostname,
             session: &self.session,
             cwd: &self.cwd,
@@ -128,28 +126,31 @@ impl<'a> App<'a> {
     /// Перечитывает данные активной вкладки `Inspect`.
     pub fn refresh_inspect(&mut self) {
         match self.tab {
-            InspectTab::Runs => {
-                let cmd = self
-                    .current_entry()
-                    .map(|e| e.command.clone())
-                    .unwrap_or_default();
-                self.inspect_entries = self.store.runs_for(&cmd, 200).unwrap_or_default();
-            }
-            InspectTab::Session => {
-                let sess = self
-                    .current_entry()
-                    .map(|e| e.session.clone())
-                    .unwrap_or_else(|| self.session.clone());
-                self.inspect_entries = self.store.session_entries(&sess, 200).unwrap_or_default();
-            }
+            InspectTab::Runs => self.load_runs(),
+            InspectTab::Session => self.load_session(),
             InspectTab::Stats => {
                 self.stats = self.store.stats(20).unwrap_or_default();
                 self.inspect_entries.clear();
             }
         }
-        self.inspect_selected = self
-            .inspect_selected
-            .min(self.inspect_entries.len().saturating_sub(1));
+        let max = self.inspect_entries.len().saturating_sub(1);
+        self.inspect_selected = self.inspect_selected.min(max);
+    }
+
+    fn load_runs(&mut self) {
+        let cmd = self
+            .current_entry()
+            .map(|e| e.command.clone())
+            .unwrap_or_default();
+        self.inspect_entries = self.store.runs_for(&cmd, 200).unwrap_or_default();
+    }
+
+    fn load_session(&mut self) {
+        let sess = self
+            .current_entry()
+            .map(|e| e.session.clone())
+            .unwrap_or_else(|| self.session.clone());
+        self.inspect_entries = self.store.session_entries(&sess, 200).unwrap_or_default();
     }
 
     /// Возвращает выделенную запись на экране `Search`.
@@ -171,9 +172,8 @@ impl<'a> App<'a> {
         self.output_lines = match text {
             Some(raw) => raw.lines().map(str::to_owned).collect(),
             None => vec![
-                "Вывод для этого запуска не сохранён.".to_owned(),
-                "Подсказка: сохраняйте вывод через `dimaster history record --output ...`."
-                    .to_owned(),
+                "Output unavailable — nothing was captured for this run.".to_owned(),
+                "Tip: pass --output when calling `dimaster history record`.".to_owned(),
             ],
         };
         self.output_scroll = 0;
@@ -190,10 +190,90 @@ impl<'a> App<'a> {
         if let Some(id) = id
             && self.store.delete(id).unwrap_or(false)
         {
+            self.notice = Some("Deleted entry".to_owned());
             self.refresh_search();
             if self.screen == Screen::Inspect {
                 self.refresh_inspect();
             }
         }
     }
+
+    /// Вставляет символ в позицию курсора.
+    pub fn insert_char(&mut self, ch: char) {
+        let byte_pos = char_to_byte(&self.query, self.cursor);
+        self.query.insert(byte_pos, ch);
+        self.cursor += 1;
+        self.selected = 0;
+        self.refresh_search();
+    }
+
+    /// Удаляет символ слева от курсора.
+    pub fn backspace(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        let end = char_to_byte(&self.query, self.cursor);
+        let start = char_to_byte(&self.query, self.cursor - 1);
+        self.query.drain(start..end);
+        self.cursor -= 1;
+        self.selected = 0;
+        self.refresh_search();
+    }
+
+    /// Удаляет символ под курсором.
+    pub fn delete_forward(&mut self) {
+        let len = self.query.chars().count();
+        if self.cursor >= len {
+            return;
+        }
+        let start = char_to_byte(&self.query, self.cursor);
+        let end = char_to_byte(&self.query, self.cursor + 1);
+        self.query.drain(start..end);
+        self.selected = 0;
+        self.refresh_search();
+    }
+
+    /// Удаляет слово слева от курсора (`Ctrl+W` / `Alt+Backspace`).
+    pub fn delete_prev_word(&mut self) {
+        if self.cursor == 0 {
+            return;
+        }
+        let chars: Vec<char> = self.query.chars().collect();
+        let mut start = self.cursor;
+        while start > 0 && chars[start - 1].is_whitespace() {
+            start -= 1;
+        }
+        while start > 0 && !chars[start - 1].is_whitespace() {
+            start -= 1;
+        }
+        let s = char_to_byte(&self.query, start);
+        let e = char_to_byte(&self.query, self.cursor);
+        self.query.drain(s..e);
+        self.cursor = start;
+        self.selected = 0;
+        self.refresh_search();
+    }
+
+    /// Очищает строку запроса до курсора (`Ctrl+U`).
+    pub fn kill_to_start(&mut self) {
+        let e = char_to_byte(&self.query, self.cursor);
+        self.query.drain(..e);
+        self.cursor = 0;
+        self.selected = 0;
+        self.refresh_search();
+    }
+
+    /// Очищает строку запроса после курсора (`Ctrl+K`).
+    pub fn kill_to_end(&mut self) {
+        let s = char_to_byte(&self.query, self.cursor);
+        self.query.truncate(s);
+        self.selected = 0;
+        self.refresh_search();
+    }
+}
+
+fn char_to_byte(text: &str, char_idx: usize) -> usize {
+    text.char_indices()
+        .nth(char_idx)
+        .map_or(text.len(), |(i, _)| i)
 }

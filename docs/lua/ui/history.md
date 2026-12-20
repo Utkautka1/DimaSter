@@ -40,3 +40,27 @@ return function(theme)
     }
 end
 ```
+
+## Клавиши (Atuin-совместимые)
+
+| Клавиша | Действие |
+|---|---|
+| `↑` / `↓`, `Ctrl+P` / `Ctrl+N`, `PgUp` / `PgDn` | Навигация по списку |
+| `Alt+1` .. `Alt+9` | Мгновенно выбрать и выполнить строку 1–9 |
+| `←` / `→`, `Home` / `End`, `Ctrl+A` / `Ctrl+E`, `Ctrl+B` / `Ctrl+F` | Перемещение курсора в строке поиска |
+| `Ctrl+W` / `Alt+Backspace`, `Ctrl+U`, `Ctrl+K`, `Delete` | Удаление слова / до начала / до конца / вперёд |
+| `Ctrl+R` | Переключить фильтр: `GLOBAL` → `HOST` → `SESSION` → `DIRECTORY` |
+| `Ctrl+S` | Переключить режим поиска: `FULL` → `PREFIX` → `FUZZY` |
+| `Ctrl+O` | Открыть / закрыть `Inspect` (`[r] Runs`, `[s] Session`, `[t] Stats`) |
+| `Ctrl+Y` | Копировать выбранную команду в буфер (OSC 52) |
+| `Ctrl+D` | Удалить выбранную запись из базы |
+| `Tab` / `Enter` | Вставить в строку ввода / выполнить сразу (в `Inspect` — открыть `Output`) |
+| `Esc`, `Ctrl+C`, `Ctrl+G` | Назад / выход |
+
+## Очистка дубликатов
+
+```sh
+dimaster history dedupe
+```
+
+Удаляет дубликаты от `zsh-import` и нормализует `host:user` → `user@host`.

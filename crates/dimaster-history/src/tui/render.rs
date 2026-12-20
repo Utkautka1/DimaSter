@@ -1,8 +1,8 @@
-//! Отрисовка экранов `Search`, `Inspect` и `Output` в alternate screen.
+//! Отрисовка экранов `Search`, `Inspect` и `Output` с рамками и нумерацией `1–9`.
 
 use std::io::{self, Write};
 
-use crossterm::cursor::MoveTo;
+use crossterm::cursor::{Hide, MoveTo, Show};
 use crossterm::queue;
 use crossterm::style::{Color, ResetColor, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{Clear, ClearType};
@@ -15,7 +15,7 @@ use super::state::{App, InspectTab, Screen};
 
 /// Рисует текущий экран `App` в `out` на заданный размер терминала.
 pub fn draw(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
-    queue!(out, Clear(ClearType::All), MoveTo(0, 0))?;
+    queue!(out, Clear(ClearType::All), MoveTo(0, 0), Hide)?;
     match app.screen {
         Screen::Search => draw_search(out, app, cols, rows)?,
         Screen::Inspect => draw_inspect(out, app, cols, rows)?,
@@ -28,27 +28,28 @@ fn draw_search(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io:
     let accent = parse_color(&app.cfg.accent_fg);
     let muted = parse_color(&app.cfg.muted_fg);
     let title = format!("{}  |  history count: {}", app.cfg.title, app.total_count);
-    let hints = "<esc>: exit, <tab>: edit, <enter>: run, <ctrl-o>: inspect, <ctrl-r>: filter";
-    write_colored(out, &title, accent)?;
+    let hints = "<esc>: exit  <tab>: edit  <enter>: run  <alt+1..9>: quick  <ctrl-o>: inspect  <ctrl-r>: filter  <ctrl-s>: mode  <ctrl-y>: copy";
+    write_colored(out, &clip(&title, cols), accent)?;
     queue!(out, MoveTo(0, 1))?;
-    write_colored(out, hints, muted)?;
+    write_colored(out, &clip(hints, cols), muted)?;
+    draw_search_list(out, app, cols, rows)?;
+    draw_search_prompt(out, app, cols, rows)
+}
 
-    let body_rows = usize::from(rows.saturating_sub(4));
-    let start = app.selected.saturating_sub(body_rows.saturating_sub(1));
+fn draw_search_list(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
+    let body = usize::from(rows.saturating_sub(4));
+    let start = app.selected.saturating_sub(body.saturating_sub(1));
     let now = format::now_secs();
-    let bottom_row = rows.saturating_sub(2);
-    for (idx, entry) in app.entries.iter().skip(start).take(body_rows).enumerate() {
+    let bottom = rows.saturating_sub(2);
+    for (idx, entry) in app.entries.iter().skip(start).take(body).enumerate() {
+        let abs = start + idx;
         let row = match app.cfg.list_order {
-            ListOrder::BottomUp => bottom_row.saturating_sub(u16::try_from(idx).unwrap_or(0)),
+            ListOrder::BottomUp => bottom.saturating_sub(u16::try_from(idx).unwrap_or(0)),
             ListOrder::TopDown => u16::try_from(idx + 2).unwrap_or(2),
         };
-        let is_sel = start + idx == app.selected;
-        draw_search_row(out, app, entry, row, is_sel, cols, now)?;
+        draw_search_row(out, app, entry, row, abs, cols, now)?;
     }
-    let footer_row = rows.saturating_sub(1);
-    queue!(out, MoveTo(0, footer_row))?;
-    let bar = format!("[ {:^9} ] | {}", app.filter.label(), app.query);
-    write_colored(out, &clip(&bar, cols), accent)
+    Ok(())
 }
 
 fn draw_search_row(
@@ -56,32 +57,79 @@ fn draw_search_row(
     app: &App<'_>,
     entry: &HistoryEntry,
     row: u16,
-    selected: bool,
+    abs_idx: usize,
     cols: u16,
     now: i64,
 ) -> io::Result<()> {
+    let selected = abs_idx == app.selected;
     queue!(out, MoveTo(0, row))?;
     if selected {
         queue!(out, SetBackgroundColor(parse_color(&app.cfg.select_bg)))?;
     }
-    let marker = if selected { "> " } else { "  " };
-    let dur_col = if entry.exit_code == 0 {
-        parse_color(&app.cfg.ok_fg)
+    let gutter = format_gutter(selected, abs_idx);
+    write_colored(out, &gutter, parse_color(&app.cfg.muted_fg))?;
+    draw_row_meta(out, app, entry, now)?;
+    write!(out, "{}", clip(&entry.command, cols.saturating_sub(20)))?;
+    queue!(out, ResetColor)
+}
+
+fn format_gutter(selected: bool, abs_idx: usize) -> String {
+    if selected {
+        "> ".to_owned()
+    } else if abs_idx < 9 {
+        format!("{} ", abs_idx + 1)
     } else {
-        parse_color(&app.cfg.err_fg)
-    };
-    write!(out, "{marker}")?;
+        "  ".to_owned()
+    }
+}
+
+fn draw_row_meta(
+    out: &mut impl Write,
+    app: &App<'_>,
+    entry: &HistoryEntry,
+    now: i64,
+) -> io::Result<()> {
     if app.cfg.show_duration {
+        let hex = if entry.exit_code == 0 {
+            &app.cfg.ok_fg
+        } else {
+            &app.cfg.err_fg
+        };
         let dur = format!("{:>6} ", format::duration(entry.duration_ms));
-        write_colored(out, &dur, dur_col)?;
+        write_colored(out, &dur, parse_color(hex))?;
     }
     if app.cfg.show_time {
         let age = format!("{:>8} ", format::relative_age(entry.timestamp, now));
         write_colored(out, &age, parse_color(&app.cfg.time_fg))?;
     }
-    let avail = cols.saturating_sub(20);
-    write!(out, "{}", clip(&entry.command, avail))?;
-    queue!(out, ResetColor)
+    Ok(())
+}
+
+fn draw_search_prompt(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
+    let row = rows.saturating_sub(1);
+    let prefix = format!(
+        "[ {:^9} | {:^6} ] ",
+        app.filter.label(),
+        app.search_mode.label()
+    );
+    let right = app.notice.as_deref().unwrap_or("");
+    queue!(out, MoveTo(0, row))?;
+    write_colored(out, &prefix, parse_color(&app.cfg.accent_fg))?;
+    let max_q = usize::from(cols).saturating_sub(prefix.chars().count() + right.len() + 2);
+    write!(
+        out,
+        "{}",
+        clip(&app.query, u16::try_from(max_q).unwrap_or(0))
+    )?;
+    if !right.is_empty() {
+        let rx = cols.saturating_sub(u16::try_from(right.chars().count()).unwrap_or(0));
+        queue!(out, MoveTo(rx, row))?;
+        write_colored(out, right, parse_color(&app.cfg.ok_fg))?;
+    }
+    let cx = u16::try_from(prefix.chars().count() + app.cursor)
+        .unwrap_or(cols)
+        .min(cols.saturating_sub(1));
+    queue!(out, MoveTo(cx, row), Show)
 }
 
 fn draw_inspect(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
@@ -93,19 +141,35 @@ fn draw_inspect(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io
         queue!(out, MoveTo(0, 1))?;
         write_colored(out, &clip(&format!("cmd: {}", sel.command), cols), muted)?;
     }
+    let table_bottom = rows.saturating_sub(6);
+    draw_box(
+        out,
+        0,
+        2,
+        cols,
+        table_bottom.saturating_sub(2),
+        tab_title(app.tab),
+        muted,
+    )?;
     if app.tab == InspectTab::Stats {
         draw_stats(out, app, cols, rows)?;
     } else {
-        draw_inspect_table(out, app, cols, rows)?;
+        draw_inspect_table(out, app, cols, table_bottom)?;
     }
     draw_selected_box(out, app, cols, rows)
 }
 
-fn draw_inspect_table(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
+fn draw_inspect_table(
+    out: &mut impl Write,
+    app: &App<'_>,
+    cols: u16,
+    bottom: u16,
+) -> io::Result<()> {
+    let inner_w = cols.saturating_sub(4);
     let header = "  Time                 Exit  Duration  User@Host       Directory";
-    queue!(out, MoveTo(0, 3))?;
-    write_colored(out, &clip(header, cols), parse_color(&app.cfg.time_fg))?;
-    let body = usize::from(rows.saturating_sub(10));
+    queue!(out, MoveTo(2, 3))?;
+    write_colored(out, &clip(header, inner_w), parse_color(&app.cfg.time_fg))?;
+    let body = usize::from(bottom.saturating_sub(5));
     let start = app.inspect_selected.saturating_sub(body.saturating_sub(1));
     let sel_bg = parse_color(&app.cfg.select_bg);
     for (i, e) in app
@@ -116,7 +180,14 @@ fn draw_inspect_table(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16)
         .enumerate()
     {
         let row = u16::try_from(i + 4).unwrap_or(4);
-        draw_inspect_row(out, e, row, start + i == app.inspect_selected, sel_bg, cols)?;
+        draw_inspect_row(
+            out,
+            e,
+            row,
+            start + i == app.inspect_selected,
+            sel_bg,
+            inner_w,
+        )?;
     }
     Ok(())
 }
@@ -127,9 +198,9 @@ fn draw_inspect_row(
     row: u16,
     is_sel: bool,
     sel_bg: Color,
-    cols: u16,
+    width: u16,
 ) -> io::Result<()> {
-    queue!(out, MoveTo(0, row))?;
+    queue!(out, MoveTo(2, row))?;
     if is_sel {
         queue!(out, SetBackgroundColor(sel_bg))?;
     }
@@ -142,56 +213,59 @@ fn draw_inspect_row(
         clip(&e.hostname, 15),
         e.cwd,
     );
-    write!(out, "{}", clip(&line, cols))?;
+    write!(out, "{}", clip(&line, width))?;
     queue!(out, ResetColor)
 }
 
 fn draw_stats(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
     let s = &app.stats;
-    let rate = if s.total > 0 {
-        (s.succeeded * 100) / s.total
-    } else {
-        0
-    };
-    let summary = format!(
-        "Total: {}  |  Unique: {}  |  Success: {}%",
-        s.total, s.unique_commands, rate
-    );
-    queue!(out, MoveTo(0, 3))?;
-    write_colored(out, &summary, parse_color(&app.cfg.ok_fg))?;
-    let max = usize::from(rows.saturating_sub(10));
+    let rate = s.succeeded.saturating_mul(100).checked_div(s.total).unwrap_or(0);
+    let summary = format!("Total: {}  |  Unique: {}  |  Success: {}%", s.total, s.unique_commands, rate);
+    let w = cols.saturating_sub(4);
+    queue!(out, MoveTo(2, 3))?;
+    write_colored(out, &clip(&summary, w), parse_color(&app.cfg.ok_fg))?;
+    let max = usize::from(rows.saturating_sub(11));
     for (i, (cmd, count)) in s.top_commands.iter().take(max).enumerate() {
-        let row = u16::try_from(i + 5).unwrap_or(5);
-        queue!(out, MoveTo(0, row))?;
-        let line = format!("  {count:>5}  {cmd}");
-        write!(out, "{}", clip(&line, cols))?;
+        queue!(out, MoveTo(2, u16::try_from(i + 5).unwrap_or(5)))?;
+        write!(out, "{}", clip(&format!("  {count:>5}  {cmd}"), w))?;
     }
     Ok(())
 }
 
 fn draw_selected_box(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
-    let base = rows.saturating_sub(5);
+    let top = rows.saturating_sub(6);
+    let w = cols.saturating_sub(4);
+    let time_fg = parse_color(&app.cfg.time_fg);
+    draw_box(out, 0, top, cols, 5, "Selected run", time_fg)?;
     if let Some(e) = app.current_inspect() {
-        let meta = format!(
-            "When {}  Exit {}  Took {}  Host {}  Shell {}",
-            format::timestamp(e.timestamp),
-            e.exit_code,
-            format::duration(e.duration_ms),
-            e.hostname,
-            e.shell,
-        );
-        queue!(out, MoveTo(0, base))?;
-        write_colored(out, &clip(&meta, cols), parse_color(&app.cfg.time_fg))?;
-        queue!(out, MoveTo(0, base + 1))?;
-        write!(out, "{}", clip(&format!("Cwd  {}", e.cwd), cols))?;
+        draw_selected_meta(out, e, top, w, time_fg)?;
     }
-    let hint = "<enter>: output, <tab>: edit, <esc>: search, <r/s/t>: views, <ctrl-d>: delete";
+    let hint = "<enter>: output  <tab>: edit  <esc>: search  <r/s/t>: views  <ctrl-y>: copy  <ctrl-d>: delete";
     queue!(out, MoveTo(0, rows.saturating_sub(1)))?;
     write_colored(out, &clip(hint, cols), parse_color(&app.cfg.muted_fg))
 }
 
+fn draw_selected_meta(
+    out: &mut impl Write,
+    e: &HistoryEntry,
+    top: u16,
+    w: u16,
+    fg: Color,
+) -> io::Result<()> {
+    let l1 = format!(
+        "When {}  Exit {}  Took {}  Host {}  Shell {}",
+        format::timestamp(e.timestamp), e.exit_code, format::duration(e.duration_ms), e.hostname, e.shell
+    );
+    queue!(out, MoveTo(2, top + 1))?;
+    write_colored(out, &clip(&l1, w), fg)?;
+    queue!(out, MoveTo(2, top + 2))?;
+    write!(out, "{}", clip(&format!("Cwd  {}", e.cwd), w))
+}
+
 fn draw_output(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io::Result<()> {
-    let body = usize::from(rows.saturating_sub(3));
+    let h = rows.saturating_sub(1);
+    draw_box(out, 0, 0, cols, h, "Output", parse_color(&app.cfg.muted_fg))?;
+    let body = usize::from(h.saturating_sub(2));
     let total = app.output_lines.len();
     for (i, line) in app
         .output_lines
@@ -200,17 +274,54 @@ fn draw_output(out: &mut impl Write, app: &App<'_>, cols: u16, rows: u16) -> io:
         .take(body)
         .enumerate()
     {
-        queue!(out, MoveTo(0, u16::try_from(i).unwrap_or(0)))?;
-        write!(out, "{}", clip(line, cols))?;
+        queue!(out, MoveTo(2, u16::try_from(i + 1).unwrap_or(1)))?;
+        write!(out, "{}", clip(line, cols.saturating_sub(4)))?;
     }
+    let end = (app.output_scroll + body).min(total);
     let footer = format!(
-        "<esc>: back, <up/down>: scroll, <pgup/pgdn>: page, <tab>: edit   {}-{}/{}",
+        "<esc>: back  <up/down>: scroll  <pgup/pgdn>: page  <home/end>: jump  <tab>: edit   {}-{}/{}",
         app.output_scroll + 1,
-        (app.output_scroll + body).min(total),
+        end,
         total
     );
     queue!(out, MoveTo(0, rows.saturating_sub(1)))?;
     write_colored(out, &clip(&footer, cols), parse_color(&app.cfg.muted_fg))
+}
+
+fn draw_box(
+    out: &mut impl Write,
+    x: u16,
+    y: u16,
+    w: u16,
+    h: u16,
+    title: &str,
+    fg: Color,
+) -> io::Result<()> {
+    if w < 4 || h < 2 {
+        return Ok(());
+    }
+    let inner = usize::from(w.saturating_sub(2));
+    let label = format!("─ {title} ");
+    let fill = inner.saturating_sub(label.chars().count());
+    queue!(out, MoveTo(x, y), SetForegroundColor(fg))?;
+    write!(out, "╭{label}{}╮", "─".repeat(fill))?;
+    for row in (y + 1)..(y + h - 1) {
+        queue!(out, MoveTo(x, row))?;
+        write!(out, "│")?;
+        queue!(out, MoveTo(x + w - 1, row))?;
+        write!(out, "│")?;
+    }
+    queue!(out, MoveTo(x, y + h - 1))?;
+    write!(out, "╰{}╯", "─".repeat(inner))?;
+    queue!(out, ResetColor)
+}
+
+fn tab_title(tab: InspectTab) -> &'static str {
+    match tab {
+        InspectTab::Runs => "Runs",
+        InspectTab::Session => "Session",
+        InspectTab::Stats => "Stats",
+    }
 }
 
 fn format_tabs(tab: InspectTab) -> String {
@@ -225,7 +336,7 @@ fn format_tabs(tab: InspectTab) -> String {
         "{} | {} | {}",
         mark(tab == InspectTab::Runs, "r Runs"),
         mark(tab == InspectTab::Session, "s Session"),
-        mark(tab == InspectTab::Stats, "t Stats"),
+        mark(tab == InspectTab::Stats, "t Stats")
     )
 }
 
