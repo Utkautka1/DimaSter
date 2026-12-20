@@ -7,10 +7,14 @@
 # Options:
 #   ./install-macos.sh --uninstall  remove DimaSter.app and CLI symlink (keeps ~/.config/dimaster)
 #   DIMASTER_VERSION=2.2.0 sh install-macos.sh  install a specific release version
+#   DIMASTER_NO_EXTRAS=1 sh install-macos.sh    skip JetBrainsMono Nerd Font and native prompt
 set -eu
 
 REPO="Utkautka1/DimaSter"
 APP_NAME="DimaSter.app"
+FONT_NAME="JetBrainsMono Nerd Font"
+FONT_BASE="https://github.com/ryanoasis/nerd-fonts/releases/latest/download"
+MAC_FONT_DIR="$HOME/Library/Fonts"
 
 pick_app_dir() {
     if [ -w "/Applications" ]; then
@@ -66,6 +70,93 @@ install_terminfo() {
     fi
 }
 
+check_sum() {
+    [ -n "$2" ] && [ "$(shasum -a 256 "$1" | awk '{ print $1 }')" = "$2" ]
+}
+
+fetch_font() {
+    curl -fsSL "$FONT_BASE/JetBrainsMono.tar.xz" -o "$1/font.tar.xz" || return 1
+    curl -fsSL "$FONT_BASE/SHA-256.txt" -o "$1/sums" || return 1
+    sum="$(awk '$2 == "JetBrainsMono.tar.xz" { print $1 }' "$1/sums")"
+    check_sum "$1/font.tar.xz" "$sum" || return 1
+    mkdir -p -- "$MAC_FONT_DIR" "$1/fonts" || return 1
+    tar -xJf "$1/font.tar.xz" -C "$1/fonts" || return 1
+    find "$1/fonts" -type f \( -name '*.ttf' -o -name '*.otf' \) \
+        -exec cp -f -- {} "$MAC_FONT_DIR/" \; || return 1
+}
+
+install_font() {
+    if ls "$MAC_FONT_DIR"/JetBrainsMonoNerdFont* "/Library/Fonts"/JetBrainsMonoNerdFont* >/dev/null 2>&1; then
+        return 0
+    fi
+    echo "Downloading $FONT_NAME..."
+    font_tmp="$(mktemp -d)"
+    fetch_font "$font_tmp" || echo "Font not installed: download or checksum failed." >&2
+    rm -rf -- "$font_tmp"
+}
+
+prompt_target() {
+    case "$(basename "${SHELL:-}")" in
+        zsh)
+            PROMPT_RC="$HOME/.zshrc"
+            PROMPT_LINE='eval "$(dimaster prompt init zsh)"'
+            ;;
+        bash)
+            PROMPT_RC="$HOME/.bashrc"
+            PROMPT_LINE='eval "$(dimaster prompt init bash)"'
+            ;;
+        fish)
+            PROMPT_RC="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
+            PROMPT_LINE='dimaster prompt init fish | source'
+            ;;
+        *)
+            PROMPT_RC=""
+            PROMPT_LINE=""
+            ;;
+    esac
+}
+
+enable_native_prompt() {
+    prompt_target
+    [ -n "$PROMPT_RC" ] || return 0
+    if [ -f "$PROMPT_RC" ] && grep -q "dimaster prompt init" "$PROMPT_RC"; then
+        return 0
+    fi
+    if ! (: </dev/tty) 2>/dev/null; then
+        echo "Native prompt ready. Add to $PROMPT_RC:"
+        echo "  $PROMPT_LINE"
+        return 0
+    fi
+    printf "Enable native DimaSter prompt (replaces starship) in %s? [Y/n]: " "$PROMPT_RC" >/dev/tty
+    IFS= read -r answer </dev/tty || return 0
+    case "$answer" in
+        [nN]*) echo "Skipped. You can add later to $PROMPT_RC: $PROMPT_LINE" ;;
+        *)
+            mkdir -p -- "$(dirname "$PROMPT_RC")"
+            printf "\n# DimaSter native prompt\n%s\n" "$PROMPT_LINE" >>"$PROMPT_RC"
+            echo "Added native prompt to $PROMPT_RC."
+            ;;
+    esac
+}
+
+install_extras() {
+    [ -z "${DIMASTER_NO_EXTRAS:-}" ] || return 0
+    install_font
+    enable_native_prompt
+}
+
+# Создаёт настройки по умолчанию сразу, не дожидаясь первого окна; существующий конфиг не трогается.
+create_config() {
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/dimaster/init.lua"
+    [ ! -e "$config" ] || return 0
+    answers=/dev/null
+    if (: </dev/tty) 2>/dev/null; then
+        answers=/dev/tty
+    fi
+    "$1/Contents/MacOS/dimaster" --setup <"$answers" ||
+        echo "Settings will be created on first launch." >&2
+}
+
 install_app() {
     if [ "$(uname -s)" != "Darwin" ]; then
         echo "This installer is for macOS only." >&2
@@ -96,6 +187,8 @@ install_app() {
 
     echo "Installed $app_dir/$APP_NAME"
     echo "CLI symlink: $bin_dir/dimaster"
+    install_extras
+    create_config "$app_dir/$APP_NAME"
     case ":$PATH:" in
         *":$bin_dir:"*) ;;
         *) echo "Add $bin_dir to your PATH to run 'dimaster' from any shell." ;;
