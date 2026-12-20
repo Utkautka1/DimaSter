@@ -10,6 +10,7 @@ pub(crate) mod fetch_view;
 pub(crate) mod icat;
 pub(crate) mod jump;
 pub(crate) mod pretty;
+pub(crate) mod prompt_command;
 pub(crate) mod system_tools;
 pub(crate) mod top_command;
 pub(crate) mod trash;

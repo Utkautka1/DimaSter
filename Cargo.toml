@@ -20,6 +20,7 @@ dimaster-image = { path = "crates/dimaster-image" }
 dimaster-data = { path = "crates/dimaster-data" }
 dimaster-docker = { path = "crates/dimaster-docker" }
 dimaster-view = { path = "crates/dimaster-view" }
+dimaster-prompt = { path = "crates/dimaster-prompt" }
 dimaster-access = { path = "crates/dimaster-access" }
 rustybuzz = "0.20"
 regex = "1"

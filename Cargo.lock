@@ -1116,6 +1116,7 @@ dependencies = [
  "dimaster-i18n",
  "dimaster-image",
  "dimaster-limits",
+ "dimaster-prompt",
  "dimaster-pty",
  "dimaster-render",
  "dimaster-top",
@@ -1234,6 +1235,15 @@ dependencies = [
 [[package]]
 name = "dimaster-limits"
 version = "2.0.1"
+
+[[package]]
+name = "dimaster-prompt"
+version = "2.0.1"
+dependencies = [
+ "dimaster-config",
+ "mlua",
+ "toml",
+]
 
 [[package]]
 name = "dimaster-pty"

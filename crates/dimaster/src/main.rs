@@ -17,7 +17,7 @@ use std::process::ExitCode;
 
 use dimaster_config::Config;
 
-const USAGE: &str = "использование: dimaster [--class|--app-id имя] [--title|-T текст] [--working-directory|-D путь] [--font имя] [--font-size pt] [--fullscreen|-F] [--hold] [--version|-V] [-e|-- команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [ctl команда] [ssh-terminfo хост]";
+const USAGE: &str = "использование: dimaster [--class|--app-id имя] [--title|-T текст] [--working-directory|-D путь] [--font имя] [--font-size pt] [--fullscreen|-F] [--hold] [--version|-V] [-e|-- команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [prompt [init zsh|bash|fish]] [ctl команда] [ssh-terminfo хост]";
 
 fn main() -> ExitCode {
     // wgpu слишком подробен на info, поэтому по умолчанию только предупреждения
@@ -70,6 +70,7 @@ fn is_tool(word: &str) -> bool {
         "processes",
         "top",
         "mon",
+        "prompt",
         "list",
         "show",
         "changes",
@@ -97,6 +98,7 @@ fn tool(word: &str, rest: &[String], config: &dimaster_config::Config) -> std::i
         "usage" => commands::system_tools::usage::run(&config.tools, rest),
         "processes" => commands::system_tools::processes::run(&config.tools, rest),
         "top" | "mon" if rest.is_empty() => commands::top_command::run(config),
+        "prompt" => commands::prompt_command::run(config, rest),
         _ => Err(std::io::Error::other(tr(USAGE))),
     }
 }
