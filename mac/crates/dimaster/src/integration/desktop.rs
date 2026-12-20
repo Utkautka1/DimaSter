@@ -272,8 +272,8 @@ mod tests {
     #[test]
     fn files_open_their_folder_and_domains_the_browser() {
         let etc = Some(PathBuf::from("/etc"));
-        assert_eq!(target("/etc/hostname:3", None), etc);
-        assert_eq!(target("hostname", Some("/etc")), etc);
+        assert_eq!(target("/etc/hosts:3", None), etc);
+        assert_eq!(target("hosts", Some("/etc")), etc);
         assert_eq!(target("/etc", None), etc);
         let web = target("example.com", Some("/etc"));
         assert_eq!(web, Some(PathBuf::from("https://example.com")));
