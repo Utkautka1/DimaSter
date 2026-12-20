@@ -68,10 +68,7 @@ impl Parser {
         if self.state != State::Ground || self.utf8.is_pending() {
             return 0;
         }
-        let run = bytes
-            .iter()
-            .position(|b| !(0x20..=0x7E).contains(b))
-            .unwrap_or(bytes.len());
+        let run = printable_ascii_len(bytes);
         if run > 0 {
             p.print_ascii(&bytes[..run]);
             return run;
@@ -241,6 +238,37 @@ impl Parser {
 }
 
 // символ, целиком лежащий в начале порции; разорванные разбирает автомат
+// ищет длину префикса 0x20..=0x7E по 8 байт на чистом безопасном Rust (SWAR)
+fn printable_ascii_len(bytes: &[u8]) -> usize {
+    const HIGH: u64 = 0x8080_8080_8080_8080;
+    const LOW_MASK: u64 = 0x7F7F_7F7F_7F7F_7F7F;
+    let mut offset = 0;
+    while offset + 8 <= bytes.len() {
+        let word = u64::from_le_bytes([
+            bytes[offset],
+            bytes[offset + 1],
+            bytes[offset + 2],
+            bytes[offset + 3],
+            bytes[offset + 4],
+            bytes[offset + 5],
+            bytes[offset + 6],
+            bytes[offset + 7],
+        ]);
+        let masked = word & LOW_MASK;
+        // high: >= 0x80, low: < 0x20, del: == 0x7F (без переносов между байтами)
+        let bad = (word | !masked.wrapping_add(0x6060_6060_6060_6060) | masked.wrapping_add(0x0101_0101_0101_0101)) & HIGH;
+        if bad != 0 {
+            return offset + (bad.trailing_zeros() / 8) as usize;
+        }
+        offset += 8;
+    }
+    offset
+        + bytes[offset..]
+            .iter()
+            .position(|b| !(0x20..=0x7E).contains(b))
+            .unwrap_or(bytes.len() - offset)
+}
+
 fn whole_char(bytes: &[u8]) -> Option<(char, usize)> {
     let length = match bytes.first()? {
         0xC2..=0xDF => 2,
@@ -250,4 +278,24 @@ fn whole_char(bytes: &[u8]) -> Option<(char, usize)> {
     };
     let text = std::str::from_utf8(bytes.get(..length)?).ok()?;
     Some((text.chars().next()?, length))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::printable_ascii_len;
+
+    #[test]
+    fn swar_matches_scalar_for_all_bytes_and_lanes() {
+        for lane in 0..10 {
+            for b in 0u8..=255 {
+                let mut data = vec![b'A'; 12];
+                data[lane] = b;
+                let expected = data
+                    .iter()
+                    .position(|x| !(0x20..=0x7E).contains(x))
+                    .unwrap_or(data.len());
+                assert_eq!(printable_ascii_len(&data), expected, "lane={lane} byte={b}");
+            }
+        }
+    }
 }
