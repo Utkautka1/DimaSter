@@ -586,6 +586,17 @@ fn translate_ns_event(ev: &objc2_app_kit::NSEvent, scale: f64) -> Option<WindowE
             MacosKeyConfig::default(),
             matches!(ev.keyCode(), 0x3D),
         ))),
+        NSEventType::ApplicationDefined => Some(close_requested_event()),
+        _ => translate_ns_pointer_event(ev, kind, scale),
+    }
+}
+
+fn translate_ns_pointer_event(
+    ev: &objc2_app_kit::NSEvent,
+    kind: NSEventType,
+    scale: f64,
+) -> Option<WindowEvent> {
+    match kind {
         NSEventType::LeftMouseDown | NSEventType::RightMouseDown | NSEventType::OtherMouseDown => {
             Some(mouse_input_event(true, ev.buttonNumber()))
         }
@@ -606,7 +617,6 @@ fn translate_ns_event(ev: &objc2_app_kit::NSEvent, scale: f64) -> Option<WindowE
                 scale,
             ),
         }),
-        NSEventType::ApplicationDefined => Some(close_requested_event()),
         _ => None,
     }
 }

@@ -9,6 +9,7 @@ use dimaster_i18n::tr;
 use super::{bar, human};
 
 // пробелы в путях `/proc/mounts` записаны как `\040`
+#[cfg(any(target_os = "linux", test))]
 fn unescape(path: &str) -> String {
     path.replace("\\040", " ")
         .replace("\\011", "\t")
@@ -93,7 +94,7 @@ fn mount_points(skipped: &[String]) -> io::Result<Vec<String>> {
     {
         let out = std::process::Command::new("mount").output()?;
         let table = String::from_utf8_lossy(&out.stdout);
-        return Ok(macos_mounts(&table, skipped));
+        Ok(macos_mounts(&table, skipped))
     }
     #[cfg(not(target_os = "macos"))]
     {

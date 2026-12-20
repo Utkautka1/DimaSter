@@ -93,7 +93,7 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
 fn disk() -> Option<String> {
     #[cfg(target_os = "macos")]
     {
-        return output("df", &["-k", "/"]).and_then(|s| parse_df_k_line(&s));
+        output("df", &["-k", "/"]).and_then(|s| parse_df_k_line(&s))
     }
     #[cfg(not(target_os = "macos"))]
     {

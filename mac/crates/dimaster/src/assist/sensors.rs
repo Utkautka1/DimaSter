@@ -146,7 +146,7 @@ mod macos_proc {
         ) -> libc::c_int;
     }
 
-    pub(super) fn read(pid: i32) -> Option<Process> {
+    fn fetch_task_all_info(pid: i32) -> Option<ProcTaskAllInfo> {
         // SAFETY: нулевой буфер допустим для PROC_PIDTASKALLINFO.
         let mut info: ProcTaskAllInfo = unsafe { zeroed() };
         let expected = size_of::<ProcTaskAllInfo>() as libc::c_int;
@@ -160,9 +160,11 @@ mod macos_proc {
                 expected,
             )
         };
-        if got != expected {
-            return None;
-        }
+        (got == expected).then_some(info)
+    }
+
+    pub(super) fn read(pid: i32) -> Option<Process> {
+        let info = fetch_task_all_info(pid)?;
         let raw_name: Vec<u8> = info.pbsd.pbi_name.iter().map(|&c| c as u8).collect();
         let cpu_ns = info
             .ptinfo

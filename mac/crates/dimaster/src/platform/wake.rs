@@ -27,6 +27,7 @@ impl WakePipe {
     }
 
     /// Возвращает файловый дескриптор для ожидания событий (`poll`/`CFFileDescriptor`).
+    #[cfg(any(target_os = "linux", test))]
     pub(crate) const fn read_fd(&self) -> c_int {
         self.read_fd
     }
@@ -39,7 +40,7 @@ impl WakePipe {
     /// Отправляет один байт пробуждения без блокировки вызывающего потока.
     ///
     /// Переполнение буфера (`EAGAIN`) игнорируется: канал уже содержит сигнал.
-    #[cfg(any(target_os = "macos", test))]
+    #[cfg(test)]
     pub(crate) fn wake(&self) {
         wake_raw_fd(self.write_fd);
     }

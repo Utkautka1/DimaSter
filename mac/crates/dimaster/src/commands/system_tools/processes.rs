@@ -110,7 +110,7 @@ mod macos {
         ) -> libc::c_int;
     }
 
-    fn read(pid: i32) -> Option<Process> {
+    fn fetch_task_info(pid: i32) -> Option<ProcTaskInfo> {
         // SAFETY: нулевой буфер допустим для PROC_PIDTASKINFO.
         let mut info: ProcTaskInfo = unsafe { zeroed() };
         let size = size_of::<ProcTaskInfo>() as libc::c_int;
@@ -124,9 +124,11 @@ mod macos {
                 size,
             )
         };
-        if got <= 0 {
-            return None;
-        }
+        (got > 0).then_some(info)
+    }
+
+    fn read(pid: i32) -> Option<Process> {
+        let info = fetch_task_info(pid)?;
         let mut path = [0u8; PROC_PIDPATHINFO_MAXSIZE];
         // SAFETY: path действителен на PROC_PIDPATHINFO_MAXSIZE байт.
         let len = unsafe {

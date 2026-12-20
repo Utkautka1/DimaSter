@@ -21,7 +21,9 @@ use crate::platform::{
     ActiveEventLoop, ApplicationHandler, ControlFlow, ElementState, EventLoop, EventLoopProxy, Ime,
     MouseButton, MouseScrollDelta, PhysicalSize, Window, WindowEvent, WindowId,
 };
-use crate::ui::access::{Access, AccessEvent};
+use crate::ui::access::Access;
+#[cfg(target_os = "linux")]
+use crate::ui::access::AccessEvent;
 
 use crate::app::view::View;
 use crate::assist::sensors::Facts;
@@ -41,6 +43,7 @@ pub(crate) enum Wake {
     /// Свежие данные для виджетов.
     Facts(Facts),
     /// Запрос экранного диктора.
+    #[cfg(target_os = "linux")]
     Access(AccessEvent),
     /// Результат фонового процесса `dimaster.spawn`.
     SpawnDone {
@@ -315,6 +318,7 @@ impl ApplicationHandler<Wake> for App {
             }
             Wake::Remote(request) => view.remote(request),
             Wake::Facts(facts) => view.receive_facts(facts),
+            #[cfg(target_os = "linux")]
             Wake::Access(event) => view.access_event(&event),
             Wake::SpawnDone { id, result } => view.on_spawn_done(id, result),
             // shell завершился сам — восстанавливать нечего (кроме --hold)
