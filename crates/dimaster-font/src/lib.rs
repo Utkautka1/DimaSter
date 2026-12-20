@@ -3,13 +3,12 @@
 //! Растеризатор контуров свой, шейпинг делает `rustybuzz` (лигатуры, арабская
 //! вязь), цветные эмодзи берутся из PNG-растров таблицы CBDT.
 
-mod color;
-mod colr;
 mod discover;
 mod raster;
 mod shape;
-mod sprite;
-mod system;
+
+pub(crate) use discover::system;
+pub(crate) use raster::{color, colr, sprite};
 
 pub use raster::Bitmap;
 pub use shape::{GlyphId, ShapedGlyph};

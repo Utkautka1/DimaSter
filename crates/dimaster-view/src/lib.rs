@@ -4,15 +4,11 @@
 //! возвращает строки — поэтому всё поведение проверяется тестами. Цвета —
 //! только 16 цветов ANSI, так что таблица одета в тему терминала.
 
-mod app;
-mod command;
-mod fuzzy;
-mod keys;
-mod plot;
-mod remote;
-mod render;
-mod sheet;
-mod terminal;
+mod data;
+mod ui;
+
+pub(crate) use data::{command, fuzzy, plot, remote, sheet};
+pub(crate) use ui::{app, keys, render, terminal};
 
 pub use app::App;
 // из этого же собирается экран контейнеров

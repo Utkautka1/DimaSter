@@ -4,20 +4,13 @@
 //! памяти. Так SQL и `JOIN` между разными файлами достаются без своего
 //! движка запросов, а исходные файлы никогда не изменяются.
 
-mod columnar;
-mod database;
-mod delimited;
-mod error;
-mod excel;
-mod format;
-mod fwf;
-mod json;
-mod leveldb;
-mod limit;
-mod logfmt;
-mod markup;
-mod rows;
-mod table;
+mod formats;
+mod model;
+mod storage;
+
+pub(crate) use formats::{columnar, delimited, excel, fwf, json, logfmt, markup};
+pub(crate) use model::{error, format, limit, rows, table};
+pub(crate) use storage::{database, leveldb};
 
 pub use database::Database;
 pub use error::DataError;

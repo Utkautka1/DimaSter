@@ -5,11 +5,11 @@
 //! выбрасывается — через него работает графический протокол Kitty.
 //! Парсер ничего не знает об экране: команды получает реализация [`Perform`].
 
-mod params;
-mod parser;
-mod perform;
-mod strings;
-mod utf8;
+mod parse;
+mod sink;
+
+pub(crate) use parse::{params, parser, strings, utf8};
+pub(crate) use sink::perform;
 
 pub use params::Params;
 pub use parser::Parser;
