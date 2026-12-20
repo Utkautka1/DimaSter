@@ -1,0 +1,99 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "mac/**"
+      - ".github/workflows/macos.yml"
+  pull_request:
+    paths:
+      - "mac/**"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: mac
+
+jobs:
+  check:
+    name: Build, Test & Lint (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mac
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --no-fail-fast
+
+      - name: Build release (CPU)
+        run: cargo build --release -p dimaster
+
+      - name: Build release (GPU / Metal)
+        run: cargo build --release --features gpu -p dimaster
+
+  package:
+    name: Package (${{ matrix.target }})
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            arch: x86_64
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mac
+
+      - name: Build target binary
+        run: cargo build --release --target ${{ matrix.target }} -p dimaster
+
+      - name: Assemble .app and .dmg
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) VERSION="${GITHUB_REF_NAME#v}" ;;
+            *) VERSION="0.0.0" ;;
+          esac
+          BIN="target/${{ matrix.target }}/release/dimaster"
+          OUT="target/macos-${{ matrix.arch }}"
+          sh packaging/macos/build-app.sh "$VERSION" "$BIN" "$OUT"
+          sh packaging/macos/build-dmg.sh "$VERSION" "${{ matrix.arch }}" "$OUT/DimaSter.app" "$OUT"
+          (cd "$OUT" && zip -r "DimaSter-${VERSION}-${{ matrix.arch }}.app.zip" DimaSter.app)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dimaster-macos-${{ matrix.arch }}
+          path: |
+            mac/target/macos-${{ matrix.arch }}/*.dmg
+            mac/target/macos-${{ matrix.arch }}/*.app.zip
