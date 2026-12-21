@@ -46,6 +46,38 @@ fn parse(bytes: &[u8], zsh: bool) -> Vec<String> {
         .collect()
 }
 
+fn parse_dimash_jsonl(bytes: &[u8]) -> Vec<String> {
+    let text = String::from_utf8_lossy(bytes);
+    text.lines().filter_map(extract_json_cmd).collect()
+}
+
+/// Достаёт строковое поле `"cmd"` из JSONL-записи `dimash` без внешнего парсера.
+fn extract_json_cmd(line: &str) -> Option<String> {
+    let rest = line.split_once("\"cmd\":\"")?.1;
+    let mut out = String::new();
+    let mut chars = rest.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => break,
+            '\\' => out.push(unescape_json_char(chars.next()?)?),
+            _ => out.push(ch),
+        }
+    }
+    let whole = !out.is_empty() && !out.chars().any(char::is_control);
+    whole.then_some(out)
+}
+
+fn unescape_json_char(ch: char) -> Option<char> {
+    Some(match ch {
+        '"' => '"',
+        '\\' => '\\',
+        'n' => '\n',
+        'r' => '\r',
+        't' => '\t',
+        other => other,
+    })
+}
+
 fn path(shell: &str) -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     Some(match shell {
@@ -54,6 +86,10 @@ fn path(shell: &str) -> Option<PathBuf> {
             .unwrap_or_else(|| home.join(".zsh_history")),
         "bash" => home.join(".bash_history"),
         "fish" => home.join(".local/share/fish/fish_history"),
+        "dimash" => std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join(".local/share"))
+            .join("dimash/history.jsonl"),
         _ => return None,
     })
 }
@@ -62,7 +98,13 @@ fn path(shell: &str) -> Option<PathBuf> {
 pub(crate) fn read(program: &str) -> Vec<String> {
     let shell = program.rsplit('/').next().unwrap_or_default();
     let found = path(shell).and_then(|p| std::fs::read(p).ok());
-    found.map_or_else(Vec::new, |bytes| parse(&bytes, shell == "zsh"))
+    found.map_or_else(Vec::new, |bytes| {
+        if shell == "dimash" {
+            parse_dimash_jsonl(&bytes)
+        } else {
+            parse(&bytes, shell == "zsh")
+        }
+    })
 }
 
 #[cfg(test)]
@@ -77,5 +119,7 @@ mod tests {
         assert_eq!(parse(fish, false), ["git log"]);
         // «ы» (d1 8b) в файле zsh: второй байт экранирован
         assert_eq!(parse(&[0xd1, META, 0x8b ^ 32], true), ["ы"]);
+        let dimash = br#"{"id":1,"cmd":"echo \"hi\""}"#;
+        assert_eq!(parse_dimash_jsonl(dimash), ["echo \"hi\""]);
     }
 }

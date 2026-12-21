@@ -119,6 +119,11 @@ fn fish_emits_command_marks() {
 }
 
 #[test]
+fn dimash_emits_command_marks() {
+    check_marks("dimash");
+}
+
+#[test]
 fn marks_do_not_leak_onto_the_screen() {
     let Some(out) = session("bash", &["echo dimaster-ok"]) else {
         return;
