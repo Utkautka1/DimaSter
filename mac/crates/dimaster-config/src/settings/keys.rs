@@ -359,7 +359,7 @@ impl Binding {
 }
 
 // сочетания по умолчанию совпадают с привычными по Ghostty и kitty
-const DEFAULTS: [(&str, &str, Action); 40] = [
+const DEFAULTS: [(&str, &str, Action); 47] = [
     ("k", "ctrl+shift", Action::Skins),
     ("e", "ctrl+shift", Action::SshHosts),
     ("i", "ctrl+shift", Action::Snippets),
@@ -390,6 +390,13 @@ const DEFAULTS: [(&str, &str, Action); 40] = [
     ("p", "super+shift", Action::CommandPalette),
     ("c", "ctrl+shift", Action::Copy),
     ("v", "ctrl+shift", Action::Paste),
+    ("c", "super", Action::Copy),
+    ("v", "super", Action::Paste),
+    ("f", "super", Action::Search),
+    ("n", "super", Action::NewWindow),
+    ("=", "super", Action::FontIncrease),
+    ("-", "super", Action::FontDecrease),
+    ("0", "super", Action::FontReset),
     ("insert", "shift", Action::PastePrimary),
     ("pageup", "shift", Action::ScrollPageUp),
     ("pagedown", "shift", Action::ScrollPageDown),

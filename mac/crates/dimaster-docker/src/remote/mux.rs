@@ -57,12 +57,26 @@ fn shimmed(path: &OsStr, directory: &Path) -> Option<OsString> {
     std::env::join_paths(std::iter::once(directory.to_owned()).chain(rest)).ok()
 }
 
+fn runtime_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
+        return Some(PathBuf::from(dir));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: getuid() не принимает указателей и всегда безопасен.
+        let uid = unsafe { libc::getuid() };
+        Some(std::env::temp_dir().join(format!("dimaster-run-{uid}")))
+    }
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
 /// `None` — без `XDG_RUNTIME_DIR` или `ssh` соединения не переиспользуются.
 pub(crate) fn path() -> Option<&'static OsString> {
     static PATH: OnceLock<Option<OsString>> = OnceLock::new();
     let build = || {
         // сокет открывает доступ к серверу: только личный каталог сеанса
-        let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?);
+        let runtime = runtime_dir()?;
         shimmed(&std::env::var_os("PATH")?, &runtime.join("dimaster/ssh"))
     };
     PATH.get_or_init(build).as_ref()

@@ -63,8 +63,36 @@ pub(crate) fn decode(data: &[u8]) -> Option<Animation> {
     Some(Animation::still(image.width, image.height, image.pixels))
 }
 
+fn resolve_ffmpeg() -> String {
+    let configured = ffmpeg_bin();
+    if configured != "ffmpeg" {
+        return configured;
+    }
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join("ffmpeg");
+            if candidate.is_file() {
+                return candidate.to_string_lossy().into_owned();
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for path in [
+            "/opt/homebrew/bin/ffmpeg",
+            "/usr/local/bin/ffmpeg",
+            "/opt/local/bin/ffmpeg",
+        ] {
+            if std::path::Path::new(path).is_file() {
+                return path.to_owned();
+            }
+        }
+    }
+    configured
+}
+
 fn spawn_ffmpeg() -> Option<Child> {
-    Command::new(ffmpeg_bin())
+    Command::new(resolve_ffmpeg())
         .args(["-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0"])
         .args([
             "-frames:v",

@@ -101,10 +101,35 @@ fn parse_containers(output: &str) -> Vec<Container> {
     rows.collect()
 }
 
+fn docker_bin() -> PathBuf {
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join("docker");
+            if candidate.is_file() {
+                return candidate;
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for raw in [
+            "/opt/homebrew/bin/docker",
+            "/usr/local/bin/docker",
+            "/Applications/Docker.app/Contents/Resources/bin/docker",
+        ] {
+            let path = PathBuf::from(raw);
+            if path.is_file() {
+                return path;
+            }
+        }
+    }
+    PathBuf::from("docker")
+}
+
 /// `None`, если Docker не установлен, не отвечает или отказал.
 pub(crate) fn containers(timeout: u64) -> Option<Vec<Container>> {
     let format = "{{.Names}}\t{{.Status}}\t{{.Image}}";
-    let mut command = Command::new("docker");
+    let mut command = Command::new(docker_bin());
     command.args(["ps", "--all", "--format", format]);
     let text = capture(command, Duration::from_secs(timeout)).ok()?;
     Some(parse_containers(&text))

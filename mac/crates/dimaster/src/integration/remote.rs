@@ -40,7 +40,19 @@ impl Drop for Server {
 }
 
 fn directory() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("dimaster"))
+    if let Some(xdg) = std::env::var_os("XDG_RUNTIME_DIR") {
+        return Some(PathBuf::from(xdg).join("dimaster"));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: getuid() не принимает указателей и всегда безопасен.
+        let uid = unsafe { libc::getuid() };
+        Some(std::env::temp_dir().join(format!("dimaster-run-{uid}")))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
 }
 
 /// Сокеты окон, которые отвечают на соединение.

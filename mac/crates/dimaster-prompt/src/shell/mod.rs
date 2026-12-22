@@ -23,7 +23,8 @@ fn shell_quote(path: &str) -> String {
 
 fn zsh_init(exe: &str) -> String {
     format!(
-        r#"zmodload zsh/datetime 2>/dev/null
+        r#"if [[ "${{TERM_PROGRAM:-}}" == "dimaster" ]]; then
+zmodload zsh/datetime 2>/dev/null
 typeset -g _DIMASTER_CMD_START=""
 _dimaster_preexec() {{
   _DIMASTER_CMD_START=$EPOCHREALTIME
@@ -43,13 +44,15 @@ autoload -Uz add-zsh-hook
 add-zsh-hook preexec _dimaster_preexec
 add-zsh-hook precmd _dimaster_precmd
 setopt prompt_subst
+fi
 "#
     )
 }
 
 fn bash_init(exe: &str) -> String {
     format!(
-        r#"_DIMASTER_CMD_START=""
+        r#"if [[ "${{TERM_PROGRAM:-}}" == "dimaster" ]]; then
+_DIMASTER_CMD_START=""
 _dimaster_preexec() {{
   [[ -z "$_DIMASTER_CMD_START" ]] && _DIMASTER_CMD_START=$(date +%s%3N)
 }}
@@ -66,13 +69,15 @@ _dimaster_prompt_command() {{
 }}
 trap '_dimaster_preexec' DEBUG
 PROMPT_COMMAND="_dimaster_prompt_command"
+fi
 "#
     )
 }
 
 fn fish_init(exe: &str) -> String {
     format!(
-        r#"function fish_prompt
+        r#"if test "$TERM_PROGRAM" = "dimaster"
+function fish_prompt
   set -l code $status
   set -l dur $CMD_DURATION
   if test -n "$dur"
@@ -80,6 +85,7 @@ fn fish_init(exe: &str) -> String {
   else
     {exe} prompt --shell fish --status $code
   end
+end
 end
 "#
     )

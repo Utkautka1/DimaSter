@@ -22,12 +22,12 @@ impl Minimap {
     pub(crate) fn press(self, press: Press, scroll: usize, max: usize, rows: usize) -> Outcome {
         let step = (rows / 2).max(1);
         let next = match press {
-            Press::Escape | Press::Char('q') => return Outcome::Cancel,
+            Press::Escape | Press::Char('q' | 'й') => return Outcome::Cancel,
             Press::Enter { .. } => return Outcome::Accept,
-            Press::Up | Press::Char('k') => scroll + step,
-            Press::Down | Press::Char('j') => scroll.saturating_sub(step),
-            Press::Char('g') => max,
-            Press::Char('G') => 0,
+            Press::Up | Press::Char('k' | 'л') => scroll + step,
+            Press::Down | Press::Char('j' | 'о') => scroll.saturating_sub(step),
+            Press::Char('g' | 'п') => max,
+            Press::Char('G' | 'П') => 0,
             _ => scroll,
         };
         Outcome::Scroll(next.min(max))

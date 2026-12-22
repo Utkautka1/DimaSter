@@ -13,6 +13,35 @@ pub enum Host {
     Ssh(String),
 }
 
+/// Ищет бинарник `docker` в `PATH` и стандартных каталогах macOS (GUI-запуск часто без Homebrew в `PATH`).
+pub(crate) fn docker_bin() -> std::path::PathBuf {
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join("docker");
+            if candidate.is_file() {
+                return candidate;
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mut candidates = vec![
+            std::path::PathBuf::from("/opt/homebrew/bin/docker"),
+            std::path::PathBuf::from("/usr/local/bin/docker"),
+            std::path::PathBuf::from("/Applications/Docker.app/Contents/Resources/bin/docker"),
+        ];
+        if let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) {
+            candidates.push(home.join(".docker/bin/docker"));
+            candidates.push(home.join(".orbstack/bin/docker"));
+            candidates.push(home.join(".rd/bin/docker"));
+        }
+        if let Some(found) = candidates.into_iter().find(|p| p.is_file()) {
+            return found;
+        }
+    }
+    std::path::PathBuf::from("docker")
+}
+
 impl Host {
     /// Сервер по имени; `None` — имя похоже на ключ или содержит лишнее.
     pub fn ssh(name: &str) -> Option<Self> {
@@ -37,7 +66,7 @@ impl Host {
 
     /// `docker` с этими аргументами на этой машине.
     pub(crate) fn command(&self, args: &[String]) -> Command {
-        let mut command = Command::new("docker");
+        let mut command = Command::new(docker_bin());
         if let Self::Ssh(name) = self {
             match tunnel::socket(name) {
                 Some(socket) => {

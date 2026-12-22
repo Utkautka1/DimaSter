@@ -89,7 +89,18 @@ fn forward(name: &str, socket: &Path) -> Command {
 // сокет открывает доступ к серверу: только личный каталог сеанса
 fn local_socket() -> Option<PathBuf> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?);
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .or_else(|| {
+            #[cfg(target_os = "macos")]
+            {
+                // SAFETY: getuid() не принимает указателей и всегда безопасен.
+                let uid = unsafe { libc::getuid() };
+                Some(std::env::temp_dir().join(format!("dimaster-run-{uid}")))
+            }
+            #[cfg(not(target_os = "macos"))]
+            None
+        })?;
     let directory = runtime.join("dimaster");
     std::fs::create_dir_all(&directory).ok()?;
     let number = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -105,7 +116,7 @@ fn answers(child: &mut Child, socket: &Path) -> bool {
         }
         thread::sleep(dimaster_limits::TUNNEL_POLL_MS.millis());
     }
-    let mut check = Command::new("docker");
+    let mut check = Command::new(crate::host::docker_bin());
     check.arg("-H").arg(format!("unix://{}", socket.display()));
     check.args(["version", "--format", "{{.Server.Version}}"]);
     capture(check, seconds(get().tunnel_timeout)).is_ok()

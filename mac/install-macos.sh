@@ -109,21 +109,39 @@ prompt_target() {
     case "$(basename "${SHELL:-}")" in
         zsh)
             PROMPT_RC="$HOME/.zshrc"
-            PROMPT_LINE='eval "$(dimaster prompt init zsh)"'
+            PROMPT_LINE='[ "${TERM_PROGRAM:-}" = "dimaster" ] && command -v dimaster >/dev/null 2>&1 && eval "$(dimaster prompt init zsh)" && eval "$(dimaster history init zsh)"'
             ;;
         bash)
             PROMPT_RC="$HOME/.bashrc"
-            PROMPT_LINE='eval "$(dimaster prompt init bash)"'
+            PROMPT_LINE='[ "${TERM_PROGRAM:-}" = "dimaster" ] && command -v dimaster >/dev/null 2>&1 && eval "$(dimaster prompt init bash)" && eval "$(dimaster history init bash)"'
             ;;
         fish)
             PROMPT_RC="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
-            PROMPT_LINE='dimaster prompt init fish | source'
+            PROMPT_LINE='if test "$TERM_PROGRAM" = "dimaster"; and type -q dimaster; dimaster prompt init fish | source; dimaster history init fish | source; end'
             ;;
         *)
             PROMPT_RC=""
             PROMPT_LINE=""
             ;;
     esac
+}
+
+ensure_path_in_rc() {
+    bin_dir="$1"
+    prompt_target
+    [ -n "$PROMPT_RC" ] || return 0
+    case ":$PATH:" in
+        *":$bin_dir:"*) return 0 ;;
+    esac
+    if [ -f "$PROMPT_RC" ] && grep -qF "$bin_dir" "$PROMPT_RC"; then
+        return 0
+    fi
+    mkdir -p -- "$(dirname "$PROMPT_RC")"
+    case "$(basename "${SHELL:-}")" in
+        fish) printf '\n# DimaSter CLI\nfish_add_path "%s"\n' "$bin_dir" >>"$PROMPT_RC" ;;
+        *) printf '\n# DimaSter CLI\nexport PATH="%s:$PATH"\n' "$bin_dir" >>"$PROMPT_RC" ;;
+    esac
+    echo "Added $bin_dir to PATH in $PROMPT_RC."
 }
 
 enable_native_prompt() {
@@ -197,11 +215,12 @@ install_app() {
 
     echo "Installed $app_dir/$APP_NAME"
     echo "CLI symlink: $bin_dir/dimaster"
+    ensure_path_in_rc "$bin_dir"
     install_extras
     create_config "$app_dir/$APP_NAME"
     case ":$PATH:" in
         *":$bin_dir:"*) ;;
-        *) echo "Add $bin_dir to your PATH to run 'dimaster' from any shell." ;;
+        *) echo "Restart your shell or run: export PATH=\"$bin_dir:\$PATH\"" ;;
     esac
 }
 

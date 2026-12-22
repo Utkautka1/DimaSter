@@ -41,8 +41,19 @@ impl Drop for Server {
 }
 
 fn runtime() -> io::Result<PathBuf> {
-    let directory = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
-    directory.ok_or_else(|| io::Error::other("XDG_RUNTIME_DIR"))
+    if let Some(directory) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from) {
+        return Ok(directory);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: getuid() не принимает указателей и всегда безопасен.
+        let uid = unsafe { libc::getuid() };
+        let dir = std::env::temp_dir().join(format!("dimaster-run-{uid}"));
+        std::fs::create_dir_all(&dir)?;
+        return Ok(dir);
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err(io::Error::other("XDG_RUNTIME_DIR"))
 }
 
 fn receive(stream: UnixStream, requests: &Sender<Request>) -> Result<bool, ()> {
