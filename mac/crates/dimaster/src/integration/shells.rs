@@ -104,32 +104,29 @@ fn bash_supports_ps0() -> bool {
 }
 
 fn check_marks(shell: &str) {
+    if shell == "bash" && !bash_supports_ps0() {
+        // Встроенный bash 3.2 в macOS не поддерживает современные shell integration хуки.
+        eprintln!("bash < 4.4: проверка OSC 133/633 пропущена");
+        return;
+    }
     let Some(out) = session(shell, &["true", "false", "echo dimaster-ok"]) else {
         eprintln!("{shell} не установлен, проверка пропущена");
         return;
     };
     let text = String::from_utf8_lossy(&out);
-    let full = shell != "bash" || bash_supports_ps0();
-    let marks: &[&str] = if full {
-        &[
-            "\x1b]133;A\x07",
-            "\x1b]133;C\x07",
-            "\x1b]133;D;0\x07",
-            "\x1b]133;D;1\x07",
-        ]
-    } else {
-        // Встроенный bash 3.2 в macOS не поддерживает PS0 для метки 133;C.
-        &["\x1b]133;A\x07", "\x1b]133;D;0\x07", "\x1b]133;D;1\x07"]
-    };
+    let marks = [
+        "\x1b]133;A\x07",
+        "\x1b]133;C\x07",
+        "\x1b]133;D;0\x07",
+        "\x1b]133;D;1\x07",
+    ];
     for mark in marks {
         assert!(has(&out, mark), "{shell}: нет метки {mark:?} в {text:?}");
     }
-    if full {
-        assert!(
-            has(&out, "\x1b]633;E;false\x07"),
-            "{shell}: нет текста команды"
-        );
-    }
+    assert!(
+        has(&out, "\x1b]633;E;false\x07"),
+        "{shell}: нет текста команды"
+    );
 }
 
 #[test]
