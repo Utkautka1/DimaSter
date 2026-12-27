@@ -3,6 +3,8 @@
 set -eu
 
 VERSION="${1:-2.2.0}"
+# RPM запрещает '-' в поле Version — заменяем на '~' для pre-release (semver).
+RPM_VERSION="$(printf '%s' "$VERSION" | tr '-' '~')"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 TOP="$ROOT/target/rpm"
 
@@ -16,7 +18,7 @@ mkdir -p -- "$TOP/BUILD" "$TOP/RPMS" "$TOP/SOURCES" "$TOP/SPECS" "$TOP/SRPMS"
 
 cat > "$TOP/SPECS/dimaster.spec" <<EOF
 Name:           dimaster
-Version:        ${VERSION}
+Version:        ${RPM_VERSION}
 Release:        1
 Summary:        Linux terminal emulator with Lua configuration
 License:        MIT

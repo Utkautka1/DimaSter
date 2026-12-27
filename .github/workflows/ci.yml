@@ -45,7 +45,7 @@ jobs:
   packages:
     name: Packages (${{ matrix.arch }})
     needs: check
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-macos')) || github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
         include:
@@ -120,7 +120,7 @@ jobs:
   docker:
     name: Docker image
     needs: check
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-macos')) || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -152,7 +152,7 @@ jobs:
   release:
     name: Publish Release
     needs: packages
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-macos')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -196,7 +196,7 @@ jobs:
   aur:
     name: Publish AUR
     needs: [packages, release]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-macos')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
