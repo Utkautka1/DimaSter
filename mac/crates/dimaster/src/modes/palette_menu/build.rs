@@ -174,7 +174,12 @@ mod tests {
             .iter()
             .find(|e| e.action == Action::Copy)
             .expect("copy");
-        assert_eq!(copy.keys, "Ctrl+Shift+C");
+        let expected = if cfg!(target_os = "macos") {
+            "Ctrl+Shift+C, Super+C"
+        } else {
+            "Ctrl+Shift+C"
+        };
+        assert_eq!(copy.keys, expected);
         assert!(!copy.description.is_empty());
         assert!(entries.iter().any(|e| e.action == Action::Skins));
     }
