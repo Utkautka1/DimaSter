@@ -50,7 +50,7 @@ fn runtime() -> io::Result<PathBuf> {
         let uid = unsafe { libc::getuid() };
         let dir = std::env::temp_dir().join(format!("dimaster-run-{uid}"));
         std::fs::create_dir_all(&dir)?;
-        return Ok(dir);
+        Ok(dir)
     }
     #[cfg(not(target_os = "macos"))]
     Err(io::Error::other("XDG_RUNTIME_DIR"))
