@@ -1359,6 +1359,7 @@ dependencies = [
  "dimaster-i18n",
  "dimaster-image",
  "dimaster-limits",
+ "libc",
  "serde_json",
  "unicode-width",
 ]
