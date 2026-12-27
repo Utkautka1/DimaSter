@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-Пока нет изменений после выпуска 2.2.0.
+### Исправления
+- **CI и упаковка:**
+  - В `.github/workflows/ci.yml` джобы `packages`, `docker`, `release` и `aur` пропускают macOS-пререлизные теги (`!contains(github.ref_name, '-macos')`).
+  - В `packaging/rpm/build-rpm.sh` версия нормализуется (`-` → `~`), в `packaging/arch/build-pacman.sh` (`-` → `_`), чтобы `rpmbuild` и `makepkg` не падали на pre-release тегах.
+  - В `mac/crates/dimaster-view/Cargo.toml` добавлена Unix-зависимость `libc.workspace = true` (исправляет `E0433` в `crates/dimaster-view/src/data/remote.rs` в macOS CI).
 
 ## 2.2.0 — 20 декабря 2026
 
