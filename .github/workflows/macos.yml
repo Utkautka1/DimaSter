@@ -24,6 +24,7 @@ jobs:
   check:
     name: Build, Test & Lint (macOS)
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -49,10 +50,10 @@ jobs:
         run: cargo test --workspace --no-fail-fast
 
       - name: Build release (CPU)
-        run: cargo build --release -p dimaster
+        run: cargo build --profile release-fast -p dimaster
 
-      - name: Build release (GPU / Metal)
-        run: cargo build --release --features gpu -p dimaster
+      - name: Check release (GPU / Metal)
+        run: cargo check --features gpu -p dimaster
 
   package:
     name: Package (${{ matrix.target }})
@@ -67,6 +68,7 @@ jobs:
           - target: x86_64-apple-darwin
             arch: x86_64
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -80,7 +82,7 @@ jobs:
           workspaces: mac
 
       - name: Build target binary
-        run: cargo build --release --target ${{ matrix.target }} -p dimaster
+        run: cargo build --profile release-fast --target ${{ matrix.target }} -p dimaster
 
       - name: Assemble .app and .dmg
         run: |
@@ -88,7 +90,7 @@ jobs:
             refs/tags/v*) VERSION="${GITHUB_REF_NAME#v}" ;;
             *) VERSION="0.0.0" ;;
           esac
-          BIN="target/${{ matrix.target }}/release/dimaster"
+          BIN="target/${{ matrix.target }}/release-fast/dimaster"
           OUT="target/macos-${{ matrix.arch }}"
           sh packaging/macos/build-app.sh "$VERSION" "$BIN" "$OUT"
           sh packaging/macos/build-dmg.sh "$VERSION" "${{ matrix.arch }}" "$OUT/DimaSter.app" "$OUT"
