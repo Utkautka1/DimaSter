@@ -5,28 +5,41 @@ use dimaster_vt::Params;
 use crate::{Color, Flags, Style, Underline};
 
 /// Применяет все параметры SGR к стилю; пустой список означает сброс.
+#[inline]
 pub(crate) fn apply(style: &mut Style, params: &Params) {
-    let mut groups = params.groups().peekable();
-    if groups.peek().is_none() {
+    let mut groups = params.groups();
+    let Some(first) = groups.next() else {
         reset(style);
-    }
+        return;
+    };
+    apply_group(style, first, &mut groups);
     while let Some(group) = groups.next() {
-        match group {
-            [target @ (38 | 48 | 58)] => {
-                // форма через `;`: цвет занимает следующие параметры
-                let mut rest = std::iter::from_fn(|| groups.next().map(|g| g[0]));
-                let color = read_color(&mut rest);
-                set_color(style, *target, color);
-            }
-            [target @ (38 | 48 | 58), sub @ ..] => set_color(style, *target, colon_color(sub)),
-            [4, kind, ..] => style.underline = underline(*kind),
-            [code, ..] => apply_code(style, *code),
-            [] => {}
+        apply_group(style, group, &mut groups);
+    }
+}
+
+#[inline]
+fn apply_group<'a>(
+    style: &mut Style,
+    group: &'a [u16],
+    groups: &mut impl Iterator<Item = &'a [u16]>,
+) {
+    match group {
+        [target @ (38 | 48 | 58)] => {
+            // форма через `;`: цвет занимает следующие параметры
+            let mut rest = std::iter::from_fn(|| groups.next().map(|g| g[0]));
+            let color = read_color(&mut rest);
+            set_color(style, *target, color);
         }
+        [target @ (38 | 48 | 58), sub @ ..] => set_color(style, *target, colon_color(sub)),
+        [4, kind, ..] => style.underline = underline(*kind),
+        [code, ..] => apply_code(style, *code),
+        [] => {}
     }
 }
 
 // сброс оформления не закрывает гиперссылку: у неё своя команда
+#[inline]
 fn reset(style: &mut Style) {
     *style = Style {
         link: style.link,
@@ -45,6 +58,7 @@ fn underline(kind: u16) -> Underline {
     }
 }
 
+#[inline]
 fn set_color(style: &mut Style, target: u16, color: Option<Color>) {
     let Some(color) = color else { return };
     match target {
@@ -62,6 +76,7 @@ fn colon_color(sub: &[u16]) -> Option<Color> {
     }
 }
 
+#[inline]
 fn read_color(values: &mut impl Iterator<Item = u16>) -> Option<Color> {
     let mut byte = || values.next().and_then(|v| u8::try_from(v).ok());
     match byte()? {
@@ -71,6 +86,7 @@ fn read_color(values: &mut impl Iterator<Item = u16>) -> Option<Color> {
     }
 }
 
+#[inline]
 fn apply_code(style: &mut Style, code: u16) {
     // код укладывается в u8 во всех ветках с индексами палитры
     let index = |base: u16, offset: u8| Color::Indexed((code - base) as u8 + offset);
@@ -91,6 +107,7 @@ fn apply_code(style: &mut Style, code: u16) {
     }
 }
 
+#[inline]
 fn apply_flag(style: &mut Style, code: u16) {
     let on = code < 20;
     let flag = match code % 20 {

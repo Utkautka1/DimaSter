@@ -104,6 +104,7 @@ impl Row {
     }
 
     /// Удаляет комбинируемые знаки в диапазоне колонок `start..end`.
+    #[inline]
     pub(crate) fn clear_extras(&mut self, start: usize, end: usize) {
         if self.extras.is_empty() {
             return;

@@ -515,6 +515,7 @@ impl State {
     }
 
     // `chunk` помещается в строку курсора
+    #[inline]
     fn write_ascii(&mut self, chunk: &[u8]) {
         let (row, col) = (self.cursor.row, self.cursor.col);
         let end = col + chunk.len();
@@ -538,6 +539,7 @@ impl State {
         self.move_after_print(chunk.len());
     }
 
+    #[inline]
     fn make_room(&mut self, width: usize) {
         let overflow = self.cursor.col + width > self.right_edge() + 1;
         if (self.cursor.pending_wrap || overflow) && self.modes.autowrap {
@@ -575,6 +577,7 @@ impl State {
         }
     }
 
+    #[inline]
     fn move_after_print(&mut self, width: usize) {
         let next = self.cursor.col + width;
         let last = self.right_edge();
