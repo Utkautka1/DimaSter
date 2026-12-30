@@ -29,8 +29,16 @@ impl View {
         };
         let editing = &self.config.editing;
         let found = config_files::list(&root, editing);
-        let relative =
-            |p: &std::path::Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
+        let dimash_root = config_files::dimash_config_dir();
+        let relative = |p: &std::path::Path| {
+            if let Ok(rel) = p.strip_prefix(&root) {
+                return rel.display().to_string();
+            }
+            if let Some(rel) = dimash_root.as_ref().and_then(|d| p.strip_prefix(d).ok()) {
+                return format!("dimash/{}", rel.display());
+            }
+            p.display().to_string()
+        };
         let describe = |p: &std::path::Path| {
             let own = editing.description(&relative(p)).map(str::to_owned);
             own.unwrap_or_else(|| config_files::headline(p))
@@ -89,7 +97,11 @@ impl View {
     /// Копия файла в `backups/edits/`, затем редактор в этой же сессии.
     pub(crate) fn edit_file(&mut self, path: &str, command: Command) {
         let path = std::path::Path::new(path);
-        if let Some(root) = config_dir().filter(|r| path.starts_with(r)) {
+        let dimash_root = config_files::dimash_config_dir();
+        let owned = |r: &std::path::Path| {
+            path.starts_with(r) || dimash_root.as_ref().is_some_and(|d| path.starts_with(d))
+        };
+        if let Some(root) = config_dir().filter(|r| owned(r)) {
             let keep = self.config.editing.keep();
             if let Err(e) = crate::storage::backup::save(&root, path, keep) {
                 log::warn!("{}: {e}", path.display());

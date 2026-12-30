@@ -63,10 +63,25 @@ fn expand(path: &str) -> PathBuf {
     }
 }
 
-/// Все подходящие файлы каталога настроек и `extra_dirs`; пути полные.
+/// Каталог конфигов `dimash` (`$XDG_CONFIG_HOME/dimash` или `~/.config/dimash`).
+pub(crate) fn dimash_config_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("XDG_CONFIG_HOME") {
+        let p = PathBuf::from(dir);
+        if !p.as_os_str().is_empty() {
+            return Some(p.join("dimash"));
+        }
+    }
+    let home = std::env::var_os("HOME")?;
+    Some(PathBuf::from(home).join(".config").join("dimash"))
+}
+
+/// Все подходящие файлы каталога настроек, `dimash` и `extra_dirs`; пути полные.
 pub(crate) fn list(root: &Path, editing: &Editing) -> Vec<PathBuf> {
     let mut found = Vec::new();
     walk(root, editing.depth, editing, &mut found);
+    if let Some(dimash_dir) = dimash_config_dir().filter(|d| d != root && d.is_dir()) {
+        walk(&dimash_dir, editing.depth, editing, &mut found);
+    }
     for extra in &editing.extra_dirs {
         walk(&expand(extra), editing.depth, editing, &mut found);
     }
