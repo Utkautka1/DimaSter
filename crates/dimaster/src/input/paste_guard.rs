@@ -33,6 +33,49 @@ pub(crate) fn dangers(text: &str, guard: &Guard) -> Vec<Danger> {
         .collect()
 }
 
+/// Проверяет текст по Lua-правилам и дополнительно через `dimash guard check --json`,
+/// если `dimash` доступен в `PATH`.
+pub(crate) fn dangers_with_dimash(text: &str, guard: &Guard) -> Vec<Danger> {
+    let mut found = dangers(text, guard);
+    if !guard.enabled || guard.allow.iter().any(|p| matches(p, text)) {
+        return found;
+    }
+    for extra in dimash_dangers(text) {
+        if !found.iter().any(|d| d.reason == extra.reason) {
+            found.push(extra);
+        }
+    }
+    found
+}
+
+fn dimash_dangers(text: &str) -> Vec<Danger> {
+    let Ok(out) = std::process::Command::new("dimash")
+        .args(["guard", "check", "--json", text])
+        .output()
+    else {
+        return Vec::new();
+    };
+    let raw = String::from_utf8_lossy(&out.stdout);
+    parse_dimash_findings(&raw)
+}
+
+fn parse_dimash_findings(raw: &str) -> Vec<Danger> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return Vec::new();
+    };
+    let Some(items) = value.get("findings").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            let reason = item.get("message")?.as_str()?.to_owned();
+            let strict = item.get("severity").and_then(|v| v.as_str()) == Some("critical");
+            Some(Danger { reason, strict })
+        })
+        .collect()
+}
+
 /// Причины одной строкой и строгость: достаточно одного строгого правила.
 pub(crate) fn verdict(found: &[Danger]) -> (Vec<String>, bool) {
     let reasons = found.iter().map(|d| d.reason.clone()).collect();
@@ -101,6 +144,16 @@ mod tests {
         }
         assert!(verdict(&found("mkfs.ext4 /dev/sda")).1);
         assert!(!verdict(&found("git push --force")).1);
+    }
+
+    #[test]
+    fn parses_dimash_guard_json_findings() {
+        let raw = r#"{"safe":false,"findings":[{"severity":"critical","rule_id":"guard.mass_delete","message":"rm -rf"}]}"#;
+        let parsed = parse_dimash_findings(raw);
+        assert_eq!(parsed.len(), 1);
+        assert!(parsed[0].strict);
+        assert_eq!(parsed[0].reason, "rm -rf");
+        assert!(parse_dimash_findings("not json").is_empty());
     }
 
     #[test]

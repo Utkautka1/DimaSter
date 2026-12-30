@@ -167,7 +167,7 @@ impl View {
             return;
         };
         let bracketed = self.term.modes().bracketed_paste;
-        let hits = crate::input::paste_guard::dangers(&text, &self.config.paste_guard);
+        let hits = crate::input::paste_guard::dangers_with_dimash(&text, &self.config.paste_guard);
         let danger =
             keys::paste_danger(&text, bracketed).filter(|_| self.config.clipboard_paste_protection);
         if danger.is_some() || !hits.is_empty() {

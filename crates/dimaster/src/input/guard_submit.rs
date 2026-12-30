@@ -17,7 +17,7 @@ impl View {
         let Some(line) = crate::assist::syntax::input_text_at_end(&self.term) else {
             return false;
         };
-        let hits = crate::input::paste_guard::dangers(&line, guard);
+        let hits = crate::input::paste_guard::dangers_with_dimash(&line, guard);
         if hits.is_empty() {
             return false;
         }
