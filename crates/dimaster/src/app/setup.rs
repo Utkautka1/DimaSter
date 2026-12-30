@@ -148,11 +148,26 @@ fn wizard(full: bool) -> io::Result<()> {
     let found = detect(config_home);
     match ask(&found)? {
         Some(chosen) => {
-            save(&directory, &build(&chosen, config_home), full)?;
+            let built = build(&chosen, config_home);
+            save(&directory, &built, full)?;
+            crate::storage::theme_export::export(&built);
+            notify_dimash();
             welcome();
             Ok(())
         }
         None => Ok(()),
+    }
+}
+
+fn notify_dimash() {
+    let has_dimash = std::env::var_os("PATH").is_some_and(|p| {
+        std::env::split_paths(&p).any(|d| d.join("dimash").is_file())
+    });
+    if has_dimash {
+        println!(
+            "{}\n",
+            tr("Найден dimash — для проверки интеграции выполните: dimaster doctor")
+        );
     }
 }
 
