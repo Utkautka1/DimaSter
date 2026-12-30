@@ -160,7 +160,11 @@ fn visit_entry(
 }
 
 pub(crate) fn merge_dirs(root: &Path, ranked: &[(u32, String)]) -> Vec<String> {
-    let mut out: Vec<String> = ranked.iter().map(|(_, p)| p.clone()).collect();
+    let mut out: Vec<String> = ranked
+        .iter()
+        .filter(|(_, p)| Path::new(p).is_dir())
+        .map(|(_, p)| p.clone())
+        .collect();
     if let Ok(entries) = std::fs::read_dir(root) {
         let mut local: Vec<String> = entries
             .flatten()
