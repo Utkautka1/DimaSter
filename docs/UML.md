@@ -533,9 +533,9 @@ classDiagram
 flowchart TB
     main["main.rs"] --> app["app — окно, сессия, view"]
     main --> platform["platform — Wayland xdg-shell/viewporter/fractional_scale, X11 libX11/XIM/Xft.dpi, XKB, EventLoop"]
-    main --> commands["commands — CLI-утилиты"]
+    main --> commands["commands — CLI-утилиты, doctor"]
     main --> integration["integration — shell, host, remote, плагины"]
-    main --> storage["storage — настройки, история, watch"]
+    main --> storage["storage — настройки, история, watch, theme_export"]
     app --> platform
     app --> ui["ui — сцена, виджеты, фото"]
     app --> input["input — клавиатура, мышь, буфер"]
