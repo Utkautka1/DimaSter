@@ -71,6 +71,7 @@ impl Parser {
     }
 
     // обычный текст идёт мимо автомата: сериями ASCII и целыми символами UTF-8
+    #[inline]
     fn fast_ground<P: Perform>(&mut self, p: &mut P, bytes: &[u8]) -> usize {
         let run = printable_ascii_len(bytes);
         if run > 0 {
@@ -84,6 +85,7 @@ impl Parser {
     }
 
     // быстрый проход ESC[...<final> для плотного SGR/truecolor-вывода без промежуточных байт
+    #[inline]
     fn fast_escape<P: Perform>(&mut self, p: &mut P, bytes: &[u8]) -> usize {
         if bytes.len() < 2 || bytes[1] != b'[' {
             self.enter_escape();
@@ -269,6 +271,7 @@ impl Parser {
 
 // символ, целиком лежащий в начале порции; разорванные разбирает автомат
 // индекс первого байта вне 0x20..=0x7E в слове из 8 байт (SWAR без переносов)
+#[inline]
 fn first_non_ascii(chunk: &[u8]) -> Option<usize> {
     const HIGH: u64 = 0x8080_8080_8080_8080;
     const LOW_MASK: u64 = 0x7F7F_7F7F_7F7F_7F7F;
@@ -281,6 +284,7 @@ fn first_non_ascii(chunk: &[u8]) -> Option<usize> {
 }
 
 // ищет длину префикса 0x20..=0x7E по 8 байт на чистом безопасном Rust (SWAR)
+#[inline]
 fn printable_ascii_len(bytes: &[u8]) -> usize {
     let mut offset = 0;
     while offset + 8 <= bytes.len() {
