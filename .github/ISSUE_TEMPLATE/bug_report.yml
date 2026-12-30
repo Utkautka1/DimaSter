@@ -26,6 +26,12 @@ body:
     attributes:
       label: ОС, композитор, видеокарта / OS, compositor, GPU
   - type: textarea
+    id: doctor
+    attributes:
+      label: Диагностика (dimaster doctor) / Ecosystem doctor (необязательно)
+      description: Помогает при проблемах с темой, историей или связкой с dimash.
+      render: shell
+  - type: textarea
     id: logs
     attributes:
       label: Логи или снимок экрана / Logs or screenshot
