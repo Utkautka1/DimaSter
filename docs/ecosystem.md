@@ -41,3 +41,7 @@ dimaster --setup          # создаст конфиги, theme.json и ста�
 dimaster doctor           # проверит связку DimaSter + DimaSh
 dimash guard check --json "rm -rf /"
 ```
+
+> Если бинарники установлены в `~/.local/bin` и не находятся в `PATH`, добавьте
+> `PATH=$HOME/.local/bin:$PATH` в `~/.config/environment.d/10-local-bin.conf`
+> и перезайдите в сессию.
