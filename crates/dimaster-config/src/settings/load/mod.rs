@@ -477,12 +477,21 @@ fn apply_sections(
     apply_env(table, config)?;
     apply_interface(table, config)?;
     flag(table, "remote_control", &mut config.remote_control)?;
+    apply_ecosystem(table, config)?;
     apply_accessibility(table, config)?;
     if let Some(session) = table.get::<Option<Table>>("session")? {
         flag(&session, "restore", &mut config.restore_session)?;
         if let Some(lines) = session.get::<Option<usize>>("history_lines")? {
             config.session_history = lines.min(dimaster_limits::SESSION_LINES_MAX.size());
         }
+    }
+    Ok(())
+}
+
+fn apply_ecosystem(table: &Table, config: &mut Config) -> Result<(), ConfigError> {
+    flag(table, "export_theme", &mut config.export_theme)?;
+    if let Some(eco) = table.get::<Option<Table>>("ecosystem")? {
+        flag(&eco, "export_theme", &mut config.export_theme)?;
     }
     Ok(())
 }

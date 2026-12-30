@@ -8,3 +8,4 @@ pub(crate) mod restore;
 pub(crate) mod settings;
 pub(crate) mod shell_history;
 pub(crate) mod store;
+pub(crate) mod theme_export;

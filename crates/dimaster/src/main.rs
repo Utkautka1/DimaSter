@@ -139,7 +139,10 @@ fn dispatch(
     flags: app::cli::LaunchFlags,
 ) -> Result<(), Box<dyn Error>> {
     match args.split_first() {
-        None => app::run(first_command(&config), config, true, flags),
+        None => {
+            storage::theme_export::export(&config);
+            app::run(first_command(&config), config, true, flags)
+        }
         Some((flag, command)) if (flag == "-e" || flag == "--") && !command.is_empty() => {
             app::run(command.to_vec(), config, false, flags)
         }

@@ -72,6 +72,7 @@ impl View {
         settings::set_language(&config);
         crate::storage::config_watch::tune(&config.editing);
         self.config = config;
+        crate::storage::theme_export::export(&self.config);
         self.sync_fonts(&prev);
         self.apply_to_terminal();
         self.apply_shaders();

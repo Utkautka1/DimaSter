@@ -126,6 +126,8 @@ pub struct Config {
     pub session_history: usize,
     /// Разрешить `dimaster ctl` управлять окнами.
     pub remote_control: bool,
+    /// Экспортировать активную палитру в `~/.local/state/dimas/theme.json` для `dimash`.
+    pub export_theme: bool,
     /// Включена ли поддержка доступности (accessibility / screen reader).
     pub accessibility_enabled: bool,
     /// Множитель высоты строки (1.0 — как задано шрифтом).
@@ -220,6 +222,7 @@ impl Default for Config {
             restore_session: false,
             session_history: 2000,
             remote_control: true,
+            export_theme: true,
             accessibility_enabled: true,
             line_height: 1.0,
             ligatures: true,
