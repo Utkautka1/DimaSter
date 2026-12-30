@@ -2,6 +2,7 @@
 
 pub(crate) mod archive;
 pub(crate) mod docker_command;
+pub(crate) mod doctor;
 pub(crate) mod examples;
 pub(crate) mod explore;
 pub(crate) mod fetch;
