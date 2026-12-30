@@ -2,7 +2,19 @@
 
 ## Unreleased
 
-Пока нет изменений после выпуска 2.2.0.
+Пока нет изменений после выпуска 2.3.0.
+
+## 2.3.0 — 30 декабря 2026
+
+### Новые возможности
+
+- **Экосистема `DimaSter` ↔ `DimaSh`:**
+  - Экспорт активной палитры в `$XDG_STATE_HOME/dimas/theme.json` (атомарная запись, отключается флагом `ecosystem.export_theme = false`).
+  - Команда диагностики `dimaster doctor [--json]` (проверка бинарников, версий, `theme.json`, конфига и истории `dimash` с правами `0600`, переменных `DIMASTER_SHELL`/`DIMASTER_CAPS`).
+  - Меню **Edit config** (`Ctrl+Shift+P`) включает все `.lua` файлы из `~/.config/dimash/` с резервным копированием в `backups/edits/`.
+  - При выбранном shell `dimash` терминал не инжектит дублирующие `DIMASTER_ALIASES`.
+  - Мастер `dimaster --setup` экспортирует `theme.json` и подсказывает запустить `dimaster doctor` при обнаружении `dimash`.
+  - Документация контракта в [docs/ecosystem.md](docs/ecosystem.md) и обновление [docs/UML.md](docs/UML.md).
 
 ## 2.2.0 — 20 декабря 2026
 
