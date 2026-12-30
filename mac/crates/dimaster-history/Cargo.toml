@@ -1,0 +1,15 @@
+[package]
+name = "dimaster-history"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crossterm.workspace = true
+dimaster-config.workspace = true
+mlua.workspace = true
+rusqlite.workspace = true
+unicode-width.workspace = true

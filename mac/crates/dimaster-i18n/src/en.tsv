@@ -1,0 +1,701 @@
+Копировать	Copy
+Вставить	Paste
+Миникарта	Minimap
+Плашка загрузки системы	System load badge
+Строка статуса	Status bar
+Метки на ссылках	Link hints
+История команд	Command history
+Добавить sudo	Add sudo
+Режим презентации	Presentation mode
+Новое окно	New window
+Полный экран	Fullscreen
+Во весь экран и обратно	Fullscreen on and off
+Предыдущее приглашение	Previous prompt
+Следующее приглашение	Next prompt
+Поиск по истории	Search scrollback
+Vi-режим	Vi mode
+Увеличить шрифт	Increase font size
+Уменьшить шрифт	Decrease font size
+Сбросить шрифт	Reset font size
+В начало истории	Scroll to top
+В конец истории	Scroll to bottom
+Перечитать конфиг	Reload config
+Вставить выделенное (primary)	Paste selection (primary)
+ VI: hjkl w b 0 $ g G · v V · y копировать · / поиск · q выход 	 VI: hjkl w b 0 $ g G · v V · y copy · / search · q quit 
+ Метка — открыть, ЗАГЛАВНАЯ — копировать, Esc 	 Label to open, SHIFT+label to copy, Esc 
+ Карта: j/k прокрутка · g/G края · Enter здесь · Esc назад 	 Map: j/k scroll · g/G ends · Enter stay · Esc back 
+ Поиск: {query}_  {position}/{count}  [{kind}, Ctrl+R] 	 Search: {query}_  {position}/{count}  [{kind}, Ctrl+R] 
+текст	text
+ j/k выбор · Enter вставить · y вывод · q	 j/k select · Enter insert · y output · q
+вывод	output
+код {code}: {reason}	code {code}: {reason}
+ ожидание 	 waiting 
+∅ Ничего не найдено	∅ Nothing found
+ПОИСК	SEARCH
+КОМАНДЫ	COMMANDS
+МЕТКИ	HINTS
+ИСТОРИЯ	HISTORY
+КАРТА	MAP
+общая ошибка	general error
+ошибка (часто — неверные аргументы)	error (often wrong arguments)
+нет прав на запуск	permission denied
+команда не найдена	command not found
+SIGINT — прервано	SIGINT — interrupted
+SIGILL — недопустимая инструкция	SIGILL — illegal instruction
+SIGABRT — аварийное завершение	SIGABRT — aborted
+SIGBUS — ошибка шины	SIGBUS — bus error
+SIGFPE — ошибка вычисления	SIGFPE — arithmetic error
+SIGKILL — убит (возможно, нехватка памяти)	SIGKILL — killed (possibly out of memory)
+SIGSEGV — ошибка сегментации	SIGSEGV — segmentation fault
+SIGPIPE — разорван конвейер	SIGPIPE — broken pipe
+SIGTERM — завершён	SIGTERM — terminated
+ошибка	error
+с	s
+неверное значение {key}: {value}	invalid value of {key}: {value}
+не удалось прочитать {path}: {error}	cannot read {path}: {error}
+плагин выполняется слишком долго	plugin is running too long
+{n} мин	{n} min
+{h} ч {n} мин	{h} h {n} min
+{d} дн {h} ч	{d} d {h} h
+ГиБ	GiB
+МБ	MB
+ОС	OS
+Ядро	Kernel
+Аптайм	Uptime
+Пакеты	Packages
+Окружение	Desktop
+Терминал	Terminal
+Процессор	CPU
+Видеокарта	GPU
+Память	Memory
+Диск /	Disk /
+логотип {path}: {error}	logo {path}: {error}
+использование: dimaster fetch [--logo картинка]	usage: dimaster fetch [--logo image]
+в файле не найдено видео	no video found in the file
+нет вывода ffmpeg	no output from ffmpeg
+icat работает внутри DimaSter	icat only works inside DimaSter
+использование: dimaster [--class|--app-id имя] [--title|-T текст] [--working-directory|-D путь] [--font имя] [--font-size pt] [--fullscreen|-F] [--hold] [--version|-V] [-e|-- команда...] [--headless команда...] [--setup] [icat файл...] [fetch [--logo картинка]] [view [-f формат] [--separator знак] [--no-header] [--remote] [--send команда] файл...] [docker] [top] [ctl команда] [ssh-terminfo хост]	usage: dimaster [--class|--app-id name] [--title|-T text] [--working-directory|-D path] [--font name] [--font-size pt] [--fullscreen|-F] [--hold] [--version|-V] [-e|-- command...] [--headless command...] [--setup] [icat file...] [fetch [--logo image]] [view [-f format] [--separator char] [--no-header] [--remote] [--send command] file...] [docker] [top] [ctl command] [ssh-terminfo host]
+нет действия {name}	no such action: {name}
+неизвестная команда: {command}	unknown command: {command}
+dimaster ctl [list | info | get-text | send-text <текст> | action <имя> | set-title <текст> | notify <текст> | set-skin <имя> | set-style <имя> | run-plugin <имя> [событие] | lua <код> | reload | new-window]	dimaster ctl [list | info | get-text | send-text <text> | action <name> | set-title <text> | notify <text> | set-skin <name> | set-style <name> | run-plugin <name> [event] | lua <code> | reload | new-window]
+не задан XDG_RUNTIME_DIR	XDG_RUNTIME_DIR is not set
+окно не ответило	the window did not answer
+пустой ответ	empty answer
+нет запущенных окон DimaSter	no running DimaSter windows
+окон несколько: задайте DIMASTER_SOCKET (см. ctl list)	several windows: set DIMASTER_SOCKET (see ctl list)
+── сессия восстановлена ──	── session restored ──
+не заданы XDG_DATA_HOME и HOME	XDG_DATA_HOME and HOME are not set
+Запись {name} установлена на сервере.	The {name} entry is installed on the server.
+команда завершилась с {status}	command exited with {status}
+не найден пригодный моноширинный шрифт (задайте DIMASTER_FONT)	no usable monospace font found (set DIMASTER_FONT)
+не удалось инициализировать графику: {error}	cannot initialize graphics: {error}
+поверхность не поддерживается адаптером	the adapter does not support the surface
+Команда завершена	Command finished
+Команда завершилась с ошибкой	Command failed
+DimaSter — ошибка в init.lua	DimaSter — error in init.lua
+Добро пожаловать в DimaSter!	Welcome to DimaSter!
+Файл не запускается: chmod +x {file}	File is not executable: chmod +x {file}
+Нет прав: Ctrl+Shift+S добавит sudo	No permission: Ctrl+Shift+S adds sudo
+Программа {name} не установлена	{name} is not installed
+Возможно, вы имели в виду: {fix}	Did you mean: {fix}
+  →              принять подсказку команды	  →              accept the command suggestion
+  Ctrl+Shift+H   поиск по истории	  Ctrl+Shift+H   search history
+  Ctrl+Shift+G   переход в частую папку	  Ctrl+Shift+G   jump to a frequent directory
+  Ctrl+Shift+P   все остальные команды	  Ctrl+Shift+P   all other commands
+Откуда взять настройки (шрифт, цвета, отступы, курсор)?	Where to take settings from (font, colors, padding, cursor)?
+  0) начать с базовых	  0) start with defaults
+Номер или несколько через пробел [0]: 	Number, or several separated by spaces [0]: 
+Не понял ответ, попробуйте ещё раз.	Did not understand, try again.
+Перенесены настройки из {name}	Imported settings from {name}
+Не удалось прочитать настройки {name}: {error}	Cannot read {name} settings: {error}
+Настройки записаны в {path}	Settings written to {path}
+не задан HOME	HOME is not set
+Мастер настройки прерван: {error}	Setup wizard aborted: {error}
+неизвестный CSI: {seq}	unknown CSI: {seq}
+неподдерживаемый DCS: {seq}	unsupported DCS: {seq}
+неизвестный приватный CSI: {seq}	unknown private CSI: {seq}
+Запущен процесс pid={pid} в PTY	Started process pid={pid} in a PTY
+shell уже закрыт, ввод отброшен	the shell has exited, input dropped
+Не удалось изменить размер PTY: {error}	Cannot resize the PTY: {error}
+запись в PTY прекращена: {error}	writing to the PTY stopped: {error}
+Vulkan недоступен, пробуем OpenGL: {error}	Vulkan unavailable, trying OpenGL: {error}
+Не удалось открыть окно: {error}	Cannot open a window: {error}
+Не удалось запустить shell: {error}	Cannot start the shell: {error}
+Не удалось установить terminfo, используем {fallback}: {error}	Cannot install terminfo, using {fallback}: {error}
+Буфер обмена недоступен: {error}	Clipboard unavailable: {error}
+Не удалось скопировать в {target}: {error}	Cannot copy to {target}: {error}
+Ошибка конфига, используются значения по умолчанию: {error}	Config error, using defaults: {error}
+Каталог фонов {path}: {error}	Wallpaper directory {path}: {error}
+Фон {path}: {error}	Wallpaper {path}: {error}
+Перезагрузка конфига на лету недоступна: {error}	Live config reload unavailable: {error}
+Конфиг перечитан	Config reloaded
+Ошибка конфига: {error}	Config error: {error}
+Ссылка не открывается: {link}	This link is not opened: {link}
+сокет управления: {error}	control socket: {error}
+Сессия не сохранена: {error}	Session not saved: {error}
+Плагин не загружен: {error}	Plugin not loaded: {error}
+Плагины недоступны: {error}	Plugins unavailable: {error}
+Плагины вызывают друг друга по кругу	Plugins call each other in a loop
+Плагин: неизвестное действие {name}	Plugin: unknown action {name}
+Интеграция с shell отключена: {error}	Shell integration disabled: {error}
+Шрифт: {family}, {size} px, ячейка {metrics}	Font: {family}, {size} px, cell {metrics}
+Шрифт «{name}» не найден, используется системный моноширинный	Font “{name}” not found, using the system monospace
+Графический адаптер: {adapter}	Graphics adapter: {adapter}
+Атлас глифов переполнен — очищаем	Glyph atlas is full, clearing
+Картинка {width}x{height} слишком велика	Image {width}x{height} is too large
+Плагины: {error}	Plugins: {error}
+плагин: {message}	plugin: {message}
+dimaster.on: нужна функция	dimaster.on: a function is required
+dimaster.command: нужна функция	dimaster.command: a function is required
+dimaster.statusbar: нужна функция	dimaster.statusbar: a function is required
+dimaster.draw: нужна функция	dimaster.draw: a function is required
+событие 	event 
+команда 	command 
+.lua должен возвращать таблицу	.lua must return a table
+Вставить сегодняшнюю дату	Insert today's date
+неподдерживаемый DEC-режим {mode}={on}	unsupported DEC mode {mode}={on}
+неизвестный ESC: {seq}	unknown ESC: {seq}
+неизвестный ESC {action}	unknown ESC {action}
+OSC без аргументов: {text}	OSC without arguments: {text}
+неподдерживаемый OSC {code}	unsupported OSC {code}
+неподдерживаемый XTWINOPS {kind}	unsupported XTWINOPS {kind}
+неизвестный APC	unknown APC
+в {target} нет текста: {error}	no text in {target}: {error}
+действие без обработчика: {action}	action without a handler: {action}
+Не удалось запустить {program}: {error}	Cannot run {program}: {error}
+выше нет меток приглашения (OSC 133)	no prompt marks above (OSC 133)
+Управление из CLI недоступно: {error}	Remote control unavailable: {error}
+{key} = {value}: тема Ghostty не найдена	{key} = {value}: Ghostty theme not found
+alacritty.toml не разобран: {error}	cannot parse alacritty.toml: {error}
+-- Свободное рисование поверх окна. Функция вызывается при обновлении данных,	-- Free drawing over the window. The function is called when data,
+-- смене режима и размера окна и возвращает список фигур.	-- the mode or the window size change and returns a list of shapes.
+-- info: width, height, cell_width, cell_height и всё, что видит statusbar.lua.	-- info: width, height, cell_width, cell_height and everything statusbar.lua sees.
+-- Координаты в пикселях; отрицательные — от правого или нижнего края.	-- Coordinates are in pixels; negative ones count from the right or bottom edge.
+-- Фигуры:	-- Shapes:
+-- Помощники:	-- Helpers:
+-- Пример: уберите «--» перед строками ниже.	-- Example: remove «--» from the lines below.
+-- Вид всего, что рисуется поверх терминала. Здесь перечислены все ключи со	-- Looks of everything drawn over the terminal. All keys are listed here with
+-- значениями по умолчанию: уберите «--» перед нужной строкой и поменяйте.	-- their default values: remove «--» before a line and change it.
+-- Цвета — "#rrggbb"; не заданный цвет берётся из темы.	-- Colors are "#rrggbb"; an unset color comes from the theme.
+-- Строка статуса настраивается отдельно, в statusbar.lua.	-- The status bar is configured separately, in statusbar.lua.
+    -- prompt_position = "bottom", -- строка поиска и подсказки: top | bottom	    -- prompt_position = "bottom", -- search and mode hint line: top | bottom
+    panel = { -- палитра, история, поиск, монитор, адрес ссылки	    panel = { -- palette, history, search, monitor, link address
+    title = { -- своя полоса заголовка	    title = { -- own title bar
+      -- items = { { title = "Копировать", action = "copy" } }, -- свой список команд	      -- items = { { title = "Copy", action = "copy" } }, -- your own command list
+    marks = { -- метки на ссылках и подсветки	    marks = { -- link hints and highlights
+      -- waiting = " ожидание ",	      -- waiting = " waiting ",
+      -- vi = " VI: hjkl w b 0 $ g G · v V · y копировать · / поиск · q выход ",	      -- vi = " VI: hjkl w b 0 $ g G · v V · y copy · / search · q quit ",
+      -- hint = " Метка — открыть, ЗАГЛАВНАЯ — копировать, Esc ",	      -- hint = " Label to open, SHIFT+label to copy, Esc ",
+      -- minimap = " Карта: j/k прокрутка · g/G края · Enter здесь · Esc назад ",	      -- minimap = " Map: j/k scroll · g/G ends · Enter stay · Esc back ",
+      -- search = " Поиск: {query}_  {position}/{count}  [{kind}, Ctrl+R] ",	      -- search = " Search: {query}_  {position}/{count}  [{kind}, Ctrl+R] ",
+      -- search_plain = "текст",	      -- search_plain = "text",
+      -- history = " j/k выбор · Enter вставить · y вывод · q",	      -- history = " j/k select · Enter insert · y output · q",
+      -- history_output = "вывод",	      -- history_output = "output",
+      -- history_failed = "код {code}: {reason}",	      -- history_failed = "code {code}: {reason}",
+-- Строка статуса DimaSter. Данные собирает Rust, а что и как показывать,	-- DimaSter status bar. Rust collects the data; what to show and how
+-- решает эта функция. Она вызывается при каждом обновлении данных.	-- is decided by this function. It is called on every data update.
+--       process, cpu, memory, docker_running, docker_stopped. Нет данных — nil.	--       process, cpu, memory, docker_running, docker_stopped. No data: nil.
+-- Возврат: { left = {...}, center = {...}, right = {...} }, где элемент —	-- Returns { left = {...}, center = {...}, right = {...} }, an item being
+-- строка или таблица: text, color, background, rounded, left_cap, right_cap,	-- a string or a table: text, color, background, rounded, left_cap, right_cap,
+-- Форма всего бара (всё необязательно): position = "top" | "bottom",	-- Shape of the whole bar (all optional): position = "top" | "bottom",
+-- rows = { { left = ... }, { right = ... } } — несколько строк.	-- rows = { { left = ... }, { right = ... } }: several rows.
+-- палитра: тёмный текст на светлых «таблетках» и наоборот	-- palette: dark text on light pills and the other way round
+-- «таблетки» с зазором в один пробел	-- pills separated by one space
+  -- контейнеры показываются, только когда они есть	  -- containers are shown only when there are any
+-- Что и как показывает `dimaster fetch`. Данные о системе собирает Rust,	-- What `dimaster fetch` shows and how. Rust collects system data,
+-- а оформление целиком здесь: меняйте порядок, названия, цвета и логотип.	-- the layout lives here: change order, titles, colors and the logo.
+--       terminal, cpu, gpu, memory, disk. Чего узнать не удалось — nil.	--       terminal, cpu, gpu, memory, disk. Unknown values are nil.
+-- tr(текст): перевод на язык терминала.	-- tr(text): translation into the terminal language.
+-- color(имя, текст): black red green yellow blue magenta cyan white, bold.	-- color(name, text): black red green yellow blue magenta cyan white, bold.
+-- Результат: { lines = {...}, logo = {...}, image = "путь", logo_width = 22 }	-- Result: { lines = {...}, logo = {...}, image = "path", logo_width = 22 }
+-- какие строки показывать и в каком порядке	-- which rows to show and in what order
+  { "ОС", "os" },	  { "OS", "os" },
+  { "Ядро", "kernel" },	  { "Kernel", "kernel" },
+  { "Аптайм", "uptime" },	  { "Uptime", "uptime" },
+  { "Пакеты", "packages" },	  { "Packages", "packages" },
+  { "Окружение", "desktop" },	  { "Desktop", "desktop" },
+  { "Терминал", "terminal" },	  { "Terminal", "terminal" },
+  { "Процессор", "cpu" },	  { "CPU", "cpu" },
+  { "Видеокарта", "gpu" },	  { "GPU", "gpu" },
+  { "Память", "memory" },	  { "Memory", "memory" },
+  { "Диск /", "disk" },	  { "Disk /", "disk" },
+  -- image = "~/Pictures/logo.png", -- картинка вместо текстового логотипа	  -- image = "~/Pictures/logo.png", -- a picture instead of the text logo
+-- Пример плагина DimaSter. Каждый файл plugins/*.lua загружается при старте	-- Example DimaSter plugin. Every plugins/*.lua file is loaded at start
+-- и после изменения настроек.	-- and after the settings change.
+-- События:  dimaster.on("startup" | "title" | "cwd" | "focus" | "notification", function(value) end)	-- Events:   dimaster.on("startup" | "title" | "cwd" | "focus" | "notification", function(value) end)
+-- Команды:  dimaster.command(имя, название_в_палитре, function() end)	-- Commands: dimaster.command(name, palette_title, function() end)
+--           клавиша: { key = "d", mods = "ctrl+shift", action = "plugin:insert_date" }	--           key: { key = "d", mods = "ctrl+shift", action = "plugin:insert_date" }
+-- Действия: dimaster.send(текст), dimaster.action(имя), dimaster.notify(заголовок, текст),	-- Actions:  dimaster.send(text), dimaster.action(name), dimaster.notify(title, text),
+--           dimaster.log(текст)	--           dimaster.log(text)
+-- Чтение:   dimaster.title(), dimaster.cwd(), dimaster.selection(), dimaster.screen_text()	-- Reading:  dimaster.title(), dimaster.cwd(), dimaster.selection(), dimaster.screen_text()
+dimaster.command("insert_date", dimaster.tr("Вставить сегодняшнюю дату"), function()	dimaster.command("insert_date", dimaster.tr("Insert today's date"), function()
+-- Точка входа настроек DimaSter. Обычно менять этот файл не нужно.	-- DimaSter settings entry point. You normally do not need to change it.
+-- Настройки складываются из слоёв: каждый следующий перекрывает предыдущий.	-- Settings are built from layers: each next one overrides the previous.
+-- Порядок слоёв описан в lib/layers.lua, правила объединения — в lib/merge.lua.	-- Layer order is in lib/layers.lua, merge rules are in lib/merge.lua.
+-- Какие файлы и в каком порядке участвуют в настройках.	-- Which files take part in the settings and in what order.
+-- Отсутствующий файл просто пропускается, ошибка внутри файла — показывается.	-- A missing file is skipped, an error inside a file is reported.
+-- Глобальная таблица dimaster даёт контекст: hostname, desktop, session,	-- The global dimaster table gives context: hostname, desktop, session,
+-- базовые настройки, по одному файлу на тему	-- base settings, one file per topic
+  -- вид интерфейса: сначала settings/ui.lua, затем прежний ui.lua в корне	  -- interface looks: settings/ui.lua first, then legacy ui.lua at root
+  -- окружение: композитор, дисплейный сервер, удалённая сессия	  -- environment: compositor, display server, remote session
+  -- явный выбор: DIMASTER_PROFILE=presentation dimaster	  -- explicit choice: DIMASTER_PROFILE=presentation dimaster
+  -- конкретная машина и личные правки — самые сильные	  -- this machine and personal edits win
+  assert(type(layer) == "table", name .. dimaster.tr(".lua должен возвращать таблицу"))	  assert(type(layer) == "table", name .. dimaster.tr(".lua must return a table"))
+-- Объединение слоёв настроек.	-- Merging of settings layers.
+-- Таблицы-словари объединяются рекурсивно, списки заменяются целиком.	-- Dictionaries are merged recursively, lists are replaced as a whole.
+-- Исключение — keys: сочетания из всех слоёв складываются, и более поздний	-- The exception is keys: bindings of all layers are appended, and a later
+-- слой переназначает те же клавиши.	-- layer rebinds the same keys.
+-- Личные правки: этот слой применяется последним, и мастер его не трогает.	-- Personal edits: this layer is applied last and the wizard leaves it alone.
+-- Примеры:	-- Examples:
+--   return { language = "en" } -- auto | ru | en | свой lang/<код>.lua	--   return { language = "en" } -- auto | ru | en | your lang/<code>.lua
+-- Профиль для показа экрана: DIMASTER_PROFILE=presentation dimaster	-- Screen sharing profile: DIMASTER_PROFILE=presentation dimaster
+-- Применяется, когда DimaSter запущен внутри SSH-сессии (проброс X11/Wayland).	-- Used when DimaSter runs inside an SSH session (X11/Wayland forwarding).
+-- Эффекты по сети дороги, поэтому выключаются.	-- Effects are expensive over the network, so they are turned off.
+-- Настройки только для Hyprland. Размытие там задаётся правилами композитора:	-- Hyprland only. Blur is configured there with compositor rules:
+-- Цвета, отступы и курсор.	-- Colors, padding and cursor.
+  -- theme = "nord", -- или catppuccin-mocha, gruvbox-dark, themes/<имя>.lua	  -- theme = "nord", -- or catppuccin-mocha, gruvbox-dark, themes/<name>.lua
+-- Шрифт. size — в пунктах, dirs — свои каталоги со шрифтами.	-- Font. size is in points, dirs are your own font directories.
+-- Окно. decorations: auto, own (своя рамка), system, none.	-- Window. decorations: auto, own (own frame), system, none.
+-- Анимации.	-- Animations.
+-- Поведение терминала.	-- Terminal behaviour.
+  -- shell = { "/usr/bin/fish" }, -- по умолчанию $SHELL	  -- shell = { "/usr/bin/fish" }, -- $SHELL by default
+  -- выделенное мышью: primary, clipboard или off	  -- mouse selection goes to: primary, clipboard or off
+  -- программы могут писать в буфер обмена (OSC 52)	  -- programs may write to the clipboard (OSC 52)
+    empty = "∅ Ничего не найдено",	    empty = "∅ Nothing found",
+  -- строка статуса настраивается в statusbar.lua	  -- the status bar is configured in statusbar.lua
+    -- git status в чужом репозитории может выполнить его код	    -- git status in a foreign repository may run its code
+  -- dimaster ctl: управление окнами из командной строки	  -- dimaster ctl: controlling windows from the command line
+  -- восстановление пишет вывод терминала на диск, поэтому включается явно	  -- restore writes terminal output to disk, so it is opt-in
+-- Сочетания клавиш. Список дополняет стандартные и переназначает совпадающие.	-- Key bindings. The list adds to the defaults and rebinds matching keys.
+-- Действия: copy, paste, paste_primary, scroll_page_up, scroll_page_down,	-- Actions: copy, paste, paste_primary, scroll_page_up, scroll_page_down,
+-- reload_config, search, vi_mode, command_palette, none (отдать программе).	-- reload_config, search, vi_mode, command_palette, none (send to the program).
+-- Стандартные: Ctrl+Shift+C/V, Ctrl+Shift+F (поиск), Ctrl+Shift+Space (vi),	-- Defaults: Ctrl+Shift+C/V, Ctrl+Shift+F (search), Ctrl+Shift+Space (vi),
+-- Ctrl+Shift+P / Super+Shift+P (палитра), Ctrl =/-/0 (кегль), Shift+PageUp/PageDown.	-- Ctrl+Shift+P / Super+Shift+P (palette), Ctrl =/-/0 (font size), Shift+PageUp/PageDown.
+-- Цвета, перенесённые из другого терминала.	-- Colors imported from another terminal.
+-- Цепочки, таблицы и приставки: docs/lua/settings/keys.md.	-- Sequences, tables and prefixes: docs/lua/settings/keys.md.
+ВСТАВКА	PASTE
+{n} строк и управляющие символы	{n} lines and control characters
+управляющие символы	control characters
+{n} строк без bracketed paste	{n} lines without bracketed paste
+ Опасная вставка ({reason}): Enter — вставить · Пробел — в одну строку · Esc — отмена 	 Unsafe paste ({reason}): Enter — paste · Space — single line · Esc — cancel 
+ВЫХОД	CLOSE
+ Закрыть окно терминала? Enter/y — да · Esc/n — отмена 	 Close terminal window? Enter/y — yes · Esc/n — cancel 
+Выбрать файл (fzf)	Pick file (fzf)
+Перейти в папку (zoxide)	Jump to directory (zoxide)
+ Файлы: {q}_	 Files: {q}_
+ Папки: {q}_	 Dirs: {q}_
+ Поиск: {q}_	 Filter: {q}_
+ВЫБОР	PICKER
+  -- random = "~/Pictures/avatars", -- папка: каждый запуск новая картинка	  -- random = "~/Pictures/avatars", -- a folder: a new picture on every run
+ ✓ Скопировано: {count} 	 ✓ Copied: {count} 
+    notice = { -- плашка после копирования	    notice = { -- toast after copying
+      -- text = " ✓ Скопировано: {count} ",	      -- text = " ✓ Copied: {count} ",
+      -- свой вид (иначе как у panel): background, color, radius, padding, opacity	      -- own looks (otherwise as panel): background, color, radius, padding, opacity
+      -- primary = false, -- показывать и при простом выделении мышью	      -- primary = false, -- also show on plain mouse selection
+Копировать вывод последней команды	Copy last command output
+dimaster.bind: нужны клавиша и функция	dimaster.bind: a key and a function are required
+dimaster.every: нужны секунды и функция	dimaster.every: seconds and a function are required
+dimaster.set: нужны числа, строки, флаги и таблицы	dimaster.set: only numbers, strings, flags and tables
+dimaster.set: нужна таблица	dimaster.set: a table is required
+таймер 	timer 
+в ~/.ssh/config нет серверов	no hosts in ~/.ssh/config
+нет сниппетов: добавьте snippets в local.lua	no snippets: add snippets to local.lua
+контейнеров нет	no containers
+Docker не отвечает	Docker is not responding
+ SSH: {q}_  (Enter подключиться)	 SSH: {q}_  (Enter to connect)
+ Сниппеты: {q}_	 Snippets: {q}_
+ Docker: {q}_  (Enter войти · ^L логи · ^S старт/стоп · ^R перезапуск)	 Docker: {q}_  (Enter shell · ^L logs · ^S start/stop · ^R restart)
+ {field}: {q}_	 {field}: {q}_
+SSH: подключиться к серверу	SSH: connect to a server
+Сниппеты	Snippets
+Docker: быстрый вход в контейнер	Docker: quick container login
+Скин не сохранён: {error}	Skin not saved: {error}
+Как в настройках	As configured
+ Скины: {q}_	 Skins: {q}_
+ клик или Enter — выбрать · Esc — закрыть	 click or Enter to keep · Esc to close
+СКИНЫ	SKINS
+Скины: витрина цветов	Skins: color gallery
+ Стиль:  ◀  {name}  ▶	 Style:  ◀  {name}  ▶
+ ←→ стиль · клик/Enter — выбрать · Esc	 ←→ style · click/Enter keep · Esc
+Стекло	Glass
+Неон	Neon
+Минимализм	Minimal
+Ретро	Retro
+Закат	Sunset
+Ночной город	Night city
+Лепестки	Petals
+macOS	macOS
+Приглашение не перекрашено: {error}	Prompt not recolored: {error}
+Фон: {name}	Background: {name}
+Фон не прочитан: {path}	Background not read: {path}
+неизвестный формат	unknown format
+разделитель — один знак	separator must be a single character
+укажите файл или передайте данные по конвейеру	pass a file or pipe data in
+{path}: {error}	{path}: {error}
+Строка скопирована	Row copied
+Сохранено: {path}	Saved: {path}
+Схема	Schema
+Неизвестная команда: {command}	Unknown command: {command}
+f — вид · c — копировать · Esc — назад	f — view · c — copy · Esc — back
+{title} [{tab}/{tabs}] · строка {row}/{rows} · {column}	{title} [{tab}/{tabs}] · row {row}/{rows} · {column}
+просмотр таблиц выключен в view.lua	table viewer is disabled in view.lua
+-- Вид DimaSter из коробки: с него начинает мастер настройки.	-- DimaSter's look out of the box: the setup wizard starts from it.
+  -- папка с картинками: при каждом запуске новая	  -- a folder of pictures: a new one on every launch
+  -- размеры в ячейках; position: left | right | top; fit: cover | contain | stretch	  -- sizes in cells; position: left | right | top; fit: cover | contain | stretch
+  -- border: "rounded" | "single" | "double" | "heavy" | "none"	  -- border: "rounded" | "single" | "double" | "heavy" | "none"
+-- Просмотр таблиц: dimaster view файл.csv	-- Table viewer: dimaster view file.csv
+-- Все ключи описаны в документации, раздел «Просмотр таблиц».	-- Every key is described in the docs, section "Table viewer".
+Нет числовой колонки: {column}	No numeric column: {column}
+Esc — назад к таблице	Esc — back to the table
+после --send нужна команда	--send needs a command
+нет открытого просмотрщика: {error}	no open viewer: {error}
+Контейнеры	Containers
+Проекты	Projects
+Образы	Images
+Тома	Volumes
+Сети	Networks
+Готово	Done
+Выполняется…	Working…
+Удалить всё неиспользуемое?	Remove everything unused?
+Остановить и удалить проект {name}?	Stop and remove project {name}?
+Удалить {name}?	Remove {name}?
+Загрузка…	Loading…
+Пусто	Empty
+{question}  y — да, любая другая — нет	{question}  y — yes, any other key — no
+j/k — прокрутка · q — назад	j/k — scroll · q — back
+логи идут · k — выше · q — назад	following logs · k — up · q — back
+логи отмотаны · G — к свежим · q — назад	logs scrolled back · G — latest · q — back
+s старт/стоп · r перезапуск · l логи · Enter shell · d удалить · h сервер · q выход	s start/stop · r restart · l logs · Enter shell · d remove · h server · q quit
+← → вкладки · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · / filter · d remove · D prune · h server · q quit
+← → вкладки · Enter подробнее · / фильтр · d удалить · D очистить · h сервер · q выход	← → tabs · Enter details · / filter · d remove · D prune · h server · q quit
+Помощь	Help
+Настр	Setup
+Поиск	Search
+Фильтр	Filter
+Дерево	Tree
+Сорт	SortBy
+Убить	Kill
+Выход	Quit
+Enter выбрать   Esc отмена	Enter select   Esc cancel
+Enter/Space переключить   Esc назад	Enter/Space toggle   Esc back
+Enter применить   Esc отмена	Enter apply   Esc cancel
+Дерево процессов	Process tree
+Показывать потоки	Show threads
+Только мои процессы	Only my processes
+Подтверждать отправку сигнала	Confirm signal sending
+Интервал обновления	Refresh interval
+/ поиск · f фильтр · o сорт · t дерево · S настр · x убить · K сигналы · q выход	/ search · f filter · o sort · t tree · S setup · x kill · K signals · q quit
+экран контейнеров выключен в docker.lua	the container screen is disabled in docker.lua
+Docker	Docker
+-- Контейнеры: dimaster docker (в терминале Ctrl+Alt+D)	-- Containers: dimaster docker (Ctrl+Alt+D in the terminal)
+-- Все ключи описаны в документации, раздел «Контейнеры».	-- Every key is described in the docs, section "Containers".
+ система  CPU {cpu}%  {memory} 	 system  CPU {cpu}%  {memory} 
+ГБ	GB
+      -- system = " система  CPU {cpu}%  {memory} ", -- пока ничего не запущено	      -- system = " system  CPU {cpu}%  {memory} ", -- while nothing is running
+--       system_cpu, system_memory — вся машина.	--       system_cpu, system_memory — the whole machine.
+больше — программа может занять всю память одной escape-строкой	bigger: a program can fill memory with one escape string
+больше — программа может положить в буфер обмена огромный текст	bigger: a program can put huge text into the clipboard
+больше — длинные заголовки и пути от программ занимают память	bigger: long titles and paths from programs use memory
+больше — растёт память под ссылки	bigger: more memory for links
+больше — программа может подсунуть огромный адрес	bigger: a program can send a huge address
+меньше — частая очистка ссылок тормозит вывод	smaller: frequent link cleanup slows output
+больше — картинки могут занять всю память	bigger: images can fill all memory
+больше — декодирование картинок может занять всю память	bigger: image decoding can fill all memory
+больше — медленная прокрутка с картинками	bigger: slow scrolling with images
+больше — медленная отрисовка строки	bigger: slow line drawing
+больше — программа может прислать или прочитать огромный файл	bigger: a program can send or read a huge file
+больше — огромная картинка займёт всю память	bigger: a huge image fills all memory
+больше — программы копят режимы клавиатуры	bigger: programs pile up keyboard modes
+больше — огромный PNG займёт всю память	bigger: a huge PNG fills all memory
+больше — Sixel может занять всю память	bigger: Sixel can fill all memory
+больше — Sixel может надолго подвесить окно	bigger: Sixel can freeze the window for long
+больше — огромный GIF займёт всю память	bigger: a huge GIF fills all memory
+больше — анимация может занять всю память	bigger: animation can fill all memory
+секунды; больше — зависший ffmpeg дольше держит окно	seconds; bigger: a hung ffmpeg holds the window longer
+больше — вывод ffmpeg может занять всю память	bigger: ffmpeg output can fill all memory
+больше — клиент dimaster ctl может занять память	bigger: a dimaster ctl client can use up memory
+секунды; больше — зависший клиент дольше держит соединение	seconds; bigger: a hung client keeps the connection longer
+больше — ответы программе, которая их не читает, копятся в памяти	bigger: unread replies to a program pile up in memory
+меньше — выше нагрузка на процессор и видеокарту	smaller: more CPU and GPU load
+больше — зависшая программа дольше замораживает экран	bigger: a hung program freezes the screen longer
+меньше — shell может получить неверный размер окна	smaller: the shell may get a wrong window size
+меньше — частый звонок плодит процессы	smaller: a frequent bell spawns many processes
+толщина рамки вспышки	thickness of the flash frame
+меньше — подсветка команд чаще читает диск	smaller: highlighting reads the disk more often
+секунды; больше — зависший датчик дольше не обновляется	seconds; bigger: a hung sensor stays stale longer
+больше — плагины получают больше вывода и тормозят	bigger: plugins get more output and slow down
+больше — настройки от плагинов копятся в памяти	bigger: plugin settings pile up in memory
+больше — плагины, вызывающие друг друга, могут подвесить окно	bigger: plugins calling each other can freeze the window
+больше — зацикленные Include в ssh_config читаются дольше	bigger: looped Include in ssh_config is read longer
+больше — плагин может завалить окно действиями	bigger: a plugin can flood the window with actions
+больше — медленный плагин подвешивает окно	bigger: a slow plugin freezes the window
+больше — рисунок плагина тормозит отрисовку	bigger: plugin drawing slows rendering
+больше — сложные фигуры тормозят отрисовку	bigger: complex shapes slow rendering
+больше — строка статуса закрывает терминал	bigger: the status bar covers the terminal
+больше — строка статуса тормозит отрисовку	bigger: the status bar slows rendering
+больше — отступы бара могут занять всё окно	bigger: bar margins can take the whole window
+больше — зацикленный импорт читается дольше	bigger: looped imports are read longer
+больше — картинка fetch заполняет весь экран	bigger: the fetch picture fills the screen
+больше — дольше подбираются цвета по картинке	bigger: colors from a picture take longer
+меньше — медленнее отрисовка; больше — растёт память	smaller: slower rendering; bigger: more memory
+меньше — угловатые буквы; больше — медленнее	smaller: jagged letters; bigger: slower
+больше — журналы занимают память	bigger: logs use memory
+больше — одна строка журнала занимает память	bigger: one log line uses memory
+меньше — журналы отстают	smaller: logs lag behind
+больше — вывод docker может занять всю память	bigger: docker output can fill all memory
+больше — клиент view --send может занять память	bigger: a view --send client can use up memory
+больше — дольше открываются таблицы	bigger: tables open longer
+  -- защитные пределы: раскомментируйте строку, чтобы изменить	  -- safety limits: uncomment a line to change it
+меньше — долгие запросы view обрываются; больше — зависший держит программу	smaller: long view queries are cut; bigger: a stuck one holds the program
+больше — результат запроса может занять всю память	bigger: a query result can fill all memory
+больше — сложный поиск может занять всю память	bigger: a complex search can fill all memory
+меньше — выше нагрузка на процессор	smaller: more CPU and GPU load
+секунды ожидания окна view --remote	seconds to wait for a view --remote window
+секунды ожидания ответа view --send	seconds to wait for a view --send reply
+меньше — выше нагрузка; больше — экраны view и docker отстают	smaller: more load; bigger: view and docker screens lag
+больше — после паузы курсор прыгает	bigger: the cursor jumps after a pause
+больше — длинные подписи плагинов тормозят отрисовку	bigger: long plugin labels slow rendering
+больше — анимации картинок идут рывками	bigger: image animations stutter
+больше — история может занять всю память	bigger: scrollback can fill all memory
+больше — сохранённая сессия занимает диск	bigger: a saved session fills the disk
+наибольший радиус углов панелей	largest panel corner radius
+наибольший внутренний отступ панелей и заголовка	largest padding of panels and title
+наибольшая ширина палитры в ячейках	largest palette width in cells
+наибольшее число строк в списках	largest number of list rows
+наибольшая ширина полосы прокрутки и миникарты	largest scrollbar and minimap width
+наименьшее время плашки	shortest notice time
+наибольшее время плашки	longest notice time
+наибольший отступ плашки	largest notice margin
+наибольший начальный размер окна в ячейках	largest initial window size in cells
+наибольшая ширина логотипа fetch	widest fetch logo
+наименьшая высота ползунка	smallest scrollbar thumb height
+высота метки на полосе прокрутки	height of a scrollbar mark
+высота одной полоски миникарты	height of one minimap bar
+наименьшая высота рамки миникарты и поля слева	smallest minimap view height and left field
+толщина полоски выполнения	thickness of the progress bar
+средняя толщина пульсирующей рамки	middle thickness of the glowing frame
+размах пульсации рамки	pulse amplitude of the frame
+наименьшая ширина панели истории в ячейках	narrowest history panel in cells
+зазор между монитором и миникартой	gap between monitor and minimap
+отступ монитора от края	monitor margin from the edge
+ширина витрины скинов в ячейках	skin gallery width in cells
+строк в витрине скинов	rows in the skin gallery
+поля презентации: ширина окна делится на это число	presentation margins: window width divided by this
+наименьшее поле презентации сверху	smallest top margin in presentation
+наименьшее затемнение фото, проценты	weakest photo shade, percent
+наибольшее затемнение фото, проценты	strongest photo shade, percent
+ширина рисованного фона в пикселях	drawn background width in pixels
+высота рисованного фона в пикселях	drawn background height in pixels
+место под волной: толщин линии от низа ячейки	room under the wave: line thicknesses from the cell bottom
+шаг двойного подчёркивания в толщинах линии	double underline step in line thicknesses
+шаг точек подчёркивания в толщинах линии	dotted underline step in line thicknesses
+шаг штрихов, проценты ширины ячейки	dash step, percent of cell width
+длина штриха, проценты ширины ячейки	dash length, percent of cell width
+высота зачёркивания, проценты от базовой линии	strikethrough position, percent of the baseline
+толщина контура курсора в толщинах линии	cursor outline in line thicknesses
+наибольшая плавная прокрутка в строках	longest smooth scroll in rows
+яркость фона, ниже которой текст для контраста светлеет	background brightness below which contrast text turns light
+отступ образца цвета: строка делится на это число	color swatch offset: line divided by this
+насколько образец ниже строки: строка делится на это число	how much shorter the swatch is: line divided by this
+ширина подложки образцов в ячейках	swatch backdrop width in cells
+левая доля строки стиля, щелчок по которой листает назад	left share of the style row that pages back on click
+наименьшая разрешённая прозрачность, проценты	smallest allowed opacity, percent
+наибольшая разрешённая прозрачность, проценты; выше 100 на экране не отличается	largest allowed opacity, percent; above 100 looks the same
+наименьшая ширина панели истории, проценты окна	narrowest history panel, percent of the window
+наибольшая ширина панели истории, проценты окна	widest history panel, percent of the window
+ Дополнение: {q}_	 Completion: {q}_
+соседние строки, рисуемые при плавной прокрутке	neighbouring rows drawn during smooth scrolling
+шаг подбора кегля под узкое окно в десятых пункта	font fitting step for narrow windows, in tenths of a point
+устаревший предел; сейчас не управляет активным атласом глифов	legacy limit; does not currently control the active glyph atlas
+папка не найдена	folder not found
+Команды проекта	Project commands
+ Проект: {q}_  (Enter выполнить · Shift+Enter вставить)	 Project: {q}_  (Enter run · Shift+Enter insert)
+в этой папке команд проекта нет	no project commands in this folder
+это нельзя удалить	this cannot be deleted
+в корзине нет: {name}	not in the trash: {name}
+уже существует: {path}	already exists: {path}
+не найден домашний каталог	home directory not found
+использование: trash файл… | --list | --restore имя	usage: trash file… | --list | --restore name
+неизвестный формат архива: {name}	unknown archive format: {name}
+пустая команда	empty command
+использование: pack архив файл…	usage: pack archive file…
+занято    использовано / всего  свободно  где	used      used / total          free  where
+всего: {count} объектов	total: {count} items
+не прочитано: {count}	not readable: {count}
+память	memory
+команда	command
+это не обычный файл	not a regular file
+файл больше {limit} КиБ	file is larger than {limit} KiB
+двоичный файл не показывается	binary files are not shown
+git diff завершился с ошибкой	git diff failed
+изменений нет	no changes
+упаковать папку	pack a directory
+распаковать в папку	extract into a directory
+показать содержимое	list the contents
+найти файлы по имени	find files by name
+файлы больше 100 МБ	files larger than 100 MB
+изменённые за сутки	changed within a day
+искать в файлах с номерами строк	search files with line numbers
+без учёта регистра, с контекстом	ignore case, with context
+краткая история ветками	compact history graph
+отменить изменения файла	discard changes in a file
+отменить коммит, изменения оставить	undo a commit, keep changes
+отложить все изменения	stash all changes
+создать ветку и перейти	create a branch and switch
+войти с ключом	log in with a key
+пробросить порт к себе	forward a remote port here
+скопировать на сервер	copy to a server
+синхронизировать с прогрессом	synchronise with progress
+скачать под тем же именем	download keeping the name
+ответ вместе с заголовками	response with headers
+сделать исполняемым	make executable
+доступ только владельцу	owner access only
+сменить владельца папки	change the owner of a directory
+символическая ссылка	symbolic link
+попросить процесс завершиться	ask a process to exit
+завершить принудительно	force kill
+кто слушает порты	who listens on ports
+состояние службы	service status
+следить за журналом службы	follow a service log
+все контейнеры	all containers
+следить за журналом контейнера	follow container logs
+shell внутри контейнера	shell inside a container
+удалить найденное, пробелы в именах безопасны	remove matches, safe with spaces
+строки с 10 по 20	lines 10 to 20
+заменить в самом файле	replace in place
+второй столбец	second column
+самые частые строки	most frequent lines
+следить за концом файла	follow the end of a file
+место на дисках	disk space
+размеры всего в папке	sizes of everything here
+примеров нет: {name}	no examples: {name}
+показаны не все результаты	not all results are shown
+нужно указать, что искать	specify what to search for
+наибольшая глубина обхода для поиска и дерева	maximum traversal depth for search and tree
+наибольшая ширина полосы заполнения	maximum width of a usage bar
+наибольший счётчик поиска символа в Vi-режиме	maximum count for character search in vi mode
+      -- SVG-путь значка задаётся в квадрате 24×24, text — ширина кнопки	      -- The SVG path of an icon is set in a 24×24 square, text is the button width
+процесс уже завершён	the process has already exited
+Отправить сигнал {signal} процессу {pid}? y/n	Send signal {signal} to process {pid}? y/n
+работает	up
+задач, потоков, активных	tasks, threads, running
+пауза	paused
+Готово: {count}	Done: {count}
+Не получилось: {error}	Failed: {error}
+нет доступа	no access
+Открытые файлы	Open files
+Порты	Ports
+Enter отправить   Esc отмена	Enter send   Esc cancel
+? справка  / поиск  Enter подробно  m отметить  K сигналы  q выход	? help  / search  Enter details  m tag  K signals  q quit
+Монитор процессов	Process monitor
+{key} → {action}	{key} → {action}
+Отменено	Cancelled
+Сочетание снято: {action}	Shortcut cleared: {action}
+Настройки: изменить конфиг	Settings: edit config
+Настройки: изменение биндов	Settings: change keybindings
+Палитра команд	Command palette
+Ошибка в настройках: {error}	Settings error: {error}
+Настройки применены	Settings applied
+Свои клавиши сброшены	Your keybindings were reset
+Сбросить все свои клавиши	Reset all your keybindings
+не назначено	not assigned
+КЛАВИШИ	KEYS
+ Клавиши: {q}_  — выберите действие, затем нажмите новое сочетание	 Keys: {q}_  — pick an action, then press the new shortcut
+Нажмите новое сочетание  (Esc — отмена · Backspace — снять)	Press the new shortcut  (Esc — cancel · Backspace — clear)
+Сейчас: {keys}	Now: {keys}
+ Конфиги: {q}_  — Enter откроет файл в «{editor}»	 Configs: {q}_  — Enter opens the file in {editor}
+    labels = { binds_header = " Клавиши: {q}_  — выберите действие, затем нажмите новое сочетание", bound = "{key} → {action}", cancelled = "Отменено", capture = "Нажмите новое сочетание  (Esc — отмена · Backspace — снять)", capture_now = "Сейчас: {keys}", cleared = "Сочетание снято: {action}", edit_config = "Настройки: изменить конфиг", files_header = " Конфиги: {q}_  — Enter откроет файл в «{editor}»", rebind_keys = "Настройки: изменение биндов", reload_error = "Ошибка в настройках: {error}", reloaded = "Настройки применены", reset = "Свои клавиши сброшены", reset_item = "Сбросить все свои клавиши", unbound = "не назначено" },	    labels = { binds_header = " Keys: {q}_  — pick an action, then press the new shortcut", bound = "{key} → {action}", cancelled = "Cancelled", capture = "Press the new shortcut  (Esc — cancel · Backspace — clear)", capture_now = "Now: {keys}", cleared = "Shortcut cleared: {action}", edit_config = "Settings: edit config", files_header = " Configs: {q}_  — Enter opens the file in {editor}", rebind_keys = "Settings: change keybindings", reload_error = "Settings error: {error}", reloaded = "Settings applied", reset = "Your keybindings were reset", reset_item = "Reset all your keybindings", unbound = "not assigned" },
+Настройки	Settings
+Окна	Windows
+Вид	Look
+Правка и поиск	Edit and search
+Прочее	Other
+Копировать выделенное	Copy the selection
+Вывод последней команды в буфер	Last command output to the clipboard
+История команд с их выводом	Command history with output
+Контейнеры, образы, тома и сети в новом окне	Containers, images, volumes and networks in a new window
+Выбрать контейнер и войти в него	Pick a container and enter it
+Открыть файл настроек в редакторе	Open a settings file in the editor
+Мельче шрифт	Smaller font
+Крупнее шрифт	Larger font
+Шрифт из настроек	Font from the settings
+Метки на ссылках и путях	Labels on links and paths
+Переход в частую папку	Jump to a frequent folder
+Карта истории прокрутки	Scrollback minimap
+Новое окно в этой же папке	New window in the same folder
+Вставить из буфера	Paste from the clipboard
+Вставить выделенное мышью	Paste the mouse selection
+Нечёткий выбор файла	Fuzzy file picker
+Крупный шрифт для показа	Large font for presenting
+Монитор процессов в новом окне	Process monitor in a new window
+Сборка и тесты проекта в этой папке	Build and test commands of this project
+К следующему приглашению	To the next prompt
+К предыдущему приглашению	To the previous prompt
+Назначить свои клавиши	Assign your own keys
+Перечитать настройки	Reload the settings
+Применить конфиг без ожидания	Apply the config right now
+Поиск по истории прокрутки	Search the scrollback
+Цветовые схемы и стили окна	Color schemes and window looks
+Свои готовые команды	Your saved commands
+Подключиться к серверу из ~/.ssh/config	Connect to a server from ~/.ssh/config
+Добавить sudo к набранной команде	Add sudo to the typed command
+Загрузка системы в углу окна	System load in the window corner
+Показать или скрыть строку статуса	Show or hide the status bar
+Управление курсором как в Vim	Cursor control like in Vim
+команды есть, но не установлены: {names}	commands exist but are not installed: {names}
+ Опасная команда ({reason}): y — вставить · Esc — отмена 	 Dangerous command ({reason}): y — paste · Esc — cancel 
+рекурсивная смена прав от корня	recursive permission change from the root
+dd пишет прямо на устройство	dd writes straight to a device
+удаление данных в SQL	data deletion in SQL
+форк-бомба	fork bomb
+принудительная отправка в git	forced git push
+git reset --hard стирает правки	git reset --hard discards changes
+создание файловой системы стирает диск	creating a file system erases the disk
+скрипт из сети сразу в shell	a script from the network straight into the shell
+запись прямо на диск	writing straight to a disk
+рекурсивное удаление	recursive delete
+необратимое стирание	irreversible wipe
+Сбросить состояние терминала	Reset the terminal state
+Состояние терминала сброшено	Terminal state reset
+Цвета, мышь и курсор по умолчанию	Colors, mouse and cursor back to defaults
+Разобрать последнюю ошибку	Explain the last error
+Что значит код выхода последней ошибки	What the exit code of the last error means
+{command}: код {code} — {reason}	{command}: code {code} — {reason}
+Неудачных команд нет	No failed commands
+Открыть вывод в просмотрщике	Open the output in the viewer
+Таблица или JSON из вывода в dimaster view	A table or JSON from the output in dimaster view
+Вывод не похож на таблицу или JSON	The output does not look like a table or JSON
+ Рискованная команда ({reason}): Enter — выполнить · Esc — отмена 	 Risky command ({reason}): Enter — run · Esc — cancel 
+ Опасная команда ({reason}): y — выполнить · Esc — отмена 	 Dangerous command ({reason}): y — run · Esc — cancel 
+рекурсивное удаление корня, дома или всего здесь	recursive delete of the root, the home folder or everything here
+-- cpu экономит память, но без прозрачности; нужен перезапуск	-- cpu saves memory but has no transparency; restart required
+сколько прошлых кадров помнит рендер процессором	how many past frames the CPU renderer remembers
+Стандартный CPU-рендерер — сбросить Lua-настройки	Default CPU renderer — reset Lua settings
+Переключиться на GPU-рендерер	Switch to GPU renderer
+сеанс на сервере ({program}): команды локальной папки скрыты	remote session ({program}): local folder commands are hidden
+
+сценарий выполняется слишком долго	script took too long
+dimaster.on_key: нужна функция	dimaster.on_key: expected a function
+dimaster.on_input: нужна функция	dimaster.on_input: expected a function
+dimaster.on_cells: нужна функция	dimaster.on_cells: expected a function
+dimaster.pick: нужен список	dimaster.pick: expected a list
+ПОДТВЕРЖДЕНИЕ	CONFIRM
+-- События:  dimaster.on("startup"|"title"|"cwd"|"command"|"focus"|"output"|"mode"|"resize"|"mouse", fn)	-- Events:   dimaster.on("startup"|"title"|"cwd"|"command"|"focus"|"output"|"mode"|"resize"|"mouse", fn)
+--           dimaster.notice(текст), dimaster.copy(текст), dimaster.pick(opts, cb), dimaster.log(текст)	--           dimaster.notice(text), dimaster.copy(text), dimaster.pick(opts, cb), dimaster.log(text)
+-- Хуки/UI:  dimaster.on_key(fn), dimaster.on_input(fn), dimaster.on_cells(fn), dimaster.output_rules(rules)	-- Hooks/UI: dimaster.on_key(fn), dimaster.on_input(fn), dimaster.on_cells(fn), dimaster.output_rules(rules)
+-- Чтение:   dimaster.title(), dimaster.cwd(), dimaster.cursor(), dimaster.size(), dimaster.row(y), dimaster.cell(r, c)	-- Reading:  dimaster.title(), dimaster.cwd(), dimaster.cursor(), dimaster.size(), dimaster.row(y), dimaster.cell(r, c)
+-- Полный справочник: docs/lua/api.md	-- Full reference: docs/lua/api.md
+больше — горячие хуки ввода/ячеек тормозят ввод и отрисовку	bigger: hot input/cell hooks slow down typing and frames
+больше — Lua-оверлей может перегрузить сборку кадра	bigger: Lua cell overlays may overload frame composition
+больше — большое число правил подсветки вывода замедляет обработку	bigger: many output highlight rules slow down output processing
+dimaster.spawn: нужна программа	dimaster.spawn: expected program name
+плагины не загружены	plugins are not loaded
+слишком много фоновых процессов	too many background processes
+Пользовательские WGSL-шейдеры работают только с renderer = gpu	Custom WGSL shaders require renderer = gpu
+больше — вывод фонового процесса dimaster.spawn занимает больше памяти	bigger: dimaster.spawn background process output uses more memory
+дольше — фоновый процесс dimaster.spawn может висеть дольше до принудительного завершения	bigger: dimaster.spawn background process can run longer before forced kill
+больше — плагины могут держать больше одновременных фоновых процессов	bigger: plugins can keep more concurrent background processes
+ещё раз — пара, пауза — одиночное	tap again for pair, wait for single
+
+команда выключена в Lua-конфиге	command is disabled in Lua config
+{question}  {keys} — да, любая другая — нет	{question}  {keys} — yes, any other key — no

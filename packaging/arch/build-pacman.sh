@@ -3,6 +3,8 @@
 set -eu
 
 VERSION="${1:-2.2.0}"
+# makepkg запрещает '-' в pkgver — заменяем на '_'.
+PKGVER="$(printf '%s' "$VERSION" | tr '-' '_')"
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 OUT="$ROOT/target/arch"
 
@@ -18,7 +20,7 @@ cp assets/dimaster.svg assets/dimaster.png LICENSE "$OUT/files/"
 
 cat > "$OUT/PKGBUILD" <<EOF
 pkgname=dimaster
-pkgver=${VERSION}
+pkgver=${PKGVER}
 pkgrel=1
 pkgdesc="Linux terminal emulator with Lua configuration and graphics protocols"
 arch=('x86_64')

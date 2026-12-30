@@ -1,0 +1,17 @@
+[package]
+name = "dimaster-top"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crossterm.workspace = true
+dimaster-config.workspace = true
+dimaster-i18n.workspace = true
+dimaster-limits.workspace = true
+dimaster-view.workspace = true
+libc.workspace = true
+unicode-width.workspace = true

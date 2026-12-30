@@ -27,7 +27,7 @@ impl ShellKind {
             "zsh" => Some(Self::Zsh),
             "bash" => Some(Self::Bash),
             "fish" => Some(Self::Fish),
-            "plain" | "raw" => Some(Self::Plain),
+            "plain" | "raw" | "dimash" => Some(Self::Plain),
             _ => None,
         }
     }

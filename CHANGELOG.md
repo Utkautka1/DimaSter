@@ -8,6 +8,12 @@
 - **`dimaster --setup`:** при обнаружении `dimash` автоматически создаётся стартовый `~/.config/dimash/init.lua` (если файл ещё не существует) с включённой `dimash.ecosystem`.
 - **CI:** в `.github/workflows/ci.yml` добавлен опциональный шаг `Mirror release to Gitea` (активируется при наличии секрета `GITEA_TOKEN` на GitHub).
 
+### Исправления
+- **CI и упаковка:**
+  - В `.github/workflows/ci.yml` джобы `packages`, `docker`, `release` и `aur` пропускают macOS-пререлизные теги (`!contains(github.ref_name, '-macos')`).
+  - В `packaging/rpm/build-rpm.sh` версия нормализуется (`-` → `~`), в `packaging/arch/build-pacman.sh` (`-` → `_`), чтобы `rpmbuild` и `makepkg` не падали на pre-release тегах.
+  - В `mac/crates/dimaster-view/Cargo.toml` добавлена Unix-зависимость `libc.workspace = true` (исправляет `E0433` в `crates/dimaster-view/src/data/remote.rs` в macOS CI).
+
 ## 2.3.0 — 30 декабря 2026
 
 ### Новые возможности

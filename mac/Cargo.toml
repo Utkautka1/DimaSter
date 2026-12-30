@@ -1,0 +1,73 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.2.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+dimaster-vt = { path = "crates/dimaster-vt" }
+dimaster-top = { path = "crates/dimaster-top" }
+dimaster-limits = { path = "crates/dimaster-limits" }
+dimaster-grid = { path = "crates/dimaster-grid" }
+dimaster-pty = { path = "crates/dimaster-pty" }
+dimaster-font = { path = "crates/dimaster-font" }
+dimaster-render = { path = "crates/dimaster-render" }
+dimaster-i18n = { path = "crates/dimaster-i18n" }
+dimaster-image = { path = "crates/dimaster-image" }
+dimaster-data = { path = "crates/dimaster-data" }
+dimaster-docker = { path = "crates/dimaster-docker" }
+dimaster-view = { path = "crates/dimaster-view" }
+dimaster-prompt = { path = "crates/dimaster-prompt" }
+dimaster-history = { path = "crates/dimaster-history" }
+dimaster-access = { path = "crates/dimaster-access" }
+rustybuzz = "0.20"
+regex = "1"
+parking_lot = { version = "0.12", features = ["arc_lock"] }
+dimaster-config = { path = "crates/dimaster-config" }
+mlua = { version = "0.12", features = ["lua54", "vendored"] }
+notify = "9"
+toml = "1"
+unicode-bidi = "0.3"
+libc = "0.2"
+raw-window-handle = { version = "0.6", features = ["std"] }
+wgpu = "30"
+fontdb = "0.24"
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+arboard = "3"
+log = "0.4"
+env_logger = "0.11"
+unicode-width = "0.2"
+csv = "1"
+rusqlite = { version = "0.43", features = ["bundled", "limits"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+crossterm = "0.29"
+arrow-array = "60"
+arrow-cast = "60"
+arrow-ipc = { version = "60", features = ["lz4", "zstd"] }
+arrow-schema = "60"
+bytes = "1"
+calamine = { version = "0.39", features = ["chrono"] }
+parquet = "60"
+rust_xlsxwriter = "0.104"
+rusty-leveldb = "4"
+proptest = "1"
+criterion = "0.7"
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# отладочные символы пользователю не нужны, а файл с ними заметно больше
+strip = true
+
+# для частых локальных проверок: сборка заметно быстрее, чем с полным LTO
+# (замер: 2 мин 41 с против 4 мин 13 с при пересборке), файл больше примерно на 5%
+[profile.release-fast]
+inherits = "release"
+lto = "thin"
