@@ -159,14 +159,40 @@ fn wizard(full: bool) -> io::Result<()> {
     }
 }
 
+const DIMASH_STARTER_LUA: &str = "\
+-- Стартовая конфигурация dimash для связки с DimaSter.
+dimash.ecosystem.enabled = true
+dimash.ecosystem.trash_policy = \"hint\"
+dimash.ecosystem.modules.theme = true
+dimash.ecosystem.modules.prompt = true
+dimash.ecosystem.modules.history = true
+dimash.ecosystem.modules.jump = true
+dimash.ecosystem.modules.view = true
+";
+
 fn notify_dimash() {
     let has_dimash = std::env::var_os("PATH")
         .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("dimash").is_file()));
-    if has_dimash {
-        println!(
-            "{}\n",
-            tr("Найден dimash — для проверки интеграции выполните: dimaster doctor")
-        );
+    if !has_dimash {
+        return;
+    }
+    ensure_dimash_starter();
+    println!(
+        "{}\n",
+        tr("Найден dimash — для проверки интеграции выполните: dimaster doctor")
+    );
+}
+
+fn ensure_dimash_starter() {
+    let Some(dir) = crate::storage::config_files::dimash_config_dir() else {
+        return;
+    };
+    let init = dir.join("init.lua");
+    if init.exists() {
+        return;
+    }
+    if std::fs::create_dir_all(&dir).is_ok() {
+        let _ = std::fs::write(&init, DIMASH_STARTER_LUA);
     }
 }
 
