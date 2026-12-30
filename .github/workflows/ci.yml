@@ -48,12 +48,9 @@ jobs:
     if: (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-macos')) || github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
-        include:
-          # старая база даёт бинарник, работающий и на старых дистрибутивах
-          - arch: x86_64
-            runner: ubuntu-22.04
-          - arch: aarch64
-            runner: ubuntu-22.04-arm
+        # старая база даёт бинарник, работающий и на старых дистрибутивах;
+        # aarch64 собираем только на GitHub Actions (на Gitea нет ARM-раннера)
+        include: ${{ fromJSON(github.server_url == 'https://github.com' && '[{"arch":"x86_64","runner":"ubuntu-22.04"},{"arch":"aarch64","runner":"ubuntu-22.04-arm"}]' || '[{"arch":"x86_64","runner":"ubuntu-22.04"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
