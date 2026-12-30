@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-Пока нет изменений после выпуска 2.3.0.
+### Новые возможности
+
+- **Единый `guard` (`paste_guard` ↔ `dimash`):** при вставке и нажатии `Enter` терминал дополнительно вызывает `dimash guard check --json` (при наличии `dimash` в `PATH`) с мягким откатом на Lua-правила.
+- **`dimaster --setup`:** при обнаружении `dimash` автоматически создаётся стартовый `~/.config/dimash/init.lua` (если файл ещё не существует) с включённой `dimash.ecosystem`.
+- **CI:** в `.github/workflows/ci.yml` добавлен опциональный шаг `Mirror release to Gitea` (активируется при наличии секрета `GITEA_TOKEN` на GitHub).
 
 ## 2.3.0 — 30 декабря 2026
 
