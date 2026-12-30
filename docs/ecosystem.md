@@ -33,3 +33,11 @@ dimaster doctor --json
 
 - Если выбранным shell является `dimash`, `DimaSter` не инжектит `DIMASTER_ALIASES`.
 - `dimash guard check --json "<команда>"` выполняет статический AST-анализ без запуска команды (`0` — безопасно, `1` — есть срабатывания).
+
+## 5. Быстрый старт за 3 команды
+
+```sh
+dimaster --setup          # создаст конфиги, theme.json и стартовый ~/.config/dimash/init.lua
+dimaster doctor           # проверит связку DimaSter + DimaSh
+dimash guard check --json "rm -rf /"
+```
