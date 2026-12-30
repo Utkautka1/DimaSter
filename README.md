@@ -75,7 +75,8 @@ return {
 
 | | `"cpu"` (default) | `"gpu"` (`--features gpu`) |
 |---|---|---|
-| Memory (release binary, one 788x898 window; RSS / PSS) | 34.0 / 24.0 MB idle; 36.2 / 26.3 MB peak after 250,000 output lines | not measured in this run |
+| Memory (release binary, idle window; RSS / PSS / Private_Dirty) | **25.0 / 18.8 / 5.2 MB** (`foot`: 35.5 / 18.9 / 9.8 MB, `alacritty`: 178.9 / 132.0 / 30.4 MB, `kitty`: 206.9 / 156.8 / 47.5 MB, `ghostty`: 249.9 / 192.2 / 69.0 MB) | not measured in this run |
+| VT/grid throughput (`criterion`, `dimaster-grid`) | **135.7 MiB/s** ASCII, **101.7 MiB/s** truecolor SGR, **78.8 MiB/s** Unicode | — |
 | Throughput (25 MiB truecolor ANSI, real window) | **0.228 s / 109.8 MiB/s** | **0.233 s / 107.1 MiB/s** |
 | Vulkan / OpenGL driver | not loaded | loaded |
 | `window.opacity` | works (X11 needs a compositor) | works (X11 needs a compositor) |
