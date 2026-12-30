@@ -21,6 +21,20 @@ fn editor_command(editor: &str, path: &str) -> String {
     }
 }
 
+fn relative_label(
+    path: &std::path::Path,
+    root: &std::path::Path,
+    dimash: Option<&std::path::Path>,
+) -> String {
+    if let Ok(rel) = path.strip_prefix(root) {
+        return rel.display().to_string();
+    }
+    if let Some(rel) = dimash.and_then(|d| path.strip_prefix(d).ok()) {
+        return format!("dimash/{}", rel.display());
+    }
+    path.display().to_string()
+}
+
 impl View {
     /// Все файлы настроек; Enter открывает выбранный в редакторе этой же сессии.
     pub(crate) fn open_config_files(&mut self) {
@@ -30,15 +44,7 @@ impl View {
         let editing = &self.config.editing;
         let found = config_files::list(&root, editing);
         let dimash_root = config_files::dimash_config_dir();
-        let relative = |p: &std::path::Path| {
-            if let Ok(rel) = p.strip_prefix(&root) {
-                return rel.display().to_string();
-            }
-            if let Some(rel) = dimash_root.as_ref().and_then(|d| p.strip_prefix(d).ok()) {
-                return format!("dimash/{}", rel.display());
-            }
-            p.display().to_string()
-        };
+        let relative = |p: &std::path::Path| relative_label(p, &root, dimash_root.as_deref());
         let describe = |p: &std::path::Path| {
             let own = editing.description(&relative(p)).map(str::to_owned);
             own.unwrap_or_else(|| config_files::headline(p))

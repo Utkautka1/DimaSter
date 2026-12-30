@@ -109,6 +109,7 @@ DimaSter — ошибка в init.lua	DimaSter — error in init.lua
 Перенесены настройки из {name}	Imported settings from {name}
 Не удалось прочитать настройки {name}: {error}	Cannot read {name} settings: {error}
 Настройки записаны в {path}	Settings written to {path}
+Найден dimash — для проверки интеграции выполните: dimaster doctor	dimash found — run: dimaster doctor to verify integration
 не задан HOME	HOME is not set
 Мастер настройки прерван: {error}	Setup wizard aborted: {error}
 неизвестный CSI: {seq}	unknown CSI: {seq}

@@ -335,10 +335,7 @@ fn tool_functions(config: &Config, fish: bool) -> impl Iterator<Item = String> {
 
 fn apply_aliases(config: &Config, env: &mut Vec<(String, String)>) {
     // dimash сам управляет алиасами, обёртками и jump через слой ecosystem
-    if shell(config)
-        .first()
-        .is_some_and(|s| s.ends_with("dimash"))
-    {
+    if shell(config).first().is_some_and(|s| s.ends_with("dimash")) {
         return;
     }
     let fish = shell(config).first().is_some_and(|s| s.ends_with("fish"));

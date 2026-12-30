@@ -160,9 +160,8 @@ fn wizard(full: bool) -> io::Result<()> {
 }
 
 fn notify_dimash() {
-    let has_dimash = std::env::var_os("PATH").is_some_and(|p| {
-        std::env::split_paths(&p).any(|d| d.join("dimash").is_file())
-    });
+    let has_dimash = std::env::var_os("PATH")
+        .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("dimash").is_file()));
     if has_dimash {
         println!(
             "{}\n",
