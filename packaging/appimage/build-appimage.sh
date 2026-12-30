@@ -44,7 +44,7 @@ if [ -z "$TOOL" ]; then
     TOOL="$OUT/tool/appimagetool-$ARCH.AppImage"
     mkdir -p -- "$OUT/tool"
     URL="https://github.com/AppImage/appimagetool/releases/download/$TOOL_VERSION/appimagetool-$ARCH.AppImage"
-    [ -f "$TOOL" ] || curl -fsSL -o "$TOOL" "$URL"
+    [ -f "$TOOL" ] || curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "$TOOL" "$URL"
     echo "$TOOL_SHA  $TOOL" | sha256sum -c -
     chmod +x "$TOOL"
 fi
