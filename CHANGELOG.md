@@ -8,6 +8,12 @@
 - **`dimaster --setup`:** при обнаружении `dimash` автоматически создаётся стартовый `~/.config/dimash/init.lua` (если файл ещё не существует) с включённой `dimash.ecosystem`.
 - **CI:** в `.github/workflows/ci.yml` добавлен опциональный шаг `Mirror release to Gitea` (активируется при наличии секрета `GITEA_TOKEN` на GitHub).
 
+### Производительность
+
+- **`dimaster-vt` (`d59fefc`):** `Params` переведены с кучи (`Vec<u16>` + `Vec<usize>`) на стековые массивы (`[u16; 32]` + `[u8; 32]`) без аллокаций в горячем цикле CSI/DCS.
+- **`dimaster-grid` (`1ce4e61`):** убран `Peekable` в `sgr::apply`, вынесен `apply_group`, добавлен `#[inline]` в `sgr.rs`, `clear_extras`, `write_ascii`, `make_room`, `move_after_print`. Criterion: `advance/ascii` **`135.7 MiB/s`**, `advance/colors` **`101.7 MiB/s`**, `advance/unicode` **`78.8 MiB/s`**.
+- **Сравнение памяти пустого окна (`release`, `fat LTO`, `target-cpu=native`):** `dimaster` **`25.0 MB` RSS / `18.8 MB` PSS / `5.2 MB` Private_Dirty** — #1 среди `foot`, `alacritty`, `kitty`, `ghostty`.
+
 ### Исправления
 - **CI и упаковка:**
   - В `.github/workflows/ci.yml` джобы `packages`, `docker`, `release` и `aur` пропускают macOS-пререлизные теги (`!contains(github.ref_name, '-macos')`).
